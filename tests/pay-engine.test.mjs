@@ -3322,6 +3322,22 @@ group('Robustness');
   t = sum(c, [{ ...s, end: at(18, 22) }]);
   ok('overtime is counted on worked time across both pieces', t.otHours === 2, String(t.otHours));
 
+  /* A stated dollar rate instead of a percentage. */
+  t = sum(c, [{ ...s, split: { from: at(18, 12), to: at(18, 16), rate: 18.5 } }]);
+  ok('a dollar split rate is paid as stated', Math.abs(t.splitGross - 74) < 0.001 && Math.abs(t.gross - 394) < 0.001,
+     t.splitGross.toFixed(2) + ' / ' + t.gross.toFixed(2));
+  ok('and survives the shop clock', E.splitSpan({ start: at(18, 8), end: at(18, 20), split: { from: at(18, 12), to: at(18, 16), rate: 18.5 } }).rate === 18.5);
+
+  /* Not paid at all: like an unpaid lunch, it is not hours, money or overtime. */
+  t = sum({ ...c, splitOt: true }, [{ ...s, split: { from: at(18, 12), to: at(18, 16), rate: 0 } }]);
+  ok('an unpaid split adds nothing', t.hours === 8 && t.otHours === 0 && Math.abs(t.gross - 320) < 0.001,
+     t.hours + ' h, ' + t.gross.toFixed(2));
+
+  /* A 16-hour span with a 4-hour split is 12 hours worked, not a forgotten punch. */
+  const split16 = { from: at(18, 13), to: at(18, 17), pct: 0 };
+  ok('a long split day does not look forgotten', E.forgottenShift(at(18, 7), at(18, 23), c, [], split16) === null);
+  ok('the same span without a split does', E.forgottenShift(at(18, 7), at(18, 23), c, []) !== null);
+
   ok('an open split runs to now', E.splitSpan({ start: at(18, 8), end: at(18, 13), split: { from: at(18, 12), to: null, pct: 50 } }).end === at(18, 13));
   ok('a split not yet reached counts for nothing', E.splitSpan({ start: at(18, 8), end: at(18, 11), split: s.split }) === null);
 }

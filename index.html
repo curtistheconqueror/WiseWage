@@ -2521,11 +2521,17 @@
           <select id="cPerDay"><option value="0">No — same every day</option><option value="1">Yes</option></select></div>
         <div class="f"><label for="cSplitOn">Split shifts</label>
           <select id="cSplitOn"><option value="0">No</option><option value="1">Yes, on some days</option></select></div>
+        <div class="f hide" id="fSplitBy"><label for="cSplitBy">Pay during the split</label>
+          <select id="cSplitBy"><option value="none">Not paid</option><option value="rate">Dollars per hour</option><option value="pct">A percentage of my rate</option></select></div>
+        <div class="f hide" id="fSplitRate"><label for="cSplitRate">Split rate ($ per hour)</label>
+          <div class="prefixed"><span>$</span>
+            <input type="number" id="cSplitRate" min="0" max="999" step="0.01" inputmode="decimal"></div></div>
         <div class="f hide" id="fSplitPct"><label for="cSplitPct">Split time pays (% of your rate)</label>
           <input type="number" id="cSplitPct" min="0" max="100" step="0.01" inputmode="decimal"></div>
         <div class="f hide" id="fSplitOt"><label for="cSplitOt">Split counts toward overtime</label>
           <select id="cSplitOt"><option value="0">No</option><option value="1">Yes</option></select></div>
       </div>
+      <div class="eerr hide" id="splitRateWarn">Enter your split rate. Split time pays nothing until you do.</div>
       <div id="dayRows" class="hide"></div>
       <div class="f" style="margin-top:14px"><label for="cOffDayOt">Working a day you are not scheduled for</label>
         <select id="cOffDayOt">
@@ -3058,7 +3064,9 @@ var DEFAULTS = {
   dayTimes: {},              // {dow: {start, end}}, used only when perDay is on
   splitOn: false,            // some days are split shifts
   daySplit: {},              // {dow: {from, to}}, the split on those days
-  splitPct: 50,              // what split time pays, as a percentage of the rate
+  splitBy: 'none',           // split pay: 'none' (unpaid), 'rate' in dollars, or 'pct' of the rate
+  splitPct: 50,              // used when splitBy is 'pct'
+  splitRate: 0,              // dollars per hour, used when splitBy is 'rate'
   splitOt: false,            // whether split time counts toward overtime
   /* Close a running shift at that scheduled end, retroactively, when the app is next
      opened — see "ending a shift nobody ended".
@@ -3440,7 +3448,11 @@ function buildLedger(sessions, cfg, nowMs){
       /* Split time: the shift's rate times the split percentage, never at overtime. Whether
          it pushes later hours toward overtime is a contract question, so it is a setting. */
       if (c.split){
-        var splitRate = rateAt(c.start, cfg) * (adj.mult || 1) * sp.pct / 100;
+        // Unpaid split time is like an unpaid lunch: not hours, not money, not overtime.
+        if (!(sp.rate != null ? sp.rate : sp.pct)) continue;
+        // A stated dollar rate is what it says; a percentage follows the shift's own rate.
+        var splitRate = sp.rate != null ? sp.rate
+                      : rateAt(c.start, cfg) * (adj.mult || 1) * sp.pct / 100;
         var splitQual = 0;
         if (cfg.splitOt && !adj.noOt){
           var keys = cfg.otMode === 'eight40' ? [key, c.weekKey]
@@ -3734,8 +3746,7 @@ function shopSession(s, cfg){
   var o = {};
   for (var p in s) if (Object.prototype.hasOwnProperty.call(s, p)) o[p] = s[p];
   o.start = s.start - k; o.end = s.end - k;
-  if (s.split) o.split = { from: s.split.from - k, to: s.split.to == null ? null : s.split.to - k,
-                           pct: s.split.pct };
+  if (s.split) o.split = splitTimes(s.split, s.split.from - k, s.split.to == null ? null : s.split.to - k);
   return o;
 }
 
@@ -4468,11 +4479,25 @@ function splitOn(cfg, dayMs){
 }
 /* The part of a shift that was split time, clipped to the shift. An open split (`to` null,
    while it is still running) reaches to the end. */
+/* The pay terms a new split is stamped with: a stated hourly rate, or a percentage. */
+function splitTerms(cfg){
+  if (cfg.splitBy === 'pct') return { pct: +cfg.splitPct || 0 };
+  return { rate: cfg.splitBy === 'rate' ? +cfg.splitRate || 0 : 0 };
+}
+/* A split's terms at new times. */
+function splitTimes(sp, from, to){
+  var o = sp.rate != null ? { rate: +sp.rate || 0 } : { pct: +sp.pct || 0 };
+  o.from = from; o.to = to;
+  return o;
+}
 function splitSpan(s){
   var sp = s && s.split;
   if (!sp) return null;
   var from = Math.max(s.start, sp.from), to = Math.min(s.end, sp.to == null ? s.end : sp.to);
-  return to > from ? { start: from, end: to, pct: +sp.pct || 0 } : null;
+  if (!(to > from)) return null;
+  var out = { start: from, end: to, pct: +sp.pct || 0 };
+  if (sp.rate != null) out.rate = +sp.rate || 0;
+  return out;
 }
 function schedHoursOn(cfg, dayMs){
   if (!isWorkDay(cfg, new Date(dayMs).getDay())) return 0;
@@ -5306,7 +5331,8 @@ function shiftShape(sessions){
     .filter(function(s){ return s && s.end > s.start; })
     .sort(function(a, b){ return b.start - a.start; })
     .slice(0, 20)
-    .map(function(s){ return (s.end - s.start) / HOUR_MS; })
+    // Worked length: a split is time off the clock, however long it was.
+    .map(function(s){ var sp = splitSpan(s); return (s.end - s.start - (sp ? sp.end - sp.start : 0)) / HOUR_MS; })
     .filter(function(h){ return h > 0.25 && h < 24; });
   if (lens.length < 4) return null;              // too little to generalise from
   var sorted = lens.slice().sort(function(a, b){ return a - b; });
@@ -5377,10 +5403,14 @@ function schedDrift(sessions, cfg){
            lateIn: Math.max(0, lateIn), earlyOut: Math.max(0, earlyOut), n: list.length };
 }
 
-function forgottenShift(activeStart, nowMs, cfg, sessions){
+function forgottenShift(activeStart, nowMs, cfg, sessions, split){
   if (!activeStart) return null;
   var now = nowMs == null ? Date.now() : nowMs;
-  var hours = (now - activeStart) / HOUR_MS;
+  /* The running shift's split is not time on the clock, so it does not make a long split day
+     look like a punch nobody ended. */
+  var sp = split && split.to != null ? splitSpan({ start: activeStart, end: now, split: split }) : null;
+  var off = sp ? sp.end - sp.start : 0;
+  var hours = (now - activeStart - off) / HOUR_MS;
   if (hours <= 0) return null;
 
   /* The scheduled end of the day the shift began on. schedEndMs already carries the shift
@@ -5401,7 +5431,7 @@ function forgottenShift(activeStart, nowMs, cfg, sessions){
        every night did not leave at half past ten, and offering that would throw away two
        hours of real work on one tap. */
     if (hours <= shape.longest + 2) return null;
-    suggested = activeStart + shape.typical * HOUR_MS;
+    suggested = activeStart + off + shape.typical * HOUR_MS;
     why = 'history';
   } else if (hours >= FORGOT_FALLBACK_H){
     /* No history yet to judge against. The roster is NOT used as the yardstick here: a new
@@ -5413,7 +5443,7 @@ function forgottenShift(activeStart, nowMs, cfg, sessions){
        Missing a forgotten punch for a few hours costs little — the banner is still there when
        the app is next opened. Crying wolf costs the warning itself. */
     suggested = scheduled != null && scheduled > activeStart && scheduled < now
-      ? scheduled : activeStart + FORGOT_FALLBACK_H * HOUR_MS;
+      ? scheduled : activeStart + off + FORGOT_FALLBACK_H * HOUR_MS;
     why = scheduled != null && scheduled > activeStart && scheduled < now ? 'sched' : 'long';
   }
   if (suggested == null) return null;
@@ -5477,11 +5507,11 @@ function autoOutAt(activeStart, cfg){
    The end is chosen in the order of how much it is worth trusting: what the forgotten-shift
    detector already works out from this person's own history, then their rostered finish,
    then a flat cap. Never later than now, and never before the start. */
-function runawayOutAt(activeStart, nowMs, cfg, sessions){
+function runawayOutAt(activeStart, nowMs, cfg, sessions, split){
   if (!activeStart) return null;
   if (nowMs - activeStart < RUNAWAY_H * HOUR_MS) return null;
   var at = null;
-  var f = forgottenShift(activeStart, nowMs, cfg, sessions);
+  var f = forgottenShift(activeStart, nowMs, cfg, sessions, split);
   if (f && f.suggested > activeStart) at = f.suggested;
   if (at == null){
     var sched = schedOutAt(activeStart, cfg);
@@ -6443,7 +6473,7 @@ var APP_NAME = 'WiseWage';
 /* Shown in the footer so "am I actually running the new build?" is answerable without
    guessing from whether a feature looks different. Must match CACHE in sw.js; a test
    asserts it, because a version marker that lies is worse than none. */
-var APP_BUILD = 'v100';
+var APP_BUILD = 'v101';
 var APP_ID   = 'wisewage';
 var APP_IDS  = { wisewage: 1, 'pay-clock': 1 };
 
@@ -6783,7 +6813,38 @@ function planSplit(start){
   var w = splitOn(state.cfg, +midnight(shopTime(start, state.cfg)));
   if (!w) return null;
   var from = phoneTime(w.from, state.cfg);
-  return start < from ? { from: from, to: phoneTime(w.to, state.cfg), pct: +state.cfg.splitPct || 0 } : null;
+  if (!(start < from)) return null;
+  var plan = splitTimes(splitTerms(state.cfg), from, phoneTime(w.to, state.cfg));
+  plan.planned = true;                  // from the roster; an actual punch overrides it
+  return plan;
+}
+/* ---- punching out for a split ----
+   Many operators clock out, wait out the split, however long it is, and clock back in. The two
+   halves are one shift: one overtime allowance, no unpaid lunch, and the gap is the split,
+   paid or not by the setting. So coming back reopens the first half with the gap marked,
+   rather than starting a second shift. This is the finished half that could be, or null. */
+function splitCandidate(now){
+  if (!state.cfg.splitOn || state.activeStart) return null;
+  var best = null;
+  jobSessions().forEach(function(x){ if (!best || x.end > best.end) best = x; });
+  if (!best || best.split || now < best.end || now - best.start > 24 * HOUR_MS) return null;
+  return +midnight(best.start) === +midnight(now) || now - best.end < 8 * HOUR_MS ? best : null;
+}
+function backFromSplit(){
+  var now = Date.now(), first = splitCandidate(now);
+  if (!first) return;
+  state.sessions = state.sessions.filter(function(x){ return x.id !== first.id; });
+  if (state.otAsk && state.otAsk.shiftId === first.id) state.otAsk = null;
+  state.activeStart = first.start;
+  state.activeAdj = first.adj || null;
+  state.activeSplit = splitTimes(splitTerms(state.cfg), first.end, now);
+  tickWhileActive = now;
+  save(); chime(true); lastMoney = ''; lastHeavySig = ''; _ledCache = {}; render();
+  toast('Back from split, ' + ptime(first.end) + ' – ' + ptime(now) + '. It counts as one shift.');
+}
+function splitPays(sp){
+  if (!(sp.rate != null ? sp.rate : sp.pct)) return 'unpaid';
+  return 'paid at ' + (sp.rate != null ? money(sp.rate) + '/hr' : sp.pct + '%');
 }
 function onSplitAt(now){
   var sp = state.activeSplit;
@@ -6791,6 +6852,11 @@ function onSplitAt(now){
 }
 function clockIn(){
   if (state.activeStart) return;
+  // On a day the roster splits, clocking in again is the second half.
+  var half = splitCandidate(Date.now());
+  if (half && splitOn(state.cfg, +midnight(Date.now())) && +midnight(half.start) === +midnight(Date.now())){
+    backFromSplit(); return;
+  }
   state.activeStart = Date.now();
   state.activeAdj = null;
   state.activeSplit = planSplit(state.activeStart);
@@ -6804,10 +6870,14 @@ function clockOut(atMs, silent){
   // was actually worked instead.
   if (end <= state.activeStart) end = Date.now();
   if (end > state.activeStart){
-    var took = splitSpan({ start: state.activeStart, end: end, split: state.activeSplit });
+    /* Clocking out before a rostered split is over: the punch is the truth, and the split
+       will be taken from the gap when they clock back in. */
+    var plan = state.activeSplit;
+    if (plan && plan.planned && end <= plan.to) plan = null;
+    var took = splitSpan({ start: state.activeStart, end: end, split: plan });
     state.sessions.push({ id: uid(), jobId: state.activeJob, start: state.activeStart, end: end, note: '',
                           adj: state.activeAdj || undefined,
-                          split: took ? { from: took.start, to: took.end, pct: took.pct } : undefined });
+                          split: took ? splitTimes(plan, took.start, took.end) : undefined });
   }
   var began = state.activeStart;
   holdAutoIn(began, end);                             // before render, which would start it
@@ -6890,7 +6960,7 @@ function resumeShift(){
   state.sessions = state.sessions.filter(function(x){ return x.id !== s.id; });
   state.activeStart = s.start;
   state.activeAdj = s.adj || null;          // a holiday or differential shift stays one
-  state.activeSplit = s.split ? { from: s.split.from, to: s.split.to, pct: s.split.pct } : null;
+  state.activeSplit = s.split ? splitTimes(s.split, s.split.from, s.split.to) : null;
   tickWhileActive = Date.now();
 
   /* If auto-stop's target is already behind us, leaving it armed would end the shift
@@ -7461,7 +7531,7 @@ function liveAccrualCap(end){
   if (!active) return end;
   if (forgotDismissed === active) return end;          // told it is still running
   if (end - active < RUNAWAY_H * HOUR_MS) return end;
-  var f = forgottenShift(active, end, state.cfg, jobSessions());
+  var f = forgottenShift(active, end, state.cfg, jobSessions(), state.activeSplit);
   if (!f) return end;
   return Math.max(active, f.suggested);
 }
@@ -7580,7 +7650,8 @@ function render(){
   var bucketH = bucketHoursAt(ledger, now, cfg, active ? '__active' : null);
   var inOt = active && bucketH >= ledger.threshold;
   var rateNow = inOt ? ledger.otRate : cfg.rate;
-  if (active && onSplitAt(now)) rateNow = cfg.rate * state.activeSplit.pct / 100;
+  if (active && onSplitAt(now)) rateNow = state.activeSplit.rate != null
+    ? state.activeSplit.rate : cfg.rate * state.activeSplit.pct / 100;
 
   /* ---- hero ---- */
   var hero = document.getElementById('hero');
@@ -7591,7 +7662,7 @@ function render(){
   var lw = active && !state.activeSplit ? lunchWindow(active, cfg) : null;
   var onLunch = lw && now >= lw.start && now < lw.end && !((cfg.lunchMins||0) === 0);
   document.getElementById('statusTxt').textContent =
-    active && onSplitAt(now) ? 'On split · paid at ' + state.activeSplit.pct + '%' :
+    active && onSplitAt(now) ? 'On split · ' + splitPays(state.activeSplit) :
     active ? (onLunch ? 'On lunch — unpaid' : (inOt ? 'On the clock · overtime' : 'On the clock')) : 'Clocked out';
 
   var elapsed = active ? now - active : 0;
@@ -8451,7 +8522,7 @@ function renderWhatIf(){
 
   var sess = { id: '__wif', start: start, end: end };
   var wsp = splitOn(cfg, day);
-  if (wsp && start < wsp.from) sess.split = { from: wsp.from, to: wsp.to, pct: +cfg.splitPct || 0 };
+  if (wsp && start < wsp.from) sess.split = splitTimes(splitTerms(cfg), wsp.from, wsp.to);
   var row = timeCardRows([sess], cfg, start - DAY_MS, end + DAY_MS)[0];
   var span = (end - start) / HOUR_MS;
 
@@ -8471,7 +8542,7 @@ function renderWhatIf(){
     + '<div class="wifnote">' + ftime(start) + ' – ' + ftime(end)
       + (om <= im ? ' next day' : '') + ' &nbsp;·&nbsp; <b>' + chartHours(span).toFixed(2)
       + ' h</b> on the clock, <b>' + row.paid.toFixed(2) + ' h</b> paid'
-      + (sess.split ? ' outside the split, which is paid at ' + sess.split.pct + '%'
+      + (sess.split ? ' outside the split, which is ' + splitPays(sess.split)
          : (cfg.lunchMins || 0) ? ' after the ' + cfg.lunchMins + '-minute lunch' : '')
       + '</div></div>';
 
@@ -10710,7 +10781,7 @@ function readEditor(){
     while (t <= f) t += DAY_MS;
     if (!(f > a && t < b)) return { error: 'The split has to fall inside the shift.' };
     var old = editing ? state.sessions.find(function(x){ return x.id === editing; }) : null;
-    out.split = { from: f, to: t, pct: old && old.split ? old.split.pct : +state.cfg.splitPct || 0 };
+    out.split = splitTimes(old && old.split ? old.split : splitTerms(state.cfg), f, t);
   }
   return out;
 }
@@ -10724,7 +10795,7 @@ function previewShift(){
   var t = sumSession(buildLedger(others.concat([{ id: '__p', start: r.start, end: r.end, adj: adjFromForm(), split: r.split }]), state.cfg).parts, '__p');
   p.innerHTML = '<b>' + fdate(new Date(r.start)) + '</b> · ' + ptime(r.start) + ' → ' + ptime(r.end)
     + (r.overnight ? ' <b>(next morning)</b>' : '')
-    + (r.split ? ' &nbsp;·&nbsp; split ' + ptime(r.split.from) + '–' + ptime(r.split.to) + ' at ' + r.split.pct + '%' : '')
+    + (r.split ? ' &nbsp;·&nbsp; split ' + ptime(r.split.from) + '–' + ptime(r.split.to) + ', ' + splitPays(r.split) : '')
     + ' &nbsp;·&nbsp; <b>' + t.hours.toFixed(2) + ' h</b>'
     + (t.otHours > 0.0001 ? ' <span style="color:var(--warn);font-weight:700">incl. ' + t.otHours.toFixed(2) + ' h OT</span>' : '')
     + ' &nbsp;·&nbsp; <span class="pay">' + money(t.gross) + '</span>'
@@ -10898,7 +10969,8 @@ function restoreFrom(text){
      punch looks forgotten. A clock that would not trip that guard is a clock that is
      genuinely still running, and it comes back. */
   var wasRunning = (d.jobs && d.jobs[0] && d.jobs[0].activeStart) || d.activeStart || null;
-  var keep = wasRunning && !forgottenShift(wasRunning, Date.now(), state.cfg, state.sessions);
+  var keep = wasRunning && !forgottenShift(wasRunning, Date.now(), state.cfg, state.sessions,
+                                           (d.jobs && d.jobs[0] && d.jobs[0].activeSplit) || d.activeSplit);
   state.activeStart = keep ? wasRunning : null;
   state.activeAdj = keep ? ((d.jobs && d.jobs[0] && d.jobs[0].activeAdj) || d.activeAdj || null) : null;
   state.activeSplit = keep ? ((d.jobs && d.jobs[0] && d.jobs[0].activeSplit) || d.activeSplit || null) : null;
@@ -10946,12 +11018,20 @@ document.getElementById('autoDays').addEventListener('click', function(e){
 });
 function renderSplitBar(active, now){
   var sp = active ? state.activeSplit : null;
-  var on = !!active && (!!state.cfg.splitOn || !!sp);
+  var half = active ? null : splitCandidate(now);
+  var on = !!half || (!!active && (!!state.cfg.splitOn || !!sp));
   show('splitBar', on);
   if (!on) return;
+  if (half){
+    var label = 'Clocked out at ' + ptime(half.end) + '. Coming back after a split?';
+    if (el('splitTxt').textContent !== label) el('splitTxt').textContent = label;
+    if (el('splitGo').textContent !== 'Back from split') el('splitGo').textContent = 'Back from split';
+    show('splitGo', true); show('splitDrop', false);
+    return;
+  }
   var during = onSplitAt(now), ahead = !!sp && now < sp.from, done = !!sp && !during && !ahead;
   var span = function(){ return ptime(sp.from) + (sp.to == null ? '' : ' – ' + ptime(sp.to)); };
-  var txt = !sp ? '' : ahead ? 'Split today ' + span() + ' at ' + sp.pct + '%'
+  var txt = !sp ? '' : ahead ? 'Split today ' + span() + ' · ' + splitPays(sp)
           : during ? 'On split since ' + ptime(sp.from) + (sp.to == null ? '' : ', back at ' + ptime(sp.to))
           : 'Split taken ' + span();
   var go = during ? 'Back from split' : ahead ? 'Start it now' : sp ? '' : 'Start a split';
@@ -10965,10 +11045,10 @@ function setSplit(sp){
 }
 document.getElementById('splitGo').onclick = function(){
   var now = Date.now(), sp = state.activeSplit;
-  if (!state.activeStart) return;
-  if (onSplitAt(now)) setSplit({ from: sp.from, to: now, pct: sp.pct });
-  else if (sp) setSplit({ from: now, to: sp.to > now ? sp.to : null, pct: sp.pct });
-  else setSplit({ from: now, to: null, pct: +state.cfg.splitPct || 0 });
+  if (!state.activeStart){ backFromSplit(); return; }
+  if (onSplitAt(now)) setSplit(splitTimes(sp, sp.from, now));
+  else if (sp) setSplit(splitTimes(sp, now, sp.to > now ? sp.to : null));
+  else setSplit(splitTimes(splitTerms(state.cfg), now, null));
 };
 document.getElementById('splitDrop').onclick = function(){ setSplit(null); };
 document.getElementById('autoUndo').onclick = function(){ undoAutoIn(); };
@@ -12544,6 +12624,12 @@ function setRoster(){
 document.getElementById('cPerDay').onchange = function(e){ state.cfg.perDay = e.target.value === '1'; setRoster(); };
 document.getElementById('cSplitOn').onchange = function(e){ state.cfg.splitOn = e.target.value === '1'; setRoster(); };
 document.getElementById('cSplitOt').onchange = function(e){ state.cfg.splitOt = e.target.value === '1'; setRoster(); };
+document.getElementById('cSplitBy').onchange = function(e){ state.cfg.splitBy = e.target.value; setRoster(); };
+document.getElementById('cSplitRate').onchange = function(e){
+  var v = parseFloat(e.target.value);
+  state.cfg.splitRate = isFinite(v) && v >= 0 && v <= 999 ? v : 0;
+  setRoster();
+};
 document.getElementById('cSplitPct').onchange = function(e){
   var v = parseFloat(e.target.value);
   if (isFinite(v) && v >= 0 && v <= 100) state.cfg.splitPct = v;
@@ -12650,7 +12736,14 @@ function syncControls(){
   el('cShiftDay').value = state.cfg.shiftDayRule || 'majority';
   el('cPerDay').value = state.cfg.perDay ? '1' : '0';
   el('cSplitOn').value = state.cfg.splitOn ? '1' : '0';
-  show('fSplitPct', !!state.cfg.splitOn); show('fSplitOt', !!state.cfg.splitOn);
+  var by = state.cfg.splitBy === 'rate' || state.cfg.splitBy === 'pct' ? state.cfg.splitBy : 'none';
+  var byRate = by === 'rate';
+  show('fSplitBy', !!state.cfg.splitOn); show('fSplitOt', !!state.cfg.splitOn && by !== 'none');
+  show('fSplitPct', !!state.cfg.splitOn && by === 'pct'); show('fSplitRate', !!state.cfg.splitOn && byRate);
+  show('splitRateWarn', !!state.cfg.splitOn && byRate && !(+state.cfg.splitRate > 0));
+  el('cSplitBy').value = by;
+  if (document.activeElement !== el('cSplitRate'))
+    el('cSplitRate').value = +state.cfg.splitRate > 0 ? (+state.cfg.splitRate).toFixed(2) : '';
   if (document.activeElement !== el('cSplitPct'))
     el('cSplitPct').value = state.cfg.splitPct != null ? state.cfg.splitPct : 50;
   el('cSplitOt').value = state.cfg.splitOt ? '1' : '0';
@@ -13033,7 +13126,7 @@ function renderHolBar(now){
 
 function renderForgot(activeStart, now){
   var f = activeStart && forgotDismissed !== activeStart
-        ? forgottenShift(activeStart, now, state.cfg, jobSessions()) : null;
+        ? forgottenShift(activeStart, now, state.cfg, jobSessions(), state.activeSplit) : null;
   show('forgotBar', !!f);
   if (!f) return;
   var lost = payForSpan(f.suggested, f.extra);
@@ -13154,7 +13247,7 @@ document.getElementById('otAskSave').onclick = function(){
    answer is always the user's — this only refuses to make the expensive choice for them. */
 function clockOutChecked(){
   if (!state.activeStart) return;
-  var f = forgottenShift(state.activeStart, Date.now(), state.cfg, jobSessions());
+  var f = forgottenShift(state.activeStart, Date.now(), state.cfg, jobSessions(), state.activeSplit);
   /* Asked once and tapped again means the question has been seen and the answer is "bank it
      as it stands". Refusing a second time would be a trap — somebody standing at the door
      unable to clock out is worse than a shift they can still edit in the log. */
@@ -13168,7 +13261,7 @@ function clockOutChecked(){
 }
 
 document.getElementById('forgotFix').onclick = function(){
-  var f = forgottenShift(state.activeStart, Date.now(), state.cfg, jobSessions());
+  var f = forgottenShift(state.activeStart, Date.now(), state.cfg, jobSessions(), state.activeSplit);
   if (!f) return;
   clockOut(f.suggested);
   forgotDismissed = 0; forgotAsked = 0;

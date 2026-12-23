@@ -4,7 +4,7 @@
 architecture.** This file is the current state and the road ahead. `PLAN.md` is the
 professions/multi-job design and has not changed.
 
-Current build: **v100**. 18 guards, 987 engine assertions, 81 UI suites. All three run in CI on every push.
+Current build: **v101**. 18 guards, 992 engine assertions, 81 UI suites. All three run in CI on every push.
 
 ---
 
@@ -274,12 +274,17 @@ Every reader of the roster goes through `timesOn(cfg, day)`; `cfg.schedStart`/`s
 only the usual hours. Do not read them directly. With `perDay` on, auto clock-in uses the
 day's own start and `autoAt` is ignored.
 
-A split is stored on the shift (`session.split = {from, to, pct}`), stamped with the
+A split is stored on the shift (`session.split = {from, to, pct}` or `{from, to, rate}`), stamped with the
 percentage so changing the setting does not rewrite history. `paidSpans` returns only the two
 worked pieces, so overtime, scheduled hours and the OT slip never see split time; the ledger
 prices it separately at `pct` of the rate. `splitOt` decides whether it fills the overtime
-buckets. A split day takes no unpaid lunch. While running, the split is `state.activeSplit`,
+buckets. A split may be unpaid (the default), a dollar rate, or a percentage; unpaid time is left out of the ledger entirely. A split day takes no unpaid lunch. While running, the split is `state.activeSplit`,
 kept per job like `activeAdj`; `liveSession` carries it.
+
+Operators usually punch out for the split and back in. `backFromSplit` reopens the first half
+with the gap as its split, so both halves share one overtime allowance; on a rostered split day
+the ordinary Clock In does it. A roster split on a running clock is marked `planned` and is
+dropped if they punch out before it ends.
 
 Not done: the time-card scanner reads a split day as two separate shifts, and the first-run
 setup does not ask about either option.

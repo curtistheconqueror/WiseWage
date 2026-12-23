@@ -79,7 +79,7 @@ share an id, that the pay engine stays pure and stays ES5, that no external scri
 stylesheet has crept in, and that no API key is committed. Each one is there because
 breaking it has already cost something — see the notes in `tests/guards.mjs`.
 
-**The engine suite** is 987 assertions covering period and week boundaries, all six overtime
+**The engine suite** is 992 assertions covering period and week boundaries, all six overtime
 rules, mid-shift threshold crossings, overnight and DST-spanning shifts, period rollover,
 auto-stop targets, the SEC/MIN/HR stepping, holidays and banked days off, absences and the
 make-up rule, vacation blocks, the shop-clock offset, the shift differential, the federal

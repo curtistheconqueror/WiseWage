@@ -28,7 +28,7 @@ const CFG = { rate: 40, otMode: 'eight40', otMultiplier: 1.5, weeklyThreshold: 4
   workDays: [true,true,true,false,false,false,true], periodAnchor: '2026-07-26',
   periodLengthDays: 14, payDateOffsetDays: 11, holidays: [], banks: [], daysOff: [], vacations: [] };
 const SPLIT = { perDay: true, dayTimes: { 2: { start: '08:00', end: '20:00' } },
-  splitOn: true, daySplit: { 2: { from: '12:00', to: '16:00' } }, splitPct: 50 };
+  splitOn: true, daySplit: { 2: { from: '12:00', to: '16:00' } }, splitBy: 'pct', splitPct: 50 };
 const seed = (cfg = {}, extra = {}) => Object.assign({ configured: true, mode: 'full',
   cfg: { ...CFG, ...cfg }, sessions: [], activeStart: null, unit: 'sec', planOn: false, sound: false }, extra);
 
@@ -69,7 +69,9 @@ console.log('\n━━ 1. Setting a week up ━━');
   const t = await p.evaluate(() => state.cfg.dayTimes);
   ok('Saturday has its own hours', t[6].start === '06:45' && t[6].end === '15:15', JSON.stringify(t[6]));
   await p.selectOption('#cSplitOn', '1'); await p.waitForTimeout(250);
-  ok('the percentage is asked for', await p.isVisible('#cSplitPct'));
+  ok('a split is unpaid until said otherwise', (await p.inputValue('#cSplitBy')) === 'none' && !(await p.isVisible('#cSplitPct')) && !(await p.isVisible('#cSplitRate')));
+  await p.selectOption('#cSplitBy', 'pct'); await p.waitForTimeout(300);
+  ok('the percentage is asked for when chosen', await p.isVisible('#cSplitPct'));
   await set(p, row(p, 2, 'start'), '08:00'); await set(p, row(p, 2, 'end'), '20:00');
   await row(p, 2, 'split').check(); await p.waitForTimeout(250);
   ok('a split starts four hours in', (await row(p, 2, 'from').inputValue()) === '12:00' && (await row(p, 2, 'to').inputValue()) === '16:00');
@@ -107,7 +109,7 @@ console.log('\n━━ 3. Working a split day on the clock ━━');
 {
   const { ctx, p } = await open_(seed(SPLIT), new Date(2026, 10, 17, 8, 0));
   await p.click('#punch'); await p.waitForTimeout(300);
-  ok('the day’s split is picked up', /Split today 12:00 – 16:00 at 50%/.test(await text(p, 'splitBar')), await text(p, 'splitBar'));
+  ok('the day’s split is picked up', /Split today 12:00 – 16:00 · paid at 50%/.test(await text(p, 'splitBar')), await text(p, 'splitBar'));
   await p.clock.setFixedTime(new Date(2026, 10, 17, 14, 0)); await p.waitForTimeout(700);
   ok('the status says so during it', /On split · paid at 50%/.test(await text(p, 'statusTxt')), await text(p, 'statusTxt'));
   ok('4 h at $40 plus 2 h at $20', Math.abs((await money(p, 'money')) - 200) < 0.05, await text(p, 'money'));
@@ -154,6 +156,90 @@ console.log('\n━━ 5. Entering and correcting a split shift ━━');
   await p.click('#pickEdit'); await p.locator('#logBody tr[data-row] td.c-day').first().click(); await p.waitForTimeout(300);
   await p.uncheck('#eSplit'); await p.click('#eSave'); await p.waitForTimeout(400);
   ok('and the split can be taken off', (await p.evaluate(() => state.sessions[0].split)) === undefined);
+  await ctx.close();
+}
+
+console.log('\n━━ 6. A split rate in dollars, no arithmetic needed ━━');
+{
+  const { ctx, p } = await open_(seed(SPLIT), new Date(2026, 10, 17, 8, 0));
+  await openSettings(p);
+  await p.selectOption('#cSplitBy', 'rate'); await p.waitForTimeout(300);
+  ok('the dollar field replaces the percentage', (await p.isVisible('#cSplitRate')) && !(await p.isVisible('#cSplitPct')));
+  ok('and warns while it is empty', await p.isVisible('#splitRateWarn'));
+  await set(p, p.locator('#cSplitRate'), '18.50');
+  ok('the warning clears', !(await p.isVisible('#splitRateWarn')));
+  await p.click('#punch'); await p.waitForTimeout(300);
+  ok('the clock names the rate', /paid at \$18\.50\/hr/.test(await text(p, 'splitBar')), await text(p, 'splitBar'));
+  await p.clock.setFixedTime(new Date(2026, 10, 17, 14, 0)); await p.waitForTimeout(700);
+  ok('4 h at $40 plus 2 h at $18.50', Math.abs((await money(p, 'money')) - 197) < 0.05, await text(p, 'money'));
+  // Stayed clocked in past the split, so the rostered split applies.
+  await p.clock.setFixedTime(new Date(2026, 10, 17, 17, 0)); await p.waitForTimeout(400);
+  await p.click('#punch'); await p.waitForTimeout(400);
+  ok('the shift keeps the dollar rate', (await p.evaluate(() => state.sessions[0].split.rate)) === 18.5);
+  await openSettings(p);
+  await p.selectOption('#cSplitBy', 'pct'); await p.waitForTimeout(400);
+  ok('changing the setting later does not reprice it', /@ \$18\.50/.test(await text(p, 'dDet')), await text(p, 'dDet'));
+  await ctx.close();
+}
+
+console.log('\n━━ 7. An unpaid split ━━');
+{
+  const { ctx, p } = await open_(seed({ ...SPLIT, splitBy: 'none' }), new Date(2026, 10, 17, 8, 0));
+  await p.click('#punch'); await p.waitForTimeout(300);
+  ok('the clock says it is unpaid', /· unpaid/.test(await text(p, 'splitBar')), await text(p, 'splitBar'));
+  await p.clock.setFixedTime(new Date(2026, 10, 17, 14, 0)); await p.waitForTimeout(700);
+  ok('the money stops at 4 h', Math.abs((await money(p, 'money')) - 160) < 0.05, await text(p, 'money'));
+  ok('and the status says why', /On split · unpaid/.test(await text(p, 'statusTxt')), await text(p, 'statusTxt'));
+  await p.clock.setFixedTime(new Date(2026, 10, 17, 20, 0)); await p.waitForTimeout(700);
+  await p.click('#punch'); await p.waitForTimeout(400);
+  const d = await text(p, 'dDet');
+  ok('8 hours paid, the 4 split hours are not counted', /^8\.00 h/.test(d) && !/split/.test(d), d);
+  ok('with $320 for the day', Math.abs((await money(p, 'dGross')) - 320) < 0.05, await text(p, 'dGross'));
+  await ctx.close();
+}
+
+console.log('\n━━ 8. Punching out for the split and back in ━━');
+{
+  const { ctx, p } = await open_(seed({ ...SPLIT, splitBy: 'none' }), new Date(2026, 10, 17, 7, 0));
+  const go = async t => { await p.clock.setFixedTime(t); await p.waitForTimeout(400); };
+  await p.click('#punch'); await p.waitForTimeout(300);
+  await go(new Date(2026, 10, 17, 13, 0));
+  await p.click('#punch'); await p.waitForTimeout(400);
+  let s = await p.evaluate(() => state.sessions);
+  ok('punching out inside the rostered split banks just what was worked', s.length === 1 && s[0].end === at(17, 13) && !s[0].split);
+  ok('and offers the way back', /Coming back after a split/.test(await text(p, 'splitBar')), await text(p, 'splitBar'));
+  await go(new Date(2026, 10, 17, 17, 0));
+  await p.click('#punch'); await p.waitForTimeout(400);
+  ok('clocking in again continues the same shift', Math.abs((await p.evaluate(() => state.activeStart)) - at(17, 7)) < 60000
+     && (await p.evaluate(() => state.sessions.length)) === 0);
+  await go(new Date(2026, 10, 17, 23, 0));
+  await p.click('#punch'); await p.waitForTimeout(500);
+  s = await p.evaluate(() => state.sessions);
+  ok('one shift, with the gap as the split', s.length === 1 && s[0].split.from === at(17, 13) && s[0].split.to === at(17, 17));
+  /* 6 h + 6 h: one eight-hour allowance, so 4 h of overtime. As two shifts it would be none. */
+  const money_ = await money(p, 'dGross');
+  ok('overtime across both halves', Math.abs(money_ - (8 * 40 + 4 * 60)) < 0.05, await text(p, 'dGross'));
+  ok('no offer once it is done', !(await p.isVisible('#splitBar')));
+  await ctx.close();
+}
+{
+  const { ctx, p } = await open_(seed({ ...SPLIT, splitBy: 'rate', splitRate: 20 }), new Date(2026, 10, 16, 8, 0));   // no split rostered
+  await p.click('#punch'); await p.waitForTimeout(300);
+  await p.clock.setFixedTime(new Date(2026, 10, 16, 11, 0)); await p.waitForTimeout(400);
+  await p.click('#punch'); await p.waitForTimeout(400);
+  await p.clock.setFixedTime(new Date(2026, 10, 16, 14, 0)); await p.waitForTimeout(400);
+  await p.click('#splitGo'); await p.waitForTimeout(400);
+  const sp = await p.evaluate(() => state.activeSplit);
+  ok('on any other day the button does it, at the set rate', sp && sp.rate === 20 && sp.from === at(16, 11) && sp.to === at(16, 14), JSON.stringify(sp));
+  await ctx.close();
+}
+{
+  const { ctx, p } = await open_(seed(), new Date(2026, 10, 17, 8, 0));
+  await p.click('#punch'); await p.clock.setFixedTime(new Date(2026, 10, 17, 11, 0)); await p.waitForTimeout(400);
+  await p.click('#punch'); await p.clock.setFixedTime(new Date(2026, 10, 17, 14, 0)); await p.waitForTimeout(400);
+  await p.click('#punch'); await p.waitForTimeout(400);
+  ok('without split shifts switched on, a second punch is a second shift',
+     (await p.evaluate(() => state.activeStart)) === at(17, 14) && (await p.evaluate(() => state.sessions.length)) === 1);
   await ctx.close();
 }
 
