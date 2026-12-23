@@ -112,6 +112,20 @@ ok('off to begin with', !(await p.isChecked('#autoOn')));
 ok('the day picker stays out of the way until it is on', !(await p.isVisible('#autoDays')));
 await p.check('#autoOn'); await p.waitForTimeout(250);
 ok('turning it on reveals the days', await p.isVisible('#autoDays'));
+ok('days sit below both automatic clock controls', await p.evaluate(()=>{
+  const box=id=>document.getElementById(id).getBoundingClientRect();
+  return box('autoDays').top>=document.getElementById('planOn').closest('.planrow').getBoundingClientRect().bottom;
+}));
+ok('the old clock help is gone', (await p.locator('#hero .helpnote').count())===0);
+ok('the compact info is closed by default', !(await p.isVisible('#clockInfoBody')));
+ok('only the info mark appears, not a second disclosure arrow', await p.evaluate(()=>getComputedStyle(document.querySelector('#clockInfo summary'),'::before').content==='none'));
+await p.click('#clockInfo summary');
+ok('no duplicate arrow when expanded', await p.evaluate(()=>getComputedStyle(document.querySelector('#clockInfo summary'),'::before').content==='none'));
+ok('info explains workday attribution rather than a midnight reset',
+  (await p.textContent('#clockInfoBody')).includes('Overnight work stays together'));
+await p.click('#clockInfo summary');
+ok('the help closes without folding the clock', !(await p.isVisible('#clockInfoBody')) && await p.isVisible('#autoOn'));
+
 ok('every day is on to start with',
    (await p.locator('#autoDays button.on').count())===7,
    String(await p.locator('#autoDays button.on').count()));
@@ -237,7 +251,21 @@ ok('the time field will not make iOS zoom', m.timeFs>=16, `${m.timeFs}px`);
 ok('and is tappable', m.timeH>=40, `${m.timeH}px`);
 const dayBtns = await p.evaluate(()=>[...document.querySelectorAll('#autoDays button')]
   .map(b=>Math.round(b.getBoundingClientRect().height)));
-ok('so are the day buttons', dayBtns.every(h=>h>=28), JSON.stringify(dayBtns));
+ok('so are the day buttons', dayBtns.every(h=>h>=44), JSON.stringify(dayBtns));
+for (const width of [320,390]){
+  await p.setViewportSize({width,height:1400});
+  await p.waitForTimeout(200);
+  const layout = await p.evaluate(()=>{
+    const r=id=>document.getElementById(id).getBoundingClientRect();
+    const a=r('autoAt'), b=r('planHrs'), days=r('autoDays');
+    const card=document.querySelector('.clock-controls').getBoundingClientRect();
+    return {order:a.bottom<=b.top && b.bottom<=days.top, fit:[a,b,days].every(x=>x.left>=card.left-1&&x.right<=card.right+1),
+      rows:document.querySelectorAll('#autoDays button').length, pressed:document.querySelectorAll('#autoDays button[aria-pressed=true]').length,
+      scroll:document.documentElement.scrollWidth<=innerWidth+1};
+  });
+  ok('clock controls fit and days remain below at '+width,layout.order && layout.fit && layout.scroll && layout.rows===7,JSON.stringify(layout));
+  ok('day choice is communicated at '+width,layout.pressed>0);
+}
 
 console.log(`\n${fails===0?'✅':'❌'}  ${fails===0?'all passed':fails+' failed'}`);
 await b.close(); srv.close();

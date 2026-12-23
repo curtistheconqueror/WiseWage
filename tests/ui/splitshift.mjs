@@ -97,6 +97,8 @@ console.log('\n━━ 2. Auto clock-in follows the day ━━');
   let { ctx, p } = await open_(seed(times, auto), new Date(2026, 10, 21, 7, 30));   // Saturday
   ok('Saturday starts at 06:45', (await p.evaluate(() => state.activeStart)) === at(21, 6, 45));
   ok('the single time field is put away', !(await p.isVisible('#autoAt')));
+  ok('the variable schedule is named in its place', await p.isVisible('#autoSchedule') && /By schedule/.test(await text(p,'autoSchedule')));
+  ok('the day picker still follows both controls', await p.evaluate(()=>document.getElementById('autoDays').getBoundingClientRect().top>=document.getElementById('planOn').closest('.planrow').getBoundingClientRect().bottom));
   await ctx.close();
   ({ ctx, p } = await open_(seed(times, auto), new Date(2026, 10, 16, 7, 30)));     // Monday
   ok('Monday has not started at 07:30', !(await p.evaluate(() => state.activeStart)));
