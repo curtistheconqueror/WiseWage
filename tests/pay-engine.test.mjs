@@ -51,6 +51,7 @@ const E = new Function(m[1] + `
            forgottenShift, FORGOT_FALLBACK_H, shiftShape,
            schedOutAt, autoOutAt, runawayOutAt, shiftCutAt, otAskUntil, RUNAWAY_H,
            schedDrift, SCHED_DRIFT_MIN,
+           timesOn, splitOn, splitSpan, schedHoursOn, schedEndMs,
            pctSplit, itemBasis,
            fedNotWithheld, netBreakdown, periodNetView,
            TAX_YEAR, TAX2026, bracketTax, fedWithholding };
@@ -3274,6 +3275,54 @@ group('Robustness');
      E.otAskUntil(at(13, 22, 30), c) === at(16, 14),
      String(new Date(E.otAskUntil(at(13, 22, 30), c))));
   ok('and it never expires before the hours were cut', E.otAskUntil(at(12, 22, 30), c) > at(12, 22, 30));
+}
+
+/* ================== different hours per day, and split shifts ================== */
+{
+  const c = { rate: 40, otMode: 'eight40', otMultiplier: 1.5, shiftThreshold: 8, weeklyThreshold: 40,
+              schedStart: '13:00', schedEnd: '22:00', lunchMins: 30,
+              workDays: [true,true,true,true,true,false,true],
+              perDay: true, dayTimes: { 6: { start: '06:45', end: '15:15' }, 0: { start: '06:45', end: '15:15' }, 2: { start: '08:00', end: '20:00' } },
+              splitOn: true, daySplit: { 2: { from: '12:00', to: '16:00' } }, splitPct: 50, splitOt: false,
+              holidays: [], banks: [], daysOff: [], vacations: [],
+              periodAnchor: '2026-08-09', periodLengthDays: 14, payDateOffsetDays: 13 };
+  const at = (d, h, mi) => +new Date(2026, 7, d, h, mi || 0);
+  const day = d => at(d, 0);
+  ok('a weekend day has its own start', E.timesOn(c, day(15)).start === '06:45');
+  ok('a weekday keeps the usual one', E.timesOn(c, day(17)).start === '13:00');
+  ok('switching it off returns every day to the usual', E.timesOn({ ...c, perDay: false }, day(15)).start === '13:00');
+  ok('the rostered end follows the day', E.schedEndMs(c, day(15)) === at(15, 15, 15));
+  ok('weekend hours come from the weekend times', E.schedHoursOn(c, day(15)) === 8, String(E.schedHoursOn(c, day(15))));
+
+  ok('the split is found on its day', E.splitOn(c, day(18)).from === at(18, 12));      // Tue
+  ok('and not on any other', E.splitOn(c, day(19)) === null);
+  ok('nor when splits are off', E.splitOn({ ...c, splitOn: false }, day(18)) === null);
+
+  /* 08:00-12:00 work, 12:00-16:00 split, 16:00-20:00 work: 8 h at 40 plus 4 h at 20. */
+  const s = { id: 'a', start: at(18, 8), end: at(18, 20), split: { from: at(18, 12), to: at(18, 16), pct: 50 } };
+  const sum = (cfg, ss) => E.sumRange(E.buildLedger(ss, cfg).parts, day(1), day(31));
+  let t = sum(c, [s]);
+  ok('split day pays 8 h plus 4 h at half', Math.abs(t.gross - 400) < 0.001, t.gross.toFixed(2));
+  ok('the split is reported on its own', t.splitHours === 4 && Math.abs(t.splitGross - 80) < 0.001);
+  ok('no unpaid lunch on top of a split', t.hours === 12, String(t.hours));
+  ok('split time does not make overtime', t.otHours === 0, String(t.otHours));
+
+  /* Counting toward overtime: the split fills 4 of the 8, so the second piece is all overtime.
+     4 h x 40 + 4 h split x 20 + 4 h x 60 = 480. */
+  t = sum({ ...c, splitOt: true }, [s]);
+  ok('counted, it pushes later hours into overtime', t.otHours === 4 && Math.abs(t.gross - 480) < 0.001,
+     t.otHours + ' h, ' + t.gross.toFixed(2));
+
+  /* A third of the rate. */
+  t = sum(c, [{ ...s, split: { ...s.split, pct: 33.33 } }]);
+  ok('any percentage', Math.abs(t.splitGross - 4 * 40 * 0.3333) < 0.001, t.splitGross.toFixed(2));
+
+  /* Two hours late on the second piece: 8 work + 2 = 10 h worked, 2 of them overtime. */
+  t = sum(c, [{ ...s, end: at(18, 22) }]);
+  ok('overtime is counted on worked time across both pieces', t.otHours === 2, String(t.otHours));
+
+  ok('an open split runs to now', E.splitSpan({ start: at(18, 8), end: at(18, 13), split: { from: at(18, 12), to: null, pct: 50 } }).end === at(18, 13));
+  ok('a split not yet reached counts for nothing', E.splitSpan({ start: at(18, 8), end: at(18, 11), split: s.split }) === null);
 }
 
 /* ------------------------------------------------------------------ */

@@ -63,6 +63,13 @@
   .headrow{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
   button.apprefresh{flex:none;min-height:44px}
   button.apprefresh small{opacity:.65;font-weight:600;margin-left:3px}
+  .dayrow{border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin-top:9px}
+  .dayrow b{display:block;font-size:13.6px;margin-bottom:6px}
+  .daytimes{display:flex;align-items:center;gap:8px}
+  .daytimes span{color:var(--muted);font-size:13px}
+  .daytimes input{flex:1;min-width:0;min-height:44px}
+  .daysplit{margin-top:4px}
+  .dayrow .eerr{margin-top:6px}
   .logpick{margin:0 0 12px}
   .logpick select{width:100%;min-height:44px}
   button.pastview{grid-column:1/-1;justify-self:start;min-height:44px;margin-top:6px}
@@ -1480,6 +1487,12 @@
     <div class="moneylbl hide" id="moneyLbl">this shift</div>
     <div class="netline hide" id="netline"></div>
     <div class="liveline" id="liveline"></div>
+    <!-- Split shifts: what today's split is doing, and the two taps to move it. -->
+    <div class="confirm hide" id="splitBar" style="border-color:var(--acc)">
+      <span id="splitTxt"></span>
+      <button class="mini" id="splitGo"></button>
+      <button class="mini" id="splitDrop"></button>
+    </div>
     <!-- A paid holiday adds hours nothing on this card was accounting for. The credit was
          landing in the period total silently, so working one looked identical to working an
          ordinary day and the extra eight hours had to be taken on trust. States it plainly,
@@ -1603,7 +1616,7 @@
          The what-if projector below stays Full only: that one only prices a hypothetical
          and does nothing at all when nobody is looking at it. -->
     <div class="planrow">
-      <label class="swrap"><input type="checkbox" id="autoOn"> Auto clock-in at</label>
+      <label class="swrap"><input type="checkbox" id="autoOn"> <span id="autoOnLbl">Auto clock-in at</span></label>
       <input type="time" id="autoAt">
       <span class="eta" id="autoEta"></span>
     </div>
@@ -1893,6 +1906,10 @@
           <div class="prefixed"><span>$</span><input type="number" id="eDiff" min="0" step="0.05" value="2.00" inputmode="decimal"></div></div>
         <div class="f hide" id="fMult"><label for="eMult">Multiplier</label>
           <input type="number" id="eMult" min="1" max="3" step="0.05" value="1.5"></div>
+        <div class="f hide" id="fSplit">
+          <label class="swrap"><input type="checkbox" id="eSplit"> Split shift</label></div>
+        <div class="f hide" id="fSplitFrom"><label for="eSplitFrom">Split from</label><input type="time" id="eSplitFrom"></div>
+        <div class="f hide" id="fSplitTo"><label for="eSplitTo">Back at</label><input type="time" id="eSplitTo"></div>
         <div class="f hide" id="fNoLunch">
           <label>&nbsp;</label>
           <label class="swrap"><input type="checkbox" id="eNoLunch"> Worked through lunch — keep it paid</label>
@@ -2499,6 +2516,17 @@
         <button data-w="6">Sat</button>
       </div>
       <div class="note" id="cWorkNote" style="margin-top:8px"></div>
+      <div class="cfgrid" style="margin-top:14px">
+        <div class="f"><label for="cPerDay">Different hours on different days</label>
+          <select id="cPerDay"><option value="0">No — same every day</option><option value="1">Yes</option></select></div>
+        <div class="f"><label for="cSplitOn">Split shifts</label>
+          <select id="cSplitOn"><option value="0">No</option><option value="1">Yes, on some days</option></select></div>
+        <div class="f hide" id="fSplitPct"><label for="cSplitPct">Split time pays (% of your rate)</label>
+          <input type="number" id="cSplitPct" min="0" max="100" step="0.01" inputmode="decimal"></div>
+        <div class="f hide" id="fSplitOt"><label for="cSplitOt">Split counts toward overtime</label>
+          <select id="cSplitOt"><option value="0">No</option><option value="1">Yes</option></select></div>
+      </div>
+      <div id="dayRows" class="hide"></div>
       <div class="f" style="margin-top:14px"><label for="cOffDayOt">Working a day you are not scheduled for</label>
         <select id="cOffDayOt">
           <option value="0">Counts like any other day</option>
@@ -3025,6 +3053,12 @@ var DEFAULTS = {
   vacations: [],             // blocks of approved leave: {id, name, from, to, hours, ot}
   schedStart: '09:00',       // the scheduled shift, for working out extra time
   schedEnd: '17:00',
+  perDay: false,             // a different start and end on different weekdays
+  dayTimes: {},              // {dow: {start, end}}, used only when perDay is on
+  splitOn: false,            // some days are split shifts
+  daySplit: {},              // {dow: {from, to}}, the split on those days
+  splitPct: 50,              // what split time pays, as a percentage of the rate
+  splitOt: false,            // whether split time counts toward overtime
   /* Close a running shift at that scheduled end, retroactively, when the app is next
      opened — see "ending a shift nobody ended".
 
@@ -3190,6 +3224,15 @@ function rateAt(t, cfg){
    never reaches the ledger — no pay, no overtime credit, live counter pauses. */
 var LUNCH_AFTER = 5 * HOUR_MS;
 function paidSpans(s, cfg){
+  /* A split shift is worked in two pieces. The split between them is priced separately
+     (see buildLedger) and takes the place of the unpaid lunch. */
+  var sp = splitSpan(s);
+  if (sp){
+    var pieces = [];
+    if (sp.start > s.start) pieces.push({ start: s.start, end: sp.start });
+    if (s.end > sp.end) pieces.push({ start: sp.end, end: s.end });
+    return pieces;
+  }
   var mins = cfg.lunchMins || 0;
   var adj = s.adj || {};
   if (!mins || adj.noLunch || adj.noOt) return [{ start: s.start, end: s.end }];
@@ -3321,6 +3364,11 @@ function buildLedger(sessions, cfg, nowMs){
          adj.diff  extra dollars per hour (an overnight differential)
          adj.mult  multiplier on the whole rate (holiday pay)
          adj.noOt  paid straight and kept out of the overtime bucket (sick / PTO) */
+    var sp = splitSpan(s);
+    if (sp){
+      splitSession(sp.start, sp.end, cfg).forEach(function(ch){ ch.split = true; chunks.push(ch); });
+      chunks.sort(function(a, b){ return a.start - b.start; });   // thresholds fill in order
+    }
     var adj = s.adj || {};
     /* Judged on the day the shift IS, not on each calendar day it touches. A Thursday
        run finishing at 01:00 is a Thursday shift; splitting it at midnight would pay its
@@ -3340,6 +3388,25 @@ function buildLedger(sessions, cfg, nowMs){
       var key = otBucketKey(c, cfg, s.id);
       var before = bucket[key] || 0;
       var reg, ot;
+      /* Split time: the shift's rate times the split percentage, never at overtime. Whether
+         it pushes later hours toward overtime is a contract question, so it is a setting. */
+      if (c.split){
+        var splitRate = rateAt(c.start, cfg) * (adj.mult || 1) * sp.pct / 100;
+        var splitQual = 0;
+        if (cfg.splitOt && !adj.noOt){
+          var keys = cfg.otMode === 'eight40' ? [key, c.weekKey]
+                   : cfg.otMode === 'eighty80' ? ['d' + c.dayMs, c.periodKey] : [key];
+          keys.forEach(function(k){ bucket[k] = (bucket[k] || 0) + hours; });
+          var was = flsa[c.weekKey] || 0;
+          splitQual = Math.max(0, hours - Math.max(0, Math.min(40 - was, hours)));
+          flsa[c.weekKey] = was + hours;
+        }
+        parts.push({ start: c.start, end: c.end, dayMs: c.dayMs, weekKey: c.weekKey,
+                     periodKey: c.periodKey, sessionId: s.id, hours: hours, regHours: hours,
+                     otHours: 0, qualOt: splitQual, leave: null, split: true, nightHours: 0,
+                     premNames: null, nightPay: 0, gross: hours * splitRate });
+        continue;
+      }
       if (adj.noOt){ reg = hours; ot = 0; }            // never accrues toward the threshold
       /* A day you were not scheduled for. Most agreements with a fixed roster pay overtime
          from the first minute of it — you gave up a day off, and the hours are premium
@@ -3467,12 +3534,13 @@ function sumRange(parts, fromMs, toMs){
      part of it was worked and which arrived. */
   var t = { hours: 0, regHours: 0, otHours: 0, qualOt: 0, gross: 0,
             holHours: 0, holGross: 0, vacHours: 0, vacGross: 0,
-            offHours: 0, offGross: 0, leaveHours: 0 };
+            offHours: 0, offGross: 0, leaveHours: 0, splitHours: 0, splitGross: 0 };
   for (var i = 0; i < parts.length; i++){
     var p = parts[i];
     if (p.start >= fromMs && p.end <= toMs){
       t.hours += p.hours; t.regHours += p.regHours; t.otHours += p.otHours;
       t.qualOt += (p.qualOt || 0); t.gross += p.gross;
+      if (p.split){ t.splitHours += p.hours; t.splitGross += p.gross; }
       if (p.leave){
         t.leaveHours += p.hours;
         /* Every kind separately, not just holidays. A fortnight of vacation used to land
@@ -3553,13 +3621,16 @@ function bucketHoursAt(ledger, t, cfg, sessionId){
 }
 
 /* Exact instant the running shift reaches the day's planned hours (null if no target). */
-function plannedStopAt(activeStart, plannedHours, completed, cfg){
+function plannedStopAt(activeStart, plannedHours, completed, cfg, split){
   if (!activeStart || !plannedHours || plannedHours <= 0) return null;
   var dayStart = +midnight(activeStart), dayEnd = dayStart + DAY_MS;
-  var banked = sumRange(buildLedger(completed, cfg).parts, dayStart, dayEnd).hours;
+  var sum = sumRange(buildLedger(completed, cfg).parts, dayStart, dayEnd);
+  var banked = sum.hours - sum.splitHours;             // the target is hours worked
   var need = plannedHours - banked;
   if (need <= 0) return activeStart;
   var stop = activeStart + need * HOUR_MS;
+  if (split && split.to != null && split.from < stop && split.to > activeStart)
+    return stop + (split.to - Math.max(activeStart, split.from));
   // An unpaid lunch inside this shift adds its wall time to reaching the paid target.
   if ((cfg.lunchMins || 0) && need * HOUR_MS > LUNCH_AFTER) stop += cfg.lunchMins * 60000;
   return stop;
@@ -3614,6 +3685,8 @@ function shopSession(s, cfg){
   var o = {};
   for (var p in s) if (Object.prototype.hasOwnProperty.call(s, p)) o[p] = s[p];
   o.start = s.start - k; o.end = s.end - k;
+  if (s.split) o.split = { from: s.split.from - k, to: s.split.to == null ? null : s.split.to - k,
+                           pct: s.split.pct };
   return o;
 }
 
@@ -4310,17 +4383,53 @@ function absenceKindName(id){
 /* The paid hours a scheduled day is worth — the rostered span less the unpaid lunch, so it
    is measured the same way the hours you actually work are. A day you are not rostered for
    is worth nothing, which is what makes an unscheduled Saturday pure surplus. */
+/* ---- the roster for one particular day ----
+   Some rosters start at a different time every day. `perDay` switches on an override per
+   weekday (`dayTimes[dow]`); a day without one, or with the switch off, keeps the usual
+   start and end. Everything that asks "when is this person rostered" asks here. */
+function timesOn(cfg, dayMs){
+  var t = cfg.perDay && cfg.dayTimes ? cfg.dayTimes[new Date(dayMs).getDay()] : null;
+  return { start: t && hhmmToMin(t.start) != null ? t.start : cfg.schedStart,
+           end:   t && hhmmToMin(t.end)   != null ? t.end   : cfg.schedEnd };
+}
+/* The rostered split on a day, as two moments, or null. A split is a break in the middle of
+   a shift that is paid, but at a fraction of the rate. Only some days have one. */
+function splitOn(cfg, dayMs){
+  if (!cfg.splitOn || !cfg.daySplit) return null;
+  var dow = new Date(dayMs).getDay();
+  var sp = isWorkDay(cfg, dow) ? cfg.daySplit[dow] : null;
+  if (!sp) return null;
+  var f = hhmmToMin(sp.from), t = hhmmToMin(sp.to), ss = hhmmToMin(timesOn(cfg, dayMs).start);
+  if (f == null || t == null || f === t) return null;
+  if (ss != null && f < ss) f += 24 * 60;             // the split is after midnight
+  while (t <= f) t += 24 * 60;
+  var day = +midnight(dayMs);
+  return { from: day + f * 60000, to: day + t * 60000 };
+}
+/* The part of a shift that was split time, clipped to the shift. An open split (`to` null,
+   while it is still running) reaches to the end. */
+function splitSpan(s){
+  var sp = s && s.split;
+  if (!sp) return null;
+  var from = Math.max(s.start, sp.from), to = Math.min(s.end, sp.to == null ? s.end : sp.to);
+  return to > from ? { start: from, end: to, pct: +sp.pct || 0 } : null;
+}
 function schedHoursOn(cfg, dayMs){
   if (!isWorkDay(cfg, new Date(dayMs).getDay())) return 0;
-  var ss = hhmmToMin(cfg.schedStart), se = hhmmToMin(cfg.schedEnd);
+  var t = timesOn(cfg, dayMs);
+  var ss = hhmmToMin(t.start), se = hhmmToMin(t.end);
   if (ss == null || se == null) return 0;
   var span = (se <= ss ? se + 24 * 60 - ss : se - ss) / 60;
+  var sp = splitOn(cfg, dayMs);
+  // On a split day the split is the break, so there is no unpaid lunch on top of it.
+  if (sp) return Math.max(0, span - (sp.to - sp.from) / HOUR_MS);
   return Math.max(0, span - (cfg.lunchMins || 0) / 60);
 }
 /* The moment a scheduled day is over and can be judged. Before this, a day with nothing on
    it is a day you have not worked yet, not a day you missed. */
 function schedEndMs(cfg, dayMs){
-  var ss = hhmmToMin(cfg.schedStart), se = hhmmToMin(cfg.schedEnd);
+  var t = timesOn(cfg, dayMs);
+  var ss = hhmmToMin(t.start), se = hhmmToMin(t.end);
   if (ss == null || se == null) return dayMs + DAY_MS;
   return dayMs + se * 60000 + (se <= ss ? DAY_MS : 0);
 }
@@ -4640,7 +4749,7 @@ function sumShiftDay(parts, sessions, cfg, dayMs){
   (sessions || []).forEach(function(s){
     if (s && s.end > s.start) owner[s.id] = shiftDayMs(shopSession(s, cfg), cfg);
   });
-  var t = { hours: 0, regHours: 0, otHours: 0, qualOt: 0, gross: 0 };
+  var t = { hours: 0, regHours: 0, otHours: 0, qualOt: 0, gross: 0, splitHours: 0, splitGross: 0 };
   for (var i = 0; i < parts.length; i++){
     var p = parts[i];
     var d = owner[p.sessionId];
@@ -4648,6 +4757,7 @@ function sumShiftDay(parts, sessions, cfg, dayMs){
     if (d !== dayMs) continue;
     t.hours += p.hours; t.regHours += p.regHours; t.otHours += p.otHours;
       t.qualOt += (p.qualOt || 0); t.gross += p.gross;
+    if (p.split){ t.splitHours += p.hours; t.splitGross += p.gross; }
   }
   return t;
 }
@@ -4743,7 +4853,6 @@ function shiftDayMs(s, cfg){
    nothing. Every figure is rounded on its own by chartHours before anything is added,
    which is how the slip adds them. */
 function timeCardRows(sessions, cfg, fromMs, toMs){
-  var ss = hhmmToMin(cfg.schedStart), se = hhmmToMin(cfg.schedEnd);
   var rows = [];
   (sessions || []).filter(function(s){
     return s.end > s.start && s.start < toMs && s.end > fromMs;
@@ -4755,6 +4864,7 @@ function timeCardRows(sessions, cfg, fromMs, toMs){
     // The day the shift IS, not the date it happened to begin on — so a night worker's
     // roster is judged against the right weekday.
     var day = shiftDayMs(sh, cfg);
+    var ros = timesOn(cfg, day), ss = hhmmToMin(ros.start), se = hhmmToMin(ros.end);
     // To the minute, like the punch times printed beside it and the figures on the slip.
     var cut = { start: toMinute(sh.start), end: toMinute(sh.end), adj: s.adj };
     var paidH = 0;
@@ -5169,7 +5279,7 @@ function shiftShape(sessions){
 var SCHED_DRIFT_MIN = 30;
 
 function schedDrift(sessions, cfg){
-  if (!cfg) return null;
+  if (!cfg || cfg.perDay) return null;                // set day by day, on purpose
   var ss = hhmmToMin(cfg.schedStart), se = hhmmToMin(cfg.schedEnd);
   if (ss == null || se == null) return null;
   var ins = [], outs = [];
@@ -5212,7 +5322,7 @@ function forgottenShift(activeStart, nowMs, cfg, sessions){
   /* The scheduled end of the day the shift began on. schedEndMs already carries the shift
      past midnight when the roster does, so a 2 PM–10:30 PM run is one window and not two. */
   var day = +midnight(activeStart);
-  var ss = hhmmToMin(cfg.schedStart), se = hhmmToMin(cfg.schedEnd);
+  var ros = timesOn(cfg, day), ss = hhmmToMin(ros.start), se = hhmmToMin(ros.end);
   var scheduled = (ss != null && se != null && isWorkDay(cfg, new Date(day).getDay()))
     ? schedEndMs(cfg, day) : null;
 
@@ -5286,8 +5396,8 @@ var RUNAWAY_H = 24;
    evening on a nine-to-five roster — there is nothing sensible to cut to. */
 function schedOutAt(activeStart, cfg){
   if (!activeStart || !cfg) return null;
-  if (hhmmToMin(cfg.schedStart) == null || hhmmToMin(cfg.schedEnd) == null) return null;
   var day = +midnight(activeStart);
+  if (hhmmToMin(timesOn(cfg, day).start) == null || hhmmToMin(timesOn(cfg, day).end) == null) return null;
   if (!isWorkDay(cfg, new Date(day).getDay())) return null;
   var end = schedEndMs(cfg, day);
   return end > activeStart ? end : null;
@@ -5343,11 +5453,11 @@ function shiftCutAt(activeStart, nowMs, cfg, sessions){
    Days are stepped through the calendar rather than by adding 86,400,000, so the hour does
    not drift across a daylight-saving boundary. */
 function otAskUntil(endedAtMs, cfg){
-  var ss = cfg ? hhmmToMin(cfg.schedStart) : null;
   var d = new Date(+midnight(endedAtMs));
   for (var i = 1; i <= 8; i++){
     var probe = +midnight(new Date(d.getFullYear(), d.getMonth(), d.getDate() + i));
     if (cfg && isWorkDay(cfg, new Date(probe).getDay())){
+      var ss = hhmmToMin(timesOn(cfg, probe).start);
       return ss == null ? probe : probe + ss * 60000;
     }
   }
@@ -6002,7 +6112,7 @@ function scanReview(result, cfg){
   var out = result || { pairs: [], unpaired: [], flags: [] };
   var pairs = out.pairs || [];
   var suspect = {};
-  var schedStart = cfg ? hhmmToMin(cfg.schedStart) : null;
+  var schedStart;
   var i, j, f, p, mins, diff, dow;
 
   /* 1. Parity. Nobody can know WHICH punch is missing, so every pair in a
@@ -6023,6 +6133,7 @@ function scanReview(result, cfg){
     }
 
     /* 2. Does it start when you start? */
+    schedStart = cfg ? hhmmToMin(timesOn(cfg, p.startMs).start) : null;
     if (schedStart !== null) {
       mins = scanMinuteOfDay(p.startMs);
       diff = Math.abs(mins - schedStart);
@@ -6268,7 +6379,7 @@ var APP_NAME = 'WiseWage';
 /* Shown in the footer so "am I actually running the new build?" is answerable without
    guessing from whether a feature looks different. Must match CACHE in sw.js; a test
    asserts it, because a version marker that lies is worse than none. */
-var APP_BUILD = 'v98';
+var APP_BUILD = 'v99';
 var APP_ID   = 'wisewage';
 var APP_IDS  = { wisewage: 1, 'pay-clock': 1 };
 
@@ -6437,8 +6548,9 @@ function migrateJobs(base){
   if (base.activeStart != null && base.jobs[0].activeStart == null){
     base.jobs[0].activeStart = base.activeStart;
     base.jobs[0].activeAdj = base.activeAdj || null;
+    base.jobs[0].activeSplit = base.activeSplit || null;
   }
-  delete base.activeStart; delete base.activeAdj;
+  delete base.activeStart; delete base.activeAdj; delete base.activeSplit;
   delete base.cfg;                       // it lives on the job now
   /* Flagged rather than saved here: `state` is not assigned until after load() returns, and
      save() reads it. Persisting matters — until the migrated shape is written back, every
@@ -6454,7 +6566,8 @@ function migrateJobs(base){
 function defineCfgAccessor(o){
   [['cfg', function(){ return Object.assign({}, DEFAULTS); }],
    ['activeStart', function(){ return null; }],
-   ['activeAdj', function(){ return null; }]].forEach(function(pair){
+   ['activeAdj', function(){ return null; }],
+   ['activeSplit', function(){ return null; }]].forEach(function(pair){
     Object.defineProperty(o, pair[0], {
       get: function(){ var j = activeJob(); return j ? j[pair[0]] : pair[1](); },
       set: function(v){ var j = activeJob(); if (j) j[pair[0]] = v; },
@@ -6585,10 +6698,24 @@ function toast(msg){
 }
 
 /* ============================ actions ============================ */
+/* The split the roster puts on a shift starting now, or null. Roster times are the shop
+   clock's, so they are moved onto this phone's. A shift that starts after its split would
+   have begun simply has none. */
+function planSplit(start){
+  var w = splitOn(state.cfg, +midnight(shopTime(start, state.cfg)));
+  if (!w) return null;
+  var from = phoneTime(w.from, state.cfg);
+  return start < from ? { from: from, to: phoneTime(w.to, state.cfg), pct: +state.cfg.splitPct || 0 } : null;
+}
+function onSplitAt(now){
+  var sp = state.activeSplit;
+  return !!(sp && now >= sp.from && (sp.to == null || now < sp.to));
+}
 function clockIn(){
   if (state.activeStart) return;
   state.activeStart = Date.now();
   state.activeAdj = null;
+  state.activeSplit = planSplit(state.activeStart);
   save(); chime(true); render();
   toast('Clocked in at ' + ptime(state.activeStart));
 }
@@ -6599,12 +6726,14 @@ function clockOut(atMs, silent){
   // was actually worked instead.
   if (end <= state.activeStart) end = Date.now();
   if (end > state.activeStart){
+    var took = splitSpan({ start: state.activeStart, end: end, split: state.activeSplit });
     state.sessions.push({ id: uid(), jobId: state.activeJob, start: state.activeStart, end: end, note: '',
-                          adj: state.activeAdj || undefined });
+                          adj: state.activeAdj || undefined,
+                          split: took ? { from: took.start, to: took.end, pct: took.pct } : undefined });
   }
   var began = state.activeStart;
   holdAutoIn(began, end);                             // before render, which would start it
-  state.activeStart = null; state.activeAdj = null; tickWhileActive = 0;
+  state.activeStart = null; state.activeAdj = null; state.activeSplit = null; tickWhileActive = 0;
   save(); chime(false); render();
   if (!silent) toast('Clocked out — ' + hhmmss(end - began) + ' on the clock');
 }
@@ -6683,6 +6812,7 @@ function resumeShift(){
   state.sessions = state.sessions.filter(function(x){ return x.id !== s.id; });
   state.activeStart = s.start;
   state.activeAdj = s.adj || null;          // a holiday or differential shift stays one
+  state.activeSplit = s.split ? { from: s.split.from, to: s.split.to, pct: s.split.pct } : null;
   tickWhileActive = Date.now();
 
   /* If auto-stop's target is already behind us, leaving it armed would end the shift
@@ -6690,7 +6820,7 @@ function resumeShift(){
      target gets switched off rather than fighting it. */
   var stoodDown = false;
   if (state.planOn){
-    var stop = plannedStopAt(state.activeStart, state.plannedHours, jobSessions(), state.cfg);
+    var stop = plannedStopAt(state.activeStart, state.plannedHours, jobSessions(), state.cfg, state.activeSplit);
     if (stop && Date.now() >= stop){ state.planOn = false; stoodDown = true; }
   }
   save(); syncControls(); chime(true); render();
@@ -7150,7 +7280,8 @@ function autoDayOn(d){
    You set auto clock-in to the time you want on your card, which is the machine's time, so
    when the two clocks differ the phone has to fire that many minutes off to land on it. */
 function autoInAt(now){
-  var m = hhmmToMin(state.autoAt);
+  // With different hours per day, each day's own start is the time.
+  var m = hhmmToMin(state.cfg.perDay ? timesOn(state.cfg, now).start : state.autoAt);
   if (m == null) return null;
   var d0 = midnight(now);
   return phoneTime(+d0 + m * 60000, state.cfg);
@@ -7182,7 +7313,7 @@ function answerAutoIn(yes){
   var at = autoInAt(now), d = new Date(at);
   state.autoLast = dkey(d.getFullYear(), d.getMonth(), d.getDate());
   state.autoHold = '';
-  if (yes){ state.activeStart = at; state.activeAdj = null; tickWhileActive = now; chime(true); }
+  if (yes){ state.activeStart = at; state.activeAdj = null; state.activeSplit = planSplit(at); tickWhileActive = now; chime(true); }
   save(); lastHeavySig = ''; render();
   toast(yes ? 'On the clock since ' + ptime(at) + '.' : 'Not started. Auto clock-in resumes next time.');
 }
@@ -7203,6 +7334,7 @@ function checkAutoIn(now){
   if (state.autoAsk !== false && state.autoHold === key) return false;   // waiting for an answer
   state.activeStart = at;
   state.activeAdj = null;
+  state.activeSplit = planSplit(at);
   state.autoLast = key;
   tickWhileActive = now;
   var late = now - at;
@@ -7214,7 +7346,7 @@ function checkAutoIn(now){
   return true;
 }
 function undoAutoIn(){
-  state.activeStart = null; state.activeAdj = null; tickWhileActive = 0;
+  state.activeStart = null; state.activeAdj = null; state.activeSplit = null; tickWhileActive = 0;
   autoNotice = '';                                    // autoLast stays, so it will not fire again today
   save(); render(); toast('Auto clock-in undone — you are clocked out.');
 }
@@ -7227,7 +7359,7 @@ function undoAutoIn(){
 function liveSession(id, end){
   var cap = liveAccrualCap(end);
   return { id: id, start: state.activeStart, end: cap < end ? cap : end,
-           adj: state.activeAdj || undefined };
+           adj: state.activeAdj || undefined, split: state.activeSplit || undefined };
 }
 
 /* Stop COUNTING long before anything is banked.
@@ -7294,7 +7426,7 @@ function render(){
 
   // auto-stop fires before anything is drawn, so the frozen numbers are the honest ones
   if (active && state.planOn){
-    var stopAt = plannedStopAt(active, state.plannedHours, jobSessions(), cfg);
+    var stopAt = plannedStopAt(active, state.plannedHours, jobSessions(), cfg, state.activeSplit);
     if (stopAt && now >= stopAt){
       /* Arming auto-stop, or lowering the target, mid-shift can put the calculated stop
          time in the past. Ending there would delete work already done, so never finish a
@@ -7370,6 +7502,7 @@ function render(){
   var bucketH = bucketHoursAt(ledger, now, cfg, active ? '__active' : null);
   var inOt = active && bucketH >= ledger.threshold;
   var rateNow = inOt ? ledger.otRate : cfg.rate;
+  if (active && onSplitAt(now)) rateNow = cfg.rate * state.activeSplit.pct / 100;
 
   /* ---- hero ---- */
   var hero = document.getElementById('hero');
@@ -7377,9 +7510,10 @@ function render(){
   hero.classList.toggle('ot', !!inOt);
   var st = document.getElementById('status');
   st.classList.toggle('on', !!active);
-  var lw = active ? lunchWindow(active, cfg) : null;
+  var lw = active && !state.activeSplit ? lunchWindow(active, cfg) : null;
   var onLunch = lw && now >= lw.start && now < lw.end && !((cfg.lunchMins||0) === 0);
   document.getElementById('statusTxt').textContent =
+    active && onSplitAt(now) ? 'On split · paid at ' + state.activeSplit.pct + '%' :
     active ? (onLunch ? 'On lunch — unpaid' : (inOt ? 'On the clock · overtime' : 'On the clock')) : 'Clocked out';
 
   var elapsed = active ? now - active : 0;
@@ -7529,7 +7663,10 @@ function render(){
   show('taxStale', stale > 0 && netOn);
   if (stale > 0 && netOn) el('taxStaleTxt').innerHTML = taxYearNote(now);
 
+  renderSplitBar(active, now);
   show('autoAskWrap', !!state.autoOn);
+  show('autoAt', !cfg.perDay);
+  el('autoOnLbl').textContent = cfg.perDay ? 'Auto clock-in at each day’s start' : 'Auto clock-in at';
   var held = autoAsking(now);
   show('autoHeld', held);
   if (held) el('autoHeldTxt').textContent = 'Start today’s shift from ' + ptime(autoInAt(now)) + '?';
@@ -7558,7 +7695,7 @@ function render(){
 
   var eta = document.getElementById('planEta');
   if (active && state.planOn){
-    var s2 = plannedStopAt(active, state.plannedHours, jobSessions(), cfg);
+    var s2 = plannedStopAt(active, state.plannedHours, jobSessions(), cfg, state.activeSplit);
     eta.textContent = s2 ? '→ stops ' + ptime(s2) + ' (' + countdown(s2 - now) + ')' : '';
   } else eta.textContent = '';
 
@@ -7579,16 +7716,19 @@ function render(){
     var hol = t.holHours || 0, vac = t.vacHours || 0, off = t.offHours || 0;
     /* Every hour that ARRIVED comes out of the hours WORKED. Subtracting only holidays
        meant a fortnight of vacation was reported as a fortnight at the clock. */
-    var worked = Math.max(0, t.regHours - hol - vac - off);
+    var split = t.splitHours || 0;
+    var worked = Math.max(0, t.regHours - hol - vac - off - split);
     var leaveLine = function(h, label){
       return h > 0.0001 ? '<br><span class="holline">' + h.toFixed(2) + ' h ' + label
                           + ' @ ' + money(cfg.rate) + '</span>' : '';
     };
     return hrs(t.hours) + (t.otHours > 0.0001
       ? ' &nbsp;·&nbsp; <span class="ot">' + t.otHours.toFixed(2) + ' h OT</span>' : '')
-      + (worked > 0.0001 || (!hol && !vac && !off)
+      + (worked > 0.0001 || (!hol && !vac && !off && !split)
          ? '<br>' + worked.toFixed(2) + ' h reg @ ' + money(cfg.rate) : '')
       + leaveLine(hol, 'holiday') + leaveLine(vac, 'vacation') + leaveLine(off, 'paid day off')
+      + (split > 0.0001 ? '<br><span class="holline">' + split.toFixed(2) + ' h split @ '
+          + money(t.splitGross / split) + '</span>' : '')
       + (t.otHours > 0.0001 ? '<br>' + t.otHours.toFixed(2) + ' h OT @ ' + money(ledger.otRate) : '');
   }
   /* Named, because a night shift makes "Today" mean the day the shift belongs to rather
@@ -8232,6 +8372,8 @@ function renderWhatIf(){
   if (om <= im) end += DAY_MS;                       // clocking out after midnight
 
   var sess = { id: '__wif', start: start, end: end };
+  var wsp = splitOn(cfg, day);
+  if (wsp && start < wsp.from) sess.split = { from: wsp.from, to: wsp.to, pct: +cfg.splitPct || 0 };
   var row = timeCardRows([sess], cfg, start - DAY_MS, end + DAY_MS)[0];
   var span = (end - start) / HOUR_MS;
 
@@ -8251,7 +8393,8 @@ function renderWhatIf(){
     + '<div class="wifnote">' + ftime(start) + ' – ' + ftime(end)
       + (om <= im ? ' next day' : '') + ' &nbsp;·&nbsp; <b>' + chartHours(span).toFixed(2)
       + ' h</b> on the clock, <b>' + row.paid.toFixed(2) + ' h</b> paid'
-      + ((cfg.lunchMins || 0) ? ' after the ' + cfg.lunchMins + '-minute lunch' : '')
+      + (sess.split ? ' outside the split, which is paid at ' + sess.split.pct + '%'
+         : (cfg.lunchMins || 0) ? ' after the ' + cfg.lunchMins + '-minute lunch' : '')
       + '</div></div>';
 
   renderSchedDrift();
@@ -8332,7 +8475,7 @@ function seedWhatIf(force){
   var d = new Date(startMs);
   el('wIn').value = pad2(d.getHours()) + ':' + pad2(d.getMinutes());
   if (force || !el('wOut').value){
-    var se = hhmmToMin(cfg.schedEnd);
+    var se = hhmmToMin(timesOn(cfg, startMs).end);
     if (se == null) se = (d.getHours() * 60 + d.getMinutes() + (state.plannedHours || 8) * 60) % 1440;
     el('wOut').value = pad2(Math.floor(se / 60)) + ':' + pad2(se % 60);
   }
@@ -8377,6 +8520,7 @@ function renderTimeCard(ledger, now){
        control that is not there any more. */
     ? 'Set your scheduled shift in Settings \u2192 Your schedule and the early/late '
       + 'columns fill in.'
+    : cfg.perDay ? 'Each shift is measured against that day’s own hours.'
     : 'Scheduled ' + ftime(day0 + ss * 60000) + ' – ' + ftime(day0 + se * 60000 + (se <= ss ? DAY_MS : 0))
       + '. ' + (offNames.length
           ? '<b style="color:var(--warn)">' + offNames.join(' and ') + '</b> are not scheduled days, '
@@ -8599,6 +8743,8 @@ function renderLog(ledger, period, active, now){
                  + (s.note ? ' · ' + esc(s.note) : '') + '</span>' : '')
       + (s.gap ? ' <span class="gaplbl">· scheduled ' + s.gapHours.toFixed(2) + ' h, nothing logged</span>' : '')
       + (s.vac ? ' <span class="vaclbl">· ' + esc(s.vacation) + '</span>' : '')
+      + (!synth && s.split ? ' <span style="opacity:.65;font-size:10.5px">· split ' + ptime(s.split.from)
+          + (s.split.to == null || s.live ? '' : '–' + ptime(s.split.to)) + '</span>' : '')
       + (!synth && s.adj ? ' <span style="opacity:.65;font-size:10.5px">· ' + (s.adj.noOt ? 'PTO' : s.adj.mult ? '×' + s.adj.mult : s.adj.diff ? '+$' + s.adj.diff + '/h' : 'no lunch') + '</span>' : '')
       + '</td><td class="c-in">' + (s.hol ? '<span class="holpill">HOLIDAY</span>'
           : s.off ? '<span class="offpill">DAY OFF</span>'
@@ -9043,7 +9189,7 @@ function calcBanked(){
   var cfg = state.cfg, now = Date.now();
   var sessions = jobSessions().slice(), through = now, planned = false;
   if (state.activeStart){
-    var stop = state.planOn ? plannedStopAt(state.activeStart, state.plannedHours, jobSessions(), cfg) : null;
+    var stop = state.planOn ? plannedStopAt(state.activeStart, state.plannedHours, jobSessions(), cfg, state.activeSplit) : null;
     if (stop && stop > now){ through = stop; planned = true; }
     sessions.push(liveSession('__live', through));
   }
@@ -9203,7 +9349,7 @@ var xCalcOff = false;
 function renderXCalc(){
   var box = el('xCalcOut'), cfg = state.cfg;
   var im = hhmmToMin(el('xIn').value), om = hhmmToMin(el('xOut').value);
-  var ss = hhmmToMin(cfg.schedStart), se = hhmmToMin(cfg.schedEnd);
+  var tr = timesOn(cfg, Date.now()), ss = hhmmToMin(tr.start), se = hhmmToMin(tr.end);
   el('xCalcDay').classList.toggle('on', xCalcOff);
   if (im == null || om == null || ss == null || se == null){
     box.innerHTML = '<div class="note" style="margin-top:9px">Put both times in and the split '
@@ -9276,7 +9422,7 @@ document.getElementById('xSchedEdit').onclick = function(){
 
 function renderExtra(period, active, now){
   var cfg = state.cfg;
-  var ss = hhmmToMin(cfg.schedStart), se = hhmmToMin(cfg.schedEnd);
+  var tr = timesOn(cfg, Date.now()), ss = hhmmToMin(tr.start), se = hhmmToMin(tr.end);
   var box = el('xBody');
   if (ss == null || se == null){
     el('xSched').textContent = 'Set the shift you are scheduled for and the rest follows.';
@@ -9290,7 +9436,7 @@ function renderExtra(period, active, now){
   var skm = Math.round(+cfg.skewMins || 0), skOn = cfg.skewOn && skm !== 0;
   el('xSchedVal').textContent = ftime(day0 + ss * 60000) + ' – '
     + ftime(day0 + se * 60000 + (se <= ss ? DAY_MS : 0)) + (se <= ss ? ' next day' : '');
-  el('xSched').textContent = 'Counting anything before ' + ftime(day0 + ss * 60000)
+  el('xSched').textContent = (cfg.perDay ? 'Hours vary by day, and each shift is measured against its own. Today: c' : 'C') + 'ounting anything before ' + ftime(day0 + ss * 60000)
     + ' and after ' + ftime(day0 + se * 60000 + (se <= ss ? DAY_MS : 0))
     + (se <= ss ? ' the next morning.' : '.')
     + (skOn ? ' Punch times below are the shop clock\'s, ' + Math.abs(skm) + ' min '
@@ -10293,6 +10439,7 @@ function startBackdated(){
   show('bErr', false);
   state.activeStart = r.start;
   state.activeAdj = null;
+  state.activeSplit = planSplit(r.start);
   tickWhileActive = 0;
   save(); closeBackdate(); chime(true); lastMoney = ''; lastHeavySig = ''; _ledCache = {}; render();
   toast('Clock running from ' + ptime(r.start) + ' — ' +
@@ -10386,6 +10533,21 @@ function syncKindFields(){
   show('fDiff', k === 'night'); show('fMult', k === 'holiday');
 }
 
+function syncSplitFields(){
+  var on = el('eSplit').checked && !el('fSplit').classList.contains('hide');
+  show('fSplitFrom', on); show('fSplitTo', on);
+}
+/* A new shift takes that day's roster: its hours when they differ by day, and its split. */
+function fillFromRoster(){
+  if (editing) return;
+  var date = el('eDate').value;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
+  var day = +ymd(date), t = timesOn(state.cfg, day), w = splitOn(state.cfg, day);
+  el('eSplit').checked = !!w;
+  if (w){ el('eSplitFrom').value = timeValue(w.from); el('eSplitTo').value = timeValue(w.to); setMode('times'); }
+  if ((state.cfg.perDay || w) && t.start && t.end){ el('eIn').value = t.start; el('eOut').value = t.end; }
+  syncSplitFields();
+}
 function openEditor(id, dayMs){
   editing = id || null;
   var s = id ? state.sessions.find(function(x){ return x.id === id; }) : null;
@@ -10412,6 +10574,13 @@ function openEditor(id, dayMs){
     el('eHours').value = 8;
     el('eIn').value = '08:00'; el('eOut').value = '16:00';
   }
+  var had = s && s.split;
+  show('fSplit', !!state.cfg.splitOn || !!had);
+  el('eSplit').checked = !!had;
+  el('eSplitFrom').value = had ? shopTimeValue(had.from) : '12:00';
+  el('eSplitTo').value = had ? shopTimeValue(had.to) : '16:00';
+  syncSplitFields();
+  if (!s) fillFromRoster();
   closeOtherEditors('editor');
   show('editor', true); show('logActions', false); show('clearConfirm', false);
   previewShift();
@@ -10434,6 +10603,9 @@ function readEditor(){
   var date = el('eDate').value;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return { error: 'Pick the date you worked.' };
 
+  var splitting = el('eSplit').checked && !el('fSplit').classList.contains('hide');
+  if (splitting && editMode === 'hours') return { error: 'A split shift needs its start and end times.' };
+
   if (editMode === 'hours'){
     var h = parseFloat(el('eHours').value);
     if (!isFinite(h) || h <= 0) return { error: 'Enter how many hours you worked.' };
@@ -10449,7 +10621,17 @@ function readEditor(){
   // Out earlier than in means the shift ran past midnight.
   var overnight = b < a;
   if (overnight) b += DAY_MS;
-  return { start: a, end: b, overnight: overnight };
+  var out = { start: a, end: b, overnight: overnight };
+  if (splitting){
+    var f = shopStamp(date, el('eSplitFrom').value), t = shopStamp(date, el('eSplitTo').value);
+    if (isNaN(f) || isNaN(t)) return { error: 'Fill in both split times.' };
+    if (f < a) f += DAY_MS;
+    while (t <= f) t += DAY_MS;
+    if (!(f > a && t < b)) return { error: 'The split has to fall inside the shift.' };
+    var old = editing ? state.sessions.find(function(x){ return x.id === editing; }) : null;
+    out.split = { from: f, to: t, pct: old && old.split ? old.split.pct : +state.cfg.splitPct || 0 };
+  }
+  return out;
 }
 
 function previewShift(){
@@ -10458,9 +10640,10 @@ function previewShift(){
   // Price it exactly as saving would, so the preview is the real number.
   var others = jobSessions().filter(function(s){ return s.id !== editing; });
   if (state.activeStart) others.push(liveSession('__a', Date.now()));
-  var t = sumSession(buildLedger(others.concat([{ id: '__p', start: r.start, end: r.end, adj: adjFromForm() }]), state.cfg).parts, '__p');
+  var t = sumSession(buildLedger(others.concat([{ id: '__p', start: r.start, end: r.end, adj: adjFromForm(), split: r.split }]), state.cfg).parts, '__p');
   p.innerHTML = '<b>' + fdate(new Date(r.start)) + '</b> · ' + ptime(r.start) + ' → ' + ptime(r.end)
     + (r.overnight ? ' <b>(next morning)</b>' : '')
+    + (r.split ? ' &nbsp;·&nbsp; split ' + ptime(r.split.from) + '–' + ptime(r.split.to) + ' at ' + r.split.pct + '%' : '')
     + ' &nbsp;·&nbsp; <b>' + t.hours.toFixed(2) + ' h</b>'
     + (t.otHours > 0.0001 ? ' <span style="color:var(--warn);font-weight:700">incl. ' + t.otHours.toFixed(2) + ' h OT</span>' : '')
     + ' &nbsp;·&nbsp; <span class="pay">' + money(t.gross) + '</span>'
@@ -10475,11 +10658,12 @@ function saveEditor(){
   var adj = adjFromForm();
   if (editing){
     var s = state.sessions.find(function(x){ return x.id === editing; });
-    if (s){ s.start = r.start; s.end = r.end; if (adj) s.adj = adj; else delete s.adj; }
+    if (s){ s.start = r.start; s.end = r.end; if (adj) s.adj = adj; else delete s.adj;
+            if (r.split) s.split = r.split; else delete s.split; }
     toast('Shift updated.');
   } else {
     state.sessions.push({ id: uid(), jobId: state.activeJob, start: r.start, end: r.end,
-                          note: '', adj: adj || undefined });
+                          note: '', adj: adj || undefined, split: r.split });
     toast('Added ' + ((r.end - r.start) / HOUR_MS).toFixed(2) + ' h on ' + fdate(new Date(r.start)) + '.');
   }
   followLog(r.start); lastHeavySig = '';
@@ -10487,7 +10671,7 @@ function saveEditor(){
 }
 function exportCsv(){
   var cfg = state.cfg, ledger = jobLedger(null, cfg);
-  var lines = ['period_start,period_end,pay_date,day,clock_in,clock_out,hours,regular_hours,ot_hours,gross'];
+  var lines = ['period_start,period_end,pay_date,day,clock_in,clock_out,hours,regular_hours,ot_hours,gross,split_hours'];
   jobSessions().slice().sort(function(a, b){ return a.start - b.start; }).forEach(function(s){
     var t = sumSession(ledger.parts, s.id), p = periodInfo(s.start, cfg);
     lines.push([p.start.toDateString(), p.lastDay.toDateString(), p.payDate.toDateString(),
@@ -10496,7 +10680,8 @@ function exportCsv(){
                 new Date(s.start).toDateString(),
                 new Date(s.start).toDateString() + ' ' + ptime(s.start),
                 new Date(s.end).toDateString() + ' ' + ptime(s.end),
-                t.hours.toFixed(4), t.regHours.toFixed(4), t.otHours.toFixed(4), t.gross.toFixed(2)]
+                t.hours.toFixed(4), t.regHours.toFixed(4), t.otHours.toFixed(4), t.gross.toFixed(2),
+                (splitSpan(s) ? (splitSpan(s).end - splitSpan(s).start) / HOUR_MS : 0).toFixed(4)]
                .map(function(v){ return '"' + String(v).replace(/"/g, '""') + '"'; }).join(','));
   });
   try {
@@ -10536,7 +10721,7 @@ function backup(){
     sessions: state.sessions, absences: state.absences, units: state.units,
     stipends: state.stipends, otHist: state.otHist,
     configured: state.configured, theme: state.theme, net: state.net, ui: state.ui,
-    unit: state.unit, planOn: state.planOn, plannedHours: state.plannedHours, sound: state.sound, calc: state.calc, calCal: state.calCal, activeAdj: state.activeAdj,
+    unit: state.unit, planOn: state.planOn, plannedHours: state.plannedHours, sound: state.sound, calc: state.calc, calCal: state.calCal, activeAdj: state.activeAdj, activeSplit: state.activeSplit,
     autoOn: state.autoOn, autoAt: state.autoAt, autoDays: state.autoDays,
     autoAsk: state.autoAsk, autoHold: state.autoHold,
     /* A backup taken mid-shift used to lose the running clock: `activeAdj` was written and
@@ -10634,6 +10819,7 @@ function restoreFrom(text){
   var keep = wasRunning && !forgottenShift(wasRunning, Date.now(), state.cfg, state.sessions);
   state.activeStart = keep ? wasRunning : null;
   state.activeAdj = keep ? ((d.jobs && d.jobs[0] && d.jobs[0].activeAdj) || d.activeAdj || null) : null;
+  state.activeSplit = keep ? ((d.jobs && d.jobs[0] && d.jobs[0].activeSplit) || d.activeSplit || null) : null;
   var dropped = !!wasRunning && !keep;
   save(); applyTheme(); renderThemeControls(); applyCols(); applyCfgGroups(); applyChart(); syncControls(); applyStage(); lastMoney = ''; lastHeavySig = ''; _ledCache = {}; render();
   toast('Restored ' + clean.length + ' shifts at ' + money(state.cfg.rate) + '/hr.'
@@ -10676,6 +10862,33 @@ document.getElementById('autoDays').addEventListener('click', function(e){
   state.autoDays[i] = !state.autoDays[i];
   save(); syncControls(); render();
 });
+function renderSplitBar(active, now){
+  var sp = active ? state.activeSplit : null;
+  var on = !!active && (!!state.cfg.splitOn || !!sp);
+  show('splitBar', on);
+  if (!on) return;
+  var during = onSplitAt(now), ahead = !!sp && now < sp.from, done = !!sp && !during && !ahead;
+  var span = function(){ return ptime(sp.from) + (sp.to == null ? '' : ' – ' + ptime(sp.to)); };
+  var txt = !sp ? '' : ahead ? 'Split today ' + span() + ' at ' + sp.pct + '%'
+          : during ? 'On split since ' + ptime(sp.from) + (sp.to == null ? '' : ', back at ' + ptime(sp.to))
+          : 'Split taken ' + span();
+  var go = during ? 'Back from split' : ahead ? 'Start it now' : sp ? '' : 'Start a split';
+  var drop = ahead ? 'No split today' : done ? 'Remove split' : '';
+  var set = function(id, t){ if (el(id).textContent !== t) el(id).textContent = t; };
+  set('splitTxt', txt); set('splitGo', go); set('splitDrop', drop);
+  show('splitGo', !!go); show('splitDrop', !!drop);
+}
+function setSplit(sp){
+  state.activeSplit = sp; save(); lastMoney = ''; lastHeavySig = ''; _ledCache = {}; render();
+}
+document.getElementById('splitGo').onclick = function(){
+  var now = Date.now(), sp = state.activeSplit;
+  if (!state.activeStart) return;
+  if (onSplitAt(now)) setSplit({ from: sp.from, to: now, pct: sp.pct });
+  else if (sp) setSplit({ from: now, to: sp.to > now ? sp.to : null, pct: sp.pct });
+  else setSplit({ from: now, to: null, pct: +state.cfg.splitPct || 0 });
+};
+document.getElementById('splitDrop').onclick = function(){ setSplit(null); };
 document.getElementById('autoUndo').onclick = function(){ undoAutoIn(); };
 document.getElementById('autoHeldYes').onclick = function(){ answerAutoIn(true); };
 document.getElementById('autoHeldNo').onclick = function(){ answerAutoIn(false); };
@@ -11651,7 +11864,7 @@ document.getElementById('jobAdd').onclick = function(){
      to fill the whole setup in again. */
   var src = activeJob();
   var j = { id: newJobId(), name: 'Second job', profession: src.profession || '',
-            primary: false, activeStart: null, activeAdj: null,
+            primary: false, activeStart: null, activeAdj: null, activeSplit: null,
             cfg: Object.assign({}, src.cfg, { holidays: [], banks: [], daysOff: [], vacations: [] }) };
   js.push(j);
   state.activeJob = j.id;
@@ -11870,6 +12083,15 @@ document.getElementById('eMode').addEventListener('click', function(e){
 });
 el('eKind').onchange = function(){ syncKindFields(); previewShift(); };
 document.getElementById('eNoLunch').onchange = previewShift;
+document.getElementById('eSplit').onchange = function(e){
+  if (e.target.checked) setMode('times');
+  syncSplitFields(); previewShift();
+};
+['eSplitFrom', 'eSplitTo'].forEach(function(id){
+  document.getElementById(id).addEventListener('input', previewShift);
+  document.getElementById(id).addEventListener('change', previewShift);
+});
+document.getElementById('eDate').addEventListener('change', function(){ fillFromRoster(); previewShift(); });
 ['eDiff', 'eMult'].forEach(function(id){ document.getElementById(id).addEventListener('input', previewShift); });
 ['eDate', 'eHours', 'eIn', 'eOut'].forEach(function(id){
   var n = document.getElementById(id);
@@ -12189,6 +12411,92 @@ document.getElementById('cAutoOut').onchange = function(e){
   state.cfg.autoOut = e.target.value === '1';
   save(); syncControls(); lastMoney = ''; lastHeavySig = ''; render();
 };
+/* One row for each rostered day, carrying whatever that day needs: its own hours, its
+   split, or both. Rebuilt only when the shape changes, so a time field being scrolled is
+   never pulled out from under a thumb. */
+var dayRowsShape = '';
+function paintDayRows(){
+  var c = state.cfg, box = el('dayRows');
+  var days = [];
+  for (var d = 0; d < 7; d++) if (isWorkDay(c, d)) days.push(d);
+  var has = function(d){ return !!(c.daySplit && c.daySplit[d]); };
+  var on = (c.perDay || c.splitOn) && days.length > 0;
+  show('dayRows', !!on);
+  if (!on){ box.innerHTML = ''; dayRowsShape = ''; return; }
+  var shape = [c.perDay, c.splitOn].concat(days.map(function(d){ return d + ':' + has(d); })).join('|');
+  var pair = function(a, b, what){
+    return '<div class="daytimes"><input type="time" data-k="' + a + '" aria-label="' + what + ' from">'
+         + '<span>to</span><input type="time" data-k="' + b + '" aria-label="' + what + ' to"></div>';
+  };
+  if (shape !== dayRowsShape){
+    dayRowsShape = shape;
+    box.innerHTML = days.map(function(d){
+      return '<div class="dayrow" data-dow="' + d + '"><b>' + DOW_FULL_LIST[d] + '</b>'
+        + (c.perDay ? pair('start', 'end', DOW_FULL_LIST[d] + ' shift') : '')
+        + (c.splitOn ? '<label class="swrap daysplit"><input type="checkbox" data-k="split"'
+            + (has(d) ? ' checked' : '') + '> Split shift</label>'
+            + (has(d) ? pair('from', 'to', DOW_FULL_LIST[d] + ' split') : '') : '')
+        + '<div class="eerr hide">The split has to fall inside this day’s hours.</div></div>';
+    }).join('');
+  }
+  [].forEach.call(box.querySelectorAll('.dayrow'), function(row){
+    var d = +row.dataset.dow, date = +addDays(new Date(2026, 0, 4), d);   // a Sunday, plus d
+    var t = timesOn(c, date), sp = c.daySplit && c.daySplit[d];
+    var vals = { start: t.start, end: t.end, from: sp && sp.from, to: sp && sp.to };
+    [].forEach.call(row.querySelectorAll('input[type=time]'), function(i){
+      if (document.activeElement !== i) i.value = vals[i.dataset.k] || '';
+    });
+    var bad = false, ss = hhmmToMin(t.start), se = hhmmToMin(t.end);
+    if (c.splitOn && sp && ss != null && se != null){
+      var span = (se - ss + 1440) % 1440 || 1440;
+      var f = (hhmmToMin(sp.from) - ss + 1440) % 1440, to = (hhmmToMin(sp.to) - ss + 1440) % 1440;
+      bad = !(f > 0 && to > f && to < span);
+    }
+    row.querySelector('.eerr').classList.toggle('hide', !bad);
+  });
+}
+function setRoster(){
+  save(); syncControls(); lastMoney = ''; lastHeavySig = ''; _ledCache = {}; render();
+}
+document.getElementById('cPerDay').onchange = function(e){ state.cfg.perDay = e.target.value === '1'; setRoster(); };
+document.getElementById('cSplitOn').onchange = function(e){ state.cfg.splitOn = e.target.value === '1'; setRoster(); };
+document.getElementById('cSplitOt').onchange = function(e){ state.cfg.splitOt = e.target.value === '1'; setRoster(); };
+document.getElementById('cSplitPct').onchange = function(e){
+  var v = parseFloat(e.target.value);
+  if (isFinite(v) && v >= 0 && v <= 100) state.cfg.splitPct = v;
+  setRoster();
+};
+/* The objects are copied, never edited in place: a new job starts as a shallow copy of
+   this one's settings, and the defaults are shared by everybody. */
+document.getElementById('dayRows').addEventListener('change', function(e){
+  var row = e.target.closest('.dayrow'); if (!row) return;
+  var d = +row.dataset.dow, k = e.target.dataset.k, v = e.target.value;
+  var date = +addDays(new Date(2026, 0, 4), d);
+  if (k === 'start' || k === 'end'){
+    if (hhmmToMin(v) == null) return syncControls();
+    var times = Object.assign({}, state.cfg.dayTimes);
+    times[d] = Object.assign({}, timesOn(state.cfg, date));
+    times[d][k] = v;
+    state.cfg.dayTimes = times;
+  } else {
+    var splits = Object.assign({}, state.cfg.daySplit);
+    if (k === 'split'){
+      if (e.target.checked){
+        // Four hours in, for four hours: a starting point to correct, not a claim.
+        var a = hhmmToMin(timesOn(state.cfg, date).start);
+        a = a == null ? 8 * 60 : a;
+        var hm = function(m){ return pad2(Math.floor(m / 60) % 24) + ':' + pad2(m % 60); };
+        splits[d] = { from: hm(a + 240), to: hm(a + 480) };
+      } else delete splits[d];
+    } else {
+      if (hhmmToMin(v) == null) return syncControls();
+      splits[d] = Object.assign({}, splits[d]);
+      splits[d][k] = v;
+    }
+    state.cfg.daySplit = splits;
+  }
+  setRoster();
+});
 ['cSchedStart2', 'cSchedEnd2'].forEach(function(id){
   document.getElementById(id).onchange = function(e){
     var key = id.indexOf('Start') > -1 ? 'schedStart' : 'schedEnd';
@@ -12256,6 +12564,13 @@ function syncControls(){
   if (document.activeElement !== s2) s2.value = state.cfg.schedEnd || '';
   el('cAutoOut').value = state.cfg.autoOut === false ? '0' : '1';
   el('cShiftDay').value = state.cfg.shiftDayRule || 'majority';
+  el('cPerDay').value = state.cfg.perDay ? '1' : '0';
+  el('cSplitOn').value = state.cfg.splitOn ? '1' : '0';
+  show('fSplitPct', !!state.cfg.splitOn); show('fSplitOt', !!state.cfg.splitOn);
+  if (document.activeElement !== el('cSplitPct'))
+    el('cSplitPct').value = state.cfg.splitPct != null ? state.cfg.splitPct : 50;
+  el('cSplitOt').value = state.cfg.splitOt ? '1' : '0';
+  paintDayRows();
   /* Worked through with the user's own scheduled shift, so the setting is judged on their
      hours rather than on an abstraction. */
   var _ss = hhmmToMin(state.cfg.schedStart), _se = hhmmToMin(state.cfg.schedEnd);
@@ -12406,7 +12721,9 @@ function cfgSummaries(){
   var on = [];
   for (var d = 0; d < 7; d++) if (isWorkDay(c, d)) on.push(DOW[d]);
   var roster = on.length === 7 ? 'every day' : on.length ? on.join(' ') : 'no days set';
-  var span = (c.schedStart && c.schedEnd) ? ftimeCfg(c.schedStart, c) + '–' + ftimeCfg(c.schedEnd, c) : 'no shift set';
+  var span = c.perDay ? 'hours vary by day'
+           : (c.schedStart && c.schedEnd) ? ftimeCfg(c.schedStart, c) + '–' + ftimeCfg(c.schedEnd, c) : 'no shift set';
+  if (c.splitOn) span += ' · split shifts';
   s.sumSched = span + ' · ' + roster
              + ((c.lunchMins || 0) ? ' · ' + c.lunchMins + ' min lunch' : ' · no lunch');
 
@@ -12642,7 +12959,7 @@ function renderForgot(activeStart, now){
         ? ' Your longest shift in the last ' + f.shape.n + ' is <b>' + f.shape.longest.toFixed(2)
           + ' h</b>, and you usually work ' + f.shape.typical.toFixed(2) + ' h.'
         : f.why === 'sched'
-        ? ' Your schedule ends at ' + ftimeCfg(state.cfg.schedEnd, state.cfg) + '.'
+        ? ' Your schedule ends at ' + ftimeCfg(timesOn(state.cfg, activeStart).end, state.cfg) + '.'
         : '')
     + ' Ending it there drops <b>' + f.extra.toFixed(2) + ' h</b> the app has been counting'
     + (lost > 0.005 ? ', worth <span class="pay">' + money(lost) + '</span>' : '') + '.';

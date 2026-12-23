@@ -4,7 +4,7 @@
 architecture.** This file is the current state and the road ahead. `PLAN.md` is the
 professions/multi-job design and has not changed.
 
-Current build: **v98**. 18 guards, 960 engine assertions, 79 UI suites. All three run in CI on every push.
+Current build: **v99**. 18 guards, 977 engine assertions, 80 UI suites. All three run in CI on every push.
 
 ---
 
@@ -265,6 +265,24 @@ backdated, which read as a failed clock-out and left stray entries. `holdAutoIn`
 `clockOut` before the render) marks the day when the closed shift was running across today's
 auto time and ended before it; `checkAutoIn` then waits for a yes or no. The "Ask me first"
 box under auto clock-in (`state.autoAsk`, on by default) turns it off.
+
+---
+
+## Hours per day, and split shifts
+
+Every reader of the roster goes through `timesOn(cfg, day)`; `cfg.schedStart`/`schedEnd` are
+only the usual hours. Do not read them directly. With `perDay` on, auto clock-in uses the
+day's own start and `autoAt` is ignored.
+
+A split is stored on the shift (`session.split = {from, to, pct}`), stamped with the
+percentage so changing the setting does not rewrite history. `paidSpans` returns only the two
+worked pieces, so overtime, scheduled hours and the OT slip never see split time; the ledger
+prices it separately at `pct` of the rate. `splitOt` decides whether it fills the overtime
+buckets. A split day takes no unpaid lunch. While running, the split is `state.activeSplit`,
+kept per job like `activeAdj`; `liveSession` carries it.
+
+Not done: the time-card scanner reads a split day as two separate shifts, and the first-run
+setup does not ask about either option.
 
 ---
 
