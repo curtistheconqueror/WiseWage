@@ -60,6 +60,12 @@
     padding:calc(26px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right))
             calc(90px + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left))}
   header{margin-bottom:18px}
+  .headrow{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  button.apprefresh{flex:none;min-height:44px}
+  button.apprefresh small{opacity:.65;font-weight:600;margin-left:3px}
+  .logpick{margin:0 0 12px}
+  .logpick select{width:100%;min-height:44px}
+  button.pastview{grid-column:1/-1;justify-self:start;min-height:44px;margin-top:6px}
   h1{margin:0;font-size:31px;letter-spacing:.6px;font-weight:800;
     background:linear-gradient(90deg,#35d0e0,#b78cff,#ff6fb5,#35d0e0);background-size:300% 100%;
     -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:sheen 8s linear infinite}
@@ -1163,7 +1169,12 @@
        headings saying the same thing in different words is the first impression this
        release exists to fix. -->
   <header id="appHead">
-    <h1>WiseWage</h1>
+    <!-- Saved to the home screen there is no address bar and no reload, so the app carries
+         its own. The build number sits on it: that is how you can see an update arrived. -->
+    <div class="headrow">
+      <h1>WiseWage</h1>
+      <button class="mini apprefresh" id="appRefresh" type="button" aria-label="Refresh and check for a new version">&#8635; Refresh <small id="appBuild"></small></button>
+    </div>
     <!-- Hidden until setup is done. It is a description of the app for somebody already
          using it; on the setup screen it is two lines of prose above the first question. -->
     <div class="sub" id="appSub"><span class="was">Pay Clock</span> · Clock in and watch it earn — second by second, straight time into overtime.</div>
@@ -1842,8 +1853,12 @@
 
   <!-- ================= LOG ================= -->
   <section class="card col" id="log">
-    <h2>Shift log — this period<span class="colsum" id="sum_log"></span></h2>
+    <h2>Shift log — <span id="logTitle">this period</span><span class="colsum" id="sum_log"></span></h2>
     <div class="colbody">
+    <!-- Hidden until there is an earlier period to go to. -->
+    <div class="logpick hide" id="logPickWrap">
+      <select id="logPick" aria-label="Pay period shown in the shift log"></select>
+    </div>
     <div id="logBody"></div>
     <!-- Printed the way a stub prints it, so the two can be held side by side. -->
     <div class="note hide" id="nightNote" style="margin-top:10px"></div>
@@ -1916,7 +1931,7 @@
       <button class="mini" id="pickCancel">Cancel</button>
     </div>
     <div class="confirm hide" id="clearConfirm">
-      Delete every shift in this pay period? This can't be undone.
+      <span id="clearTxt">Delete every shift in this pay period? This can't be undone.</span>
       <button class="mini danger" id="clearYes">Yes, delete them</button>
       <button class="mini" id="clearNo">Keep them</button>
     </div>
@@ -6245,7 +6260,7 @@ var APP_NAME = 'WiseWage';
 /* Shown in the footer so "am I actually running the new build?" is answerable without
    guessing from whether a feature looks different. Must match CACHE in sw.js; a test
    asserts it, because a version marker that lies is worse than none. */
-var APP_BUILD = 'v96';
+var APP_BUILD = 'v97';
 var APP_ID   = 'wisewage';
 var APP_IDS  = { wisewage: 1, 'pay-clock': 1 };
 
@@ -7836,8 +7851,11 @@ function renderColSums(ledger, period, now, active, netOn){
   }
   var lg = document.getElementById('sum_log');
   if (lg){
-    var cnt = state.sessions.filter(function(x){ return x.end > period.startMs && x.start < period.endMs; }).length;
-    lg.textContent = cnt + ' shift' + (cnt === 1 ? '' : 's') + (active ? ' + 1 running' : '');
+    var lp = logPeriod(now), lpPast = lp.index !== period.index;
+    // Short: the picker underneath already names the dates, and they wrap the heading.
+    el('logTitle').textContent = lpPast ? 'past period' : 'this period';
+    var cnt = jobSessions().filter(function(x){ return x.end > lp.startMs && x.start < lp.endMs; }).length;
+    lg.textContent = cnt + ' shift' + (cnt === 1 ? '' : 's') + (active && !lpPast ? ' + 1 running' : '');
   }
   // the hero strip: live money + punch state, visible while the card is folded
   var hm = document.getElementById('hmoney');
@@ -8044,12 +8062,13 @@ function renderPast(ledger, now){
   });
 
   if (!list.length){
+    el('pastList').dataset.html = '';
     el('pastList').innerHTML = '<div class="note">Nothing completed yet — the first pay period '
       + 'shows here once it ends.</div>';
     show('pastNote', false);
     return;
   }
-  el('pastList').innerHTML = list.map(function(p){
+  var pastHtml = list.map(function(p){
     var amount, sub;
     if (view === 'net'){
       var bd = currentNetView(p.gross, p.hours, 'net', p.qualOt,
@@ -8070,8 +8089,13 @@ function renderPast(ledger, now){
       + '<div class="r2b">' + (p.paid ? 'paid ' : 'pays ') + fdateY(p.payDate)
       + '<span class="paidtag ' + (p.paid ? 'yes">PAID' : 'no">DUE') + '</span></div>'
       + (view === 'net' ? '<div class="r2" style="grid-column:1/-1">' + sub + '</div>' : '')
+      + '<button class="mini pastview" data-logk="' + p.index + '">View / edit shifts</button>'
       + '</div>';
   }).join('');
+  // Only when changed, so a tap is never lost to the once-a-second redraw.
+  if (el('pastList').dataset.html !== pastHtml){
+    el('pastList').innerHTML = pastHtml; el('pastList').dataset.html = pastHtml;
+  }
   show('pastNote', view === 'net');
   if (view === 'net') el('pastNote').innerHTML = netBasisNote(nc);
 }
@@ -8362,10 +8386,80 @@ function baCells(r, synth, tot){
        + '<td class="num bacol a">' + (r.after  >= 0.005 ? r.after.toFixed(2)  : '—') + '</td>';
 }
 
+/* ---- which pay period the log is showing ----
+   Pay periods are not records: they are counted off from the start date, so there is nothing
+   to edit but the shifts inside one. The log can be pointed at any of them, and every control
+   under it then works on that period. Not stored, so the app always opens on the current one. */
+var logIndex = null;          // null means the current period
+var logJob = null;
+function periodByIndex(k){
+  return periodInfo(+addDays(ymd(state.cfg.periodAnchor), k * state.cfg.periodLengthDays), state.cfg);
+}
+function logPeriod(now){
+  var cur = periodInfo(now, state.cfg);
+  if (logJob !== state.activeJob){ logIndex = null; logJob = state.activeJob; }
+  if (logIndex == null || logIndex >= cur.index){ logIndex = null; return cur; }
+  return periodByIndex(logIndex);
+}
+/* Point the log at the period holding this moment, so a shift just saved is on screen. */
+function followLog(ms){
+  var k = periodInfo(ms, state.cfg).index;
+  logIndex = k < periodInfo(Date.now(), state.cfg).index ? k : null;
+  logJob = state.activeJob;
+}
+function showLogPeriod(k){
+  setPickMode(null);
+  if (!el('editor').classList.contains('hide')) closeEditor();
+  if (!el('absEdit').classList.contains('hide')) closeAbsence();
+  show('clearConfirm', false); show('logActions', true);
+  logIndex = k < periodInfo(Date.now(), state.cfg).index ? k : null;
+  logJob = state.activeJob;
+  lastHeavySig = ''; render();
+}
+/* The day a new shift starts out on: in a past period, the first rostered day with nothing
+   against it, which is the one most likely to be missing. */
+function logAddDay(){
+  var p = logPeriod(Date.now());
+  if (logIndex == null) return null;
+  var used = {};
+  jobSessions().concat(vacationCredits(state.cfg)).forEach(function(x){ used[+midnight(x.start)] = 1; });
+  for (var d = p.start; +d < p.endMs; d = addDays(d, 1))
+    if (isWorkDay(state.cfg, d.getDay()) && !used[+d]) return +d;
+  return p.startMs;
+}
+var logPickHtml = '';
+function renderLogPicker(ledger, now, view){
+  var cur = periodInfo(now, state.cfg).index, first = view.index;
+  jobSessions().forEach(function(x){
+    var k = periodInfo(x.start, state.cfg).index;
+    if (k < first) first = k;
+  });
+  show('logPickWrap', first < cur);
+  var html = '';
+  for (var k = cur; k >= first && cur - k < 260; k--){
+    var p = periodByIndex(k), label = 'This period';
+    if (k !== cur){
+      label = fdate(p.start) + ' – ' + fdate(p.lastDay)
+        + (p.lastDay.getFullYear() !== new Date(now).getFullYear() ? ', ' + p.lastDay.getFullYear() : '')
+        + ' · ' + sumRange(ledger.parts, p.startMs, p.endMs).hours.toFixed(2) + ' h';
+    }
+    html += '<option value="' + k + '">' + esc(label) + '</option>';
+  }
+  /* Only when it has changed: this runs every second, and rebuilding an open picker on a
+     phone slams it shut under the person's thumb. */
+  var sel = el('logPick');
+  if (html !== logPickHtml){ sel.innerHTML = html; logPickHtml = html; }
+  if (sel.value !== String(view.index)) sel.value = String(view.index);
+}
+
 function renderLog(ledger, period, active, now){
+  var current = period;
+  period = logPeriod(now);
+  var past = period.index !== current.index;
+  renderLogPicker(ledger, now, period);
   var rows = jobSessions().filter(function(s){ return s.end > period.startMs && s.start < period.endMs; });
   // Show the shift in progress too, so the log's total always agrees with the period tile.
-  if (active && active < period.endMs) rows.push(Object.assign(liveSession('__active', now), { live: true }));
+  if (active && active < period.endMs && now > period.startMs) rows.push(Object.assign(liveSession('__active', now), { live: true }));
   /* Earned holidays are in the ledger, so they are already in the period total. They get
      a row of their own too — a total that includes eight hours nobody can point at is a
      total nobody trusts. Built from the same credits the ledger used, so the rows and the
@@ -8409,7 +8503,8 @@ function renderLog(ledger, period, active, now){
   if (!rows.length){
     // An empty log with shifts still stored means the period window moved, not that
     // anything was lost. Never let that read as "your work is gone".
-    var elsewhere = state.sessions.length;
+    var elsewhere = past ? 0 : state.sessions.length;
+    if (past){ box.innerHTML = '<div class="empty">No shifts logged in this period.</div>'; return; }
     box.innerHTML = elsewhere
       ? '<div class="stash"><b>' + elsewhere + ' shift' + (elsewhere === 1 ? '' : 's')
         + ' saved outside this pay period.</b> Nothing has been deleted — this period just does not '
@@ -8424,7 +8519,7 @@ function renderLog(ledger, period, active, now){
   var splitBy = {};
   timeCardRows(jobSessions(), state.cfg, period.startMs, period.endMs)
     .forEach(function(r){ splitBy[r.id] = r; });
-  if (active && active < period.endMs){
+  if (active && active < period.endMs && now > period.startMs){
     var lr = timeCardRows([liveSession('__active', now)], state.cfg, period.startMs, period.endMs)[0];
     if (lr) splitBy['__active'] = lr;
   }
@@ -10246,12 +10341,12 @@ function syncKindFields(){
   show('fDiff', k === 'night'); show('fMult', k === 'holiday');
 }
 
-function openEditor(id){
+function openEditor(id, dayMs){
   editing = id || null;
   var s = id ? state.sessions.find(function(x){ return x.id === id; }) : null;
   el('eTitle').textContent = s ? 'Edit this shift' : 'Add a shift';
   el('eSave').textContent = s ? 'Save changes' : 'Add shift';
-  el('eDate').value = shopDateValue(s ? s.start : Date.now());
+  el('eDate').value = s ? shopDateValue(s.start) : dayMs ? dateValue(dayMs) : shopDateValue(Date.now());
   el('eKind').value = kindOfAdj(s && s.adj);
   el('eNoLunch').checked = !!(s && s.adj && s.adj.noLunch);
   show('fNoLunch', (state.cfg.lunchMins || 0) > 0);
@@ -10342,6 +10437,7 @@ function saveEditor(){
                           note: '', adj: adj || undefined });
     toast('Added ' + ((r.end - r.start) / HOUR_MS).toFixed(2) + ' h on ' + fdate(new Date(r.start)) + '.');
   }
+  followLog(r.start); lastHeavySig = '';
   save(); closeEditor(); render();
 }
 function exportCsv(){
@@ -10834,6 +10930,17 @@ function startPick(mode){
   }
   setPickMode(mode);
 }
+document.getElementById('logPick').addEventListener('change', function(e){
+  showLogPeriod(parseInt(e.target.value, 10));
+});
+document.getElementById('pastList').addEventListener('click', function(e){
+  var b = e.target.closest('button[data-logk]'); if (!b) return;
+  e.stopPropagation();
+  var u = uiOpen(); u.open = u.open || {}; u.open.log = true; save(); applyCols();
+  showLogPeriod(parseInt(b.dataset.logk, 10));
+  try { el('log').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  catch (err){ el('log').scrollIntoView(); }
+});
 document.getElementById('pickEdit').onclick = function(){ startPick('edit'); };
 document.getElementById('pickDelete').onclick = function(){ startPick('delete'); };
 document.getElementById('pickCancel').onclick = function(){ setPickMode(null); };
@@ -11699,7 +11806,7 @@ document.getElementById('bMode').addEventListener('click', function(e){
   });
 });
 
-document.getElementById('addShift').onclick = function(){ openEditor(null); };
+document.getElementById('addShift').onclick = function(){ openEditor(null, logAddDay()); };
 document.getElementById('eCancel').onclick = closeEditor;
 document.getElementById('eSave').onclick = saveEditor;
 document.getElementById('eMode').addEventListener('click', function(e){
@@ -11928,11 +12035,21 @@ document.getElementById('sBankList').addEventListener('click', function(e){
 });
 
 document.getElementById('exportCsv').onclick = exportCsv;
-document.getElementById('clearPeriod').onclick = function(){ show('clearConfirm', true); show('logActions', false); };
+function logShiftIds(){
+  var p = logPeriod(Date.now()), ids = {}, n = 0;
+  jobSessions().forEach(function(s){ if (s.end > p.startMs && s.start < p.endMs){ ids[s.id] = 1; n++; } });
+  return { ids: ids, n: n, p: p };
+}
+document.getElementById('clearPeriod').onclick = function(){
+  var c = logShiftIds();
+  el('clearTxt').textContent = 'Delete ' + c.n + ' shift' + (c.n === 1 ? '' : 's') + ' from '
+    + fdate(c.p.start) + ' – ' + fdate(c.p.lastDay) + '? This can\'t be undone.';
+  show('clearConfirm', true); show('logActions', false);
+};
 document.getElementById('clearNo').onclick = function(){ show('clearConfirm', false); show('logActions', true); };
 document.getElementById('clearYes').onclick = function(){
-  var p = periodInfo(Date.now(), state.cfg);
-  state.sessions = state.sessions.filter(function(s){ return !(s.end > p.startMs && s.start < p.endMs); });
+  var c = logShiftIds();
+  state.sessions = state.sessions.filter(function(s){ return !c.ids[s.id]; });
   show('clearConfirm', false); show('logActions', true);
   save(); render(); toast('Period cleared.');
 };
@@ -13008,6 +13125,28 @@ syncControls();
       };
       setTimeout(settle, 200);
     });
+  };
+})();
+
+/* ============================ refresh ============================
+   Ask the worker to look for a new version FIRST, then reload. The page itself is fetched
+   network-first, so the reload brings in whatever has been published. Nothing stored is
+   touched. Capped at three seconds: on a weak signal the check can hang, and a button that
+   never comes back reads as a freeze. */
+(function(){
+  var btn = document.getElementById('appRefresh');
+  if (!btn) return;
+  document.getElementById('appBuild').textContent = APP_BUILD;
+  btn.onclick = function(){
+    if (navigator.onLine === false){ toast('No connection, so there is nothing new to fetch.'); return; }
+    btn.disabled = true;
+    var gone = false;
+    var go = function(){ if (gone) return; gone = true; try { location.reload(); } catch(e){} };
+    setTimeout(go, 3000);
+    try {
+      navigator.serviceWorker.getRegistration()
+        .then(function(r){ return r && r.update(); }).then(go, go);
+    } catch(e){ go(); }
   };
 })();
 

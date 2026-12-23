@@ -4,8 +4,7 @@
 architecture.** This file is the current state and the road ahead. `PLAN.md` is the
 professions/multi-job design and has not changed.
 
-Current build: **v94**. 18 guards, 937 engine assertions, 74 UI suites / 2,886 assertions —
-all green, and all three run in CI on every push.
+Current build: **v97**. 18 guards, 960 engine assertions, 78 UI suites. All three run in CI on every push.
 
 ---
 
@@ -240,6 +239,22 @@ safety rests on auditing every handler in the app forever is a trap waiting to b
 
 The rows are built from the group list rather than written into the markup, so a group added
 later gets one without anybody remembering to.
+
+---
+
+## Past pay periods, and the Refresh button
+
+Pay periods are not records. They are counted off from `periodAnchor`, so nothing about one
+can be edited; only the shifts inside it can. The shift log takes a period (`logPeriod`, not
+stored, so the app always opens on the current one), and add, edit, delete and clear all act
+on whatever it is showing. "Previous pay periods" has a button on each row that jumps there.
+Two things to keep: the picker and the past list only rewrite their markup when it changes,
+because the heavy render runs every second and would shut an open picker; and "Clear this
+period" is limited to the active job.
+
+The Refresh button in the header copies FleetStep's: ask the service worker to `update()`,
+then reload. The page is already fetched network-first, so the reload is what brings the new
+build in. The build number sits on the button so an update can be seen to have arrived.
 
 ---
 

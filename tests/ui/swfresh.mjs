@@ -168,6 +168,20 @@ console.log('\n━━ The refresh button: clears the app, keeps the data ━━'
      await p.evaluate(()=>navigator.serviceWorker.getRegistrations().then(r=>r.length>0)));
 }
 
+console.log('\n━━ The Refresh button at the top of the app ━━');
+{
+  await p.reload(); await p.waitForTimeout(900);
+  marker = 'BUILD-INDIA';                       // another deploy goes out
+  await Promise.all([p.waitForNavigation({timeout:15000}).catch(()=>{}), p.click('#appRefresh')]);
+  await p.waitForFunction(() => document.title.indexOf('BUILD-INDIA') > -1,
+                          null, { timeout: 15000 }).catch(()=>{});
+  ok('one tap brings the new build in', (await p.title()).includes('BUILD-INDIA'), await p.title());
+  ok('with the shift still there', (await p.evaluate(()=>state.sessions.length))===1,
+     String(await p.evaluate(()=>state.sessions.length)));
+  ok('and the worker kept, so it still opens offline',
+     await p.evaluate(()=>navigator.serviceWorker.getRegistrations().then(r=>r.length>0)));
+}
+
 console.log('\n━━ fresh.html, for when the app itself cannot be reached ━━');
 {
   await p.goto('http://localhost:8117/fresh.html'); await p.waitForTimeout(600);
