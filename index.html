@@ -1620,6 +1620,14 @@
       <button data-d="3">Wed</button><button data-d="4">Thu</button><button data-d="5">Fri</button>
       <button data-d="6">Sat</button>
     </div>
+    <label class="swrap hide" id="autoAskWrap"><input type="checkbox" id="autoAsk"> Ask me first after a forgotten shift</label>
+    <!-- Asked instead of starting, when the clock just closed had been left running past
+         today's auto clock-in time. -->
+    <div class="confirm hide" id="autoHeld" style="border-color:var(--acc)">
+      <span id="autoHeldTxt"></span>
+      <button class="mini" id="autoHeldYes">Yes, start it</button>
+      <button class="mini" id="autoHeldNo">No, not today</button>
+    </div>
     <div class="confirm hide" id="autoConfirm" style="border-color:var(--acc)">
       <span id="autoTxt"></span>
       <button class="mini" id="autoUndo">↩ Undo shift for today (not working)</button>
@@ -6260,7 +6268,7 @@ var APP_NAME = 'WiseWage';
 /* Shown in the footer so "am I actually running the new build?" is answerable without
    guessing from whether a feature looks different. Must match CACHE in sw.js; a test
    asserts it, because a version marker that lies is worse than none. */
-var APP_BUILD = 'v97';
+var APP_BUILD = 'v98';
 var APP_ID   = 'wisewage';
 var APP_IDS  = { wisewage: 1, 'pay-clock': 1 };
 
@@ -6477,6 +6485,7 @@ function load(){
                activeStart: null, activeAdj: null,
                unit: 'sec', planOn: false, plannedHours: 8, sound: true,
                configured: false, autoOn: false, autoAt: '', autoDays: null, autoLast: '',
+               autoAsk: true, autoHold: '',
                /* The outstanding "did you work past your scheduled end?" question. Kept in
                   stored state rather than a variable, because the whole point of it is to
                   survive the app being closed — the earlier dismissal flags live in memory
@@ -6594,6 +6603,7 @@ function clockOut(atMs, silent){
                           adj: state.activeAdj || undefined });
   }
   var began = state.activeStart;
+  holdAutoIn(began, end);                             // before render, which would start it
   state.activeStart = null; state.activeAdj = null; tickWhileActive = 0;
   save(); chime(false); render();
   if (!silent) toast('Clocked out — ' + hhmmss(end - began) + ' on the clock');
@@ -7146,6 +7156,36 @@ function autoInAt(now){
   return phoneTime(+d0 + m * 60000, state.cfg);
 }
 var autoNotice = '';
+/* A forgotten clock keeps auto clock-in waiting. The moment it is closed, today's shift
+   would start backdated, which looks as though the clock-out did nothing. So when the shift
+   being closed was running across today's auto time but ended before it, today is held and
+   asked about. Recorded whether or not asking is switched on; the switch decides what
+   checkAutoIn does with it. */
+function holdAutoIn(began, end){
+  if (!state.autoOn) return;
+  var now = Date.now(), at = autoInAt(now);
+  if (at == null || now < at || began >= at || end > at) return;
+  var d = new Date(at);
+  state.autoHold = dkey(d.getFullYear(), d.getMonth(), d.getDate());
+}
+/* True while today's question is still open. */
+function autoAsking(now){
+  if (!state.autoOn || state.autoAsk === false || state.activeStart) return false;
+  var at = autoInAt(now);
+  if (at == null || now < at) return false;
+  var d = new Date(at), key = dkey(d.getFullYear(), d.getMonth(), d.getDate());
+  return state.autoHold === key && state.autoLast !== key;
+}
+function answerAutoIn(yes){
+  var now = Date.now();
+  if (!autoAsking(now)) { render(); return; }
+  var at = autoInAt(now), d = new Date(at);
+  state.autoLast = dkey(d.getFullYear(), d.getMonth(), d.getDate());
+  state.autoHold = '';
+  if (yes){ state.activeStart = at; state.activeAdj = null; tickWhileActive = now; chime(true); }
+  save(); lastHeavySig = ''; render();
+  toast(yes ? 'On the clock since ' + ptime(at) + '.' : 'Not started. Auto clock-in resumes next time.');
+}
 function checkAutoIn(now){
   if (!state.autoOn || state.activeStart) return false;
   var at = autoInAt(now);
@@ -7160,6 +7200,7 @@ function checkAutoIn(now){
     var s = mine[i];
     if (s.end > at && s.start < now){ state.autoLast = key; save(); return false; }
   }
+  if (state.autoAsk !== false && state.autoHold === key) return false;   // waiting for an answer
   state.activeStart = at;
   state.activeAdj = null;
   state.autoLast = key;
@@ -7488,6 +7529,10 @@ function render(){
   show('taxStale', stale > 0 && netOn);
   if (stale > 0 && netOn) el('taxStaleTxt').innerHTML = taxYearNote(now);
 
+  show('autoAskWrap', !!state.autoOn);
+  var held = autoAsking(now);
+  show('autoHeld', held);
+  if (held) el('autoHeldTxt').textContent = 'Start today’s shift from ' + ptime(autoInAt(now)) + '?';
   show('autoConfirm', !!autoNotice && !!active);
   if (autoNotice && active) document.getElementById('autoTxt').textContent = autoNotice;
   if (!active) autoNotice = '';
@@ -10493,6 +10538,7 @@ function backup(){
     configured: state.configured, theme: state.theme, net: state.net, ui: state.ui,
     unit: state.unit, planOn: state.planOn, plannedHours: state.plannedHours, sound: state.sound, calc: state.calc, calCal: state.calCal, activeAdj: state.activeAdj,
     autoOn: state.autoOn, autoAt: state.autoAt, autoDays: state.autoDays,
+    autoAsk: state.autoAsk, autoHold: state.autoHold,
     /* A backup taken mid-shift used to lose the running clock: `activeAdj` was written and
        `activeStart` was not, so restoring it clocked you out and the shift vanished. Found
        in a real backup. `autoLast` keeps auto clock-in from re-firing for a day already
@@ -10562,6 +10608,8 @@ function restoreFrom(text){
   state.plannedHours = d.plannedHours || 8;
   state.autoOn = !!d.autoOn;
   state.autoAt = d.autoAt || '';
+  state.autoAsk = d.autoAsk !== false;
+  state.autoHold = '';
   state.autoDays = Array.isArray(d.autoDays) && d.autoDays.length === 7 ? d.autoDays : null;
   /* A restored backup must not retro-start today's shift from a file, so today counts
      as already handled; auto clock-in picks up again tomorrow. */
@@ -10629,6 +10677,13 @@ document.getElementById('autoDays').addEventListener('click', function(e){
   save(); syncControls(); render();
 });
 document.getElementById('autoUndo').onclick = function(){ undoAutoIn(); };
+document.getElementById('autoHeldYes').onclick = function(){ answerAutoIn(true); };
+document.getElementById('autoHeldNo').onclick = function(){ answerAutoIn(false); };
+document.getElementById('autoAsk').onchange = function(e){
+  state.autoAsk = e.target.checked;
+  state.autoHold = '';          // turning it off must not leave today silently pending
+  armAuto(); save(); syncControls(); render();
+};
 document.getElementById('taxStaleGo').onclick = function(){ openNetSetup(); };
 
 /* ---- the roster and the holiday list ---- */
@@ -12308,6 +12363,7 @@ function syncControls(){
   renderCfgSummaries();
   renderJobBar();
   document.getElementById('autoOn').checked = !!state.autoOn;
+  document.getElementById('autoAsk').checked = state.autoAsk !== false;
   var aA = document.getElementById('autoAt');
   if (document.activeElement !== aA) aA.value = state.autoAt || '';
   show('autoDays', !!state.autoOn);

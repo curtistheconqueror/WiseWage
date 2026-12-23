@@ -4,7 +4,7 @@
 architecture.** This file is the current state and the road ahead. `PLAN.md` is the
 professions/multi-job design and has not changed.
 
-Current build: **v97**. 18 guards, 960 engine assertions, 78 UI suites. All three run in CI on every push.
+Current build: **v98**. 18 guards, 960 engine assertions, 79 UI suites. All three run in CI on every push.
 
 ---
 
@@ -255,6 +255,16 @@ period" is limited to the active job.
 The Refresh button in the header copies FleetStep's: ask the service worker to `update()`,
 then reload. The page is already fetched network-first, so the reload is what brings the new
 build in. The build number sits on the button so an update can be seen to have arrived.
+
+---
+
+## Asking before today's shift
+
+Closing a forgotten clock used to let auto clock-in start today's shift in the same render,
+backdated, which read as a failed clock-out and left stray entries. `holdAutoIn` (called in
+`clockOut` before the render) marks the day when the closed shift was running across today's
+auto time and ended before it; `checkAutoIn` then waits for a yes or no. The "Ask me first"
+box under auto clock-in (`state.autoAsk`, on by default) turns it off.
 
 ---
 

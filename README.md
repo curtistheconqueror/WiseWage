@@ -99,7 +99,7 @@ npm run test:ui -- --shard=2/5         # one slice of five
 npm run test:all                       # guards, engine, then UI
 ```
 
-Seventy-eight suites. Each starts its own static server, seeds
+Seventy-nine suites. Each starts its own static server, seeds
 `localStorage`, installs a fixed clock and drives the real page — clocking in and out,
 editing shifts, changing settings, reloading, and checking what is actually on screen at
 phone and desktop sizes. A full run takes about seventeen minutes.
