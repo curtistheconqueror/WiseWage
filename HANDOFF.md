@@ -4,7 +4,7 @@
 architecture.** This file is the current state and the road ahead. `PLAN.md` is the
 professions/multi-job design and has not changed.
 
-Current build: **v100**. 18 guards, 987 engine assertions, 81 UI suites. All three run in CI on every push.
+Current build: **v101**. 18 guards, 987 engine assertions, 81 UI suites. All three run in CI on every push.
 
 ---
 
@@ -267,6 +267,15 @@ auto time and ended before it; `checkAutoIn` then waits for a yes or no. The "As
 box under auto clock-in (`state.autoAsk`, on by default) turns it off.
 
 ---
+
+## Automatic clock controls (v101)
+
+Auto clock-in and the worked-hours auto-stop target are adjacent; auto clock-in days
+and the forgotten-shift confirmation preference follow. The small info disclosure
+explains backdating, the separate scheduled-end option, and the workday attribution
+already used by the Earnings tile. The old midnight-reset help was stale; neither the
+pay engine nor persisted preferences were altered. Different daily hours still drive
+auto clock-in via `timesOn`, and split-day controls remain available while clocked in.
 
 ## Hours per day, and split shifts
 

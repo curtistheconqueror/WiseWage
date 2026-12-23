@@ -675,6 +675,43 @@
     border-radius:8px;padding:6px 4px;font:inherit;font-size:12.4px;font-weight:700;cursor:pointer;
     -webkit-tap-highlight-color:transparent}
   .autodays button.on{border-color:var(--acc);color:var(--acc);background:rgba(53,208,224,.12)}
+
+  /* The two automatic clock controls belong together; the day picker applies to
+     clock-in only. Keep the help in one compact, in-flow disclosure. */
+  .clock-controls{margin-top:16px;border-top:1px solid var(--border);padding-top:6px;text-align:left}
+  .clockinfo{margin:0;padding:0}
+  .clockinfo>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;
+    min-height:44px;gap:8px;cursor:pointer;color:var(--ink);font-weight:750;font-size:14px}
+  .clockinfo>summary::-webkit-details-marker{display:none}
+  .clockinfo .info-mark{display:inline-flex;width:44px;height:44px;align-items:center;justify-content:center;color:var(--acc)}
+  .clockinfo .info-mark b{display:grid;place-items:center;border:1px solid currentColor;border-radius:50%;
+    width:20px;height:20px;font-size:13px;font-weight:800}
+  .clockinfo .clock-info-body{font-size:13px;line-height:1.5;color:var(--muted);padding:4px 0 12px}
+  .clockinfo .clock-info-body p{margin:0 0 8px}
+  .clockinfo .clock-info-body p:last-child{margin-bottom:0}
+  .clock-controls .planrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;
+    justify-content:stretch;margin:0;padding:5px 0;border:0;font-size:14px}
+  .clock-controls .planrow .swrap{color:var(--ink);font-weight:600}
+  .clock-controls .planrow input:not([type=checkbox]){background:var(--card-solid,var(--bg0));color:var(--ink);
+    min-height:44px;max-width:100%;font-variant-numeric:tabular-nums}
+  .clock-controls .clock-target{display:flex;align-items:center;justify-content:flex-end;gap:6px;min-width:0}
+  .clock-controls #planHrs{width:70px}
+  .clock-controls #autoAt{width:120px;min-width:0}
+  .clock-controls .eta{grid-column:1/-1;text-align:right;font-size:12.5px}
+  .clock-controls .eta:empty{display:none}
+  .clock-controls .clock-day-label{display:block;color:var(--muted);font-size:12.5px;font-weight:650;margin-bottom:5px}
+  .clock-controls #autoDays{display:block;margin:10px 0 0}
+  .clock-controls .clock-day-buttons{display:flex;gap:4px}
+  .clock-controls #autoDays button{min-height:44px;padding:6px 1px;font-size:12px}
+  .clock-controls #autoAskWrap{margin-top:4px;font-size:13px;color:var(--ink);font-weight:500}
+  .clock-controls #autoNote{margin:0;font-size:12.5px;color:var(--muted);line-height:1.4}
+  .clock-controls .clock-schedule-mode{color:var(--muted);font-size:12.5px;font-weight:650;text-align:right}
+  @media(max-width:360px){
+    .clock-controls .planrow{gap:0 5px;font-size:13px}
+    .clock-controls #autoAt{width:105px;padding:8px 5px}
+    .clock-controls #planHrs{width:61px;padding:8px 5px}
+    .clock-controls .clock-target{gap:4px}
+  }
   /* the ? that opens help, and the sheet it opens */
   /* Help sits inside the card it explains, so it needs no overlay and no solid-background
      trick: it is ordinary content on ordinary card background. A folded card shows none of it. */
@@ -1615,25 +1652,37 @@
 
          The what-if projector below stays Full only: that one only prices a hypothetical
          and does nothing at all when nobody is looking at it. -->
-    <div class="planrow">
-      <label class="swrap"><input type="checkbox" id="autoOn"> <span id="autoOnLbl">Auto clock-in at</span></label>
-      <input type="time" id="autoAt">
-      <span class="eta" id="autoEta"></span>
+    <div class="clock-controls">
+      <details class="clockinfo" id="clockInfo">
+        <summary><span>Automatic clock</span><span class="info-mark" aria-hidden="true"><b>i</b></span></summary>
+        <div class="clock-info-body" id="clockInfoBody">
+          <p><b>Shift vs. day:</b> The clock shows the current shift. Earnings includes all shifts and paid credits assigned to the same workday. Overnight work stays together under your configured shift-day rule, even after midnight.</p>
+          <p><b>Automatic clock-in:</b> If the app is closed, the punch is backdated when you reopen it within the allowed window. Review an automatic punch if you did not work.</p>
+          <p><b>Auto-stop:</b> Stops at your target of worked hours for the day, not a fixed end time. For scheduled clock-out, different daily hours or split shifts, use Settings → Your schedule.</p>
+        </div>
+      </details>
+      <div class="planrow">
+        <label class="swrap"><input type="checkbox" id="autoOn"> <span id="autoOnLbl">Auto clock-in</span></label>
+        <input type="time" id="autoAt" aria-label="Automatic clock-in time">
+        <span id="autoSchedule" class="clock-schedule-mode hide">By schedule</span>
+        <span class="eta" id="autoEta"></span>
+      </div>
+      <div class="planrow">
+        <label class="swrap"><input type="checkbox" id="planOn"> Auto-stop</label>
+        <div class="clock-target"><input type="number" id="planHrs" min="0.25" max="24" step="0.25" value="8" aria-label="Auto-stop target hours"> <span>hrs/day</span></div>
+        <span class="eta" id="planEta"></span>
+      </div>
+      <div class="autodays hide" id="autoDays">
+        <span class="clock-day-label" id="autoDaysLabel">Auto clock-in days</span>
+        <div class="clock-day-buttons" role="group" aria-labelledby="autoDaysLabel">
+          <button data-d="0" aria-pressed="false">Sun</button><button data-d="1" aria-pressed="false">Mon</button><button data-d="2" aria-pressed="false">Tue</button>
+          <button data-d="3" aria-pressed="false">Wed</button><button data-d="4" aria-pressed="false">Thu</button><button data-d="5" aria-pressed="false">Fri</button>
+          <button data-d="6" aria-pressed="false">Sat</button>
+        </div>
+      </div>
+      <label class="swrap hide" id="autoAskWrap"><input type="checkbox" id="autoAsk"> Ask me first after a forgotten shift</label>
+      <div class="note hide" id="autoNote"></div>
     </div>
-    <!-- The one thing about auto clock-in that surprises people, said only to those who
-         have switched it on. A web app cannot run while it is closed: there is no timer in
-         the background, so nothing happens at 2 PM unless the app is open at 2 PM. What it
-         does instead is backdate — open it at any point inside the window and the punch
-         lands on the time you asked for, not the time you opened it. Worth saying plainly,
-         because somebody expecting a background alarm will conclude it is broken. -->
-    <div class="note hide" id="autoNote" style="margin-top:6px"></div>
-    <div class="autodays hide" id="autoDays">
-      <span class="adlbl">on</span>
-      <button data-d="0">Sun</button><button data-d="1">Mon</button><button data-d="2">Tue</button>
-      <button data-d="3">Wed</button><button data-d="4">Thu</button><button data-d="5">Fri</button>
-      <button data-d="6">Sat</button>
-    </div>
-    <label class="swrap hide" id="autoAskWrap"><input type="checkbox" id="autoAsk"> Ask me first after a forgotten shift</label>
     <!-- Asked instead of starting, when the clock just closed had been left running past
          today's auto clock-in time. -->
     <div class="confirm hide" id="autoHeld" style="border-color:var(--acc)">
@@ -1650,12 +1699,6 @@
     <div class="confirm hide" id="taxStale" style="border-color:var(--warn);background:rgba(255,180,84,.10)">
       <span id="taxStaleTxt"></span>
       <button class="mini" id="taxStaleGo">Open deductions</button>
-    </div>
-
-    <div class="planrow">
-      <label class="swrap"><input type="checkbox" id="planOn"> Auto-stop after</label>
-      <input type="number" id="planHrs" min="0.25" max="24" step="0.25" value="8"> <span>hours today</span>
-      <span class="eta" id="planEta"></span>
     </div>
 
     <!-- The sum you do in your head at the time clock: in at this, out at that, what does
@@ -6240,16 +6283,10 @@ function scanReview(result, cfg){
    Rendered inside the section it belongs to, so it can talk about that section alone. */
 var HELP = {
 
-  clock: { title: 'Why this differs from Today', body:
-    '<p>The clock counts <b>this shift</b>, from the punch. The Earnings card counts <b>today</b>, ' +
-    'from midnight. They agree on an ordinary day and disagree whenever a shift crosses midnight: ' +
-    'at 1 AM the clock still shows the whole run, while Today has started again at zero.</p>' +
-    '<p>Neither is wrong. Your overtime rule decides which one your employer is counting.</p>' },
-
   earnings: { title: 'Today, this week, the period', body:
     '<p>Three spans of the same money, not three different pots. The period figure already ' +
     'contains this week, which already contains today — so they are never added together.</p>' +
-    '<p><b>Today</b> runs midnight to midnight. <b>This week</b> follows your overtime week, which ' +
+    '<p><b>Today</b> totals the workday your shift belongs to, including overnight hours; it shows the date when that differs from today. <b>This week</b> follows your overtime week, which ' +
     'may not start on the same day as your pay period. <b>Period to date</b> is what this ' +
     'cheque has earned so far.</p>' +
     '<p>Year to date is separate, and further down, because it can include months this app ' +
@@ -6443,7 +6480,7 @@ var APP_NAME = 'WiseWage';
 /* Shown in the footer so "am I actually running the new build?" is answerable without
    guessing from whether a feature looks different. Must match CACHE in sw.js; a test
    asserts it, because a version marker that lies is worse than none. */
-var APP_BUILD = 'v100';
+var APP_BUILD = 'v101';
 var APP_ID   = 'wisewage';
 var APP_IDS  = { wisewage: 1, 'pay-clock': 1 };
 
@@ -7744,7 +7781,7 @@ function render(){
   renderSplitBar(active, now);
   show('autoAskWrap', !!state.autoOn);
   show('autoAt', !cfg.perDay);
-  el('autoOnLbl').textContent = cfg.perDay ? 'Auto clock-in at each day’s start' : 'Auto clock-in at';
+  show('autoSchedule', !!cfg.perDay);
   var held = autoAsking(now);
   show('autoHeld', held);
   if (held) el('autoHeldTxt').textContent = 'Start today’s shift from ' + ptime(autoInAt(now)) + '?';
@@ -7755,8 +7792,7 @@ function render(){
   var anote = document.getElementById('autoNote');
   show('autoNote', !!state.autoOn);
   if (state.autoOn && anote){
-    anote.textContent = 'Starts the clock when you open the app, backdated to that time — '
-      + 'a phone cannot punch in for you while the app is closed.';
+    anote.textContent = 'Backdated when you open the app.';
   }
 
   var aeta = document.getElementById('autoEta');
@@ -12215,7 +12251,7 @@ document.getElementById('sMakeUp').addEventListener('click', function(e){
 /* Which topic belongs to each section. A section absent from here gets no help note,
    which is the right default — most headings need naming better, not explaining. */
 var HELP_FOR = {
-  hero: 'clock', totals: 'earnings', period: 'anchor', progress: 'progress',
+  totals: 'earnings', period: 'anchor', progress: 'progress',
   log: 'log', banks: 'banks', extra: 'extra', ytd: 'ytd', ote: 'ote',
   calc: 'calc', salary: 'jobs', units: 'units', netsetup: 'net', sheet: 'sheet',
   gPay: 'otmode', gPeriod: 'anchor', gSched: 'makeup', gOff: 'banks',
@@ -12767,7 +12803,8 @@ function syncControls(){
   if (document.activeElement !== aA) aA.value = state.autoAt || '';
   show('autoDays', !!state.autoOn);
   [].forEach.call(document.querySelectorAll('#autoDays button'), function(b){
-    b.classList.toggle('on', autoDayOn(+b.dataset.d));
+    var on = autoDayOn(+b.dataset.d);
+    b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
   });
   [].forEach.call(document.querySelectorAll('#seg button'), function(b){
     b.classList.toggle('on', b.dataset.u === state.unit);
