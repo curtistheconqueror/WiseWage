@@ -53,7 +53,7 @@ const ctx = await b.newContext({viewport:{width:1100,height:1900},timezoneId:'Am
 console.log('\n━━ The option exists ━━');
 let p = await boot(ctx, base, D(14,12));
 ok('Settings offers a daily rule', (await p.textContent('#cMode')).includes('Daily'), await p.textContent('#cMode'));
-ok('and a daily threshold to go with it', await p.isVisible('#cDailyThr'));
+ok('daily threshold is hidden while weekly is selected', !(await p.isVisible('#cDailyThr')));
 ok('it defaults to 8 h', (await p.inputValue('#cDailyThr'))==='8', await p.inputValue('#cDailyThr'));
 
 console.log('\n━━ Weekly rule: only the fifth day is overtime ━━');
@@ -68,6 +68,7 @@ ok('period gross $2,090.00', log.includes('$2,090.00'), log.replace(/\s+/g,' ').
 
 console.log('\n━━ Switch to daily: the log recalculates itself ━━');
 await p.selectOption('#cMode','daily'); await p.waitForTimeout(500); await openAll(p);
+ok('and a daily threshold now becomes visible', await p.isVisible('#cDailyThr'));
 rows = await rowOt(p);
 ok('now every day shows overtime', rows.filter(r=>r.ot==='2.00').length===5, JSON.stringify(rows.map(r=>r.ot)));
 ok('no day is left at none', rows.filter(r=>r.ot==='—').length===0, JSON.stringify(rows.map(r=>r.ot)));

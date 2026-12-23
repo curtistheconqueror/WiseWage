@@ -164,7 +164,7 @@ console.log('\n━━ 8. Refresh ━━');
 {
   const { ctx, p } = await open_(seed(SHIFTS));
   const t = await p.textContent('#appRefresh');
-  ok('the button is at the top and names the build', /Refresh\s+v\d+/.test(t.replace(/\s+/g, ' ')), t);
+  ok('the button is at the top and names the build', /v\d+/.test(t) && /refresh/i.test(await p.getAttribute('#appRefresh','aria-label')), t);
   const h = await p.evaluate(() => Math.round(document.getElementById('appRefresh').getBoundingClientRect().height));
   ok('and is finger-sized', h >= 44, h + 'px');
   await ctx.setOffline(true);

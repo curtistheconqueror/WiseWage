@@ -58,6 +58,14 @@ ok('IL 4.95% preset', (await p.inputValue('#nStatePct'))==='4.95');
 ok('FICA on by default', await p.isChecked('#nFica'));
 ok('healthcare and dues rows seeded', (await p.locator('.nitem').count())===2);
 ok('preview shows standard-check take-home', (await T('#nPreview')).includes('80 h check'), (await T('#nPreview')).replace(/\s+/g,' ').slice(0,80));
+ok('exact withholding overrides are folded by default', !(await p.isVisible('#nFedOv')) && !(await p.isVisible('#nStateOv')));
+await p.click('#nFedOverride > summary');
+await p.fill('#nFedOv','125'); await p.dispatchEvent('#nFedOv','change'); await p.waitForTimeout(200);
+ok('override summary shows the entered amount', (await T('#nFedOverrideSummary')) === '$125.00');
+ok('preview applies the exact federal amount', (await T('#nPreview')).includes('Federal $125.00'));
+await p.fill('#nFedOv',''); await p.dispatchEvent('#nFedOv','change'); await p.waitForTimeout(200);
+ok('clearing restores automatic withholding', (await T('#nFedOverrideSummary')) === 'Auto');
+
 
 console.log('\n━━ Cancel = stays gross; nothing forced ━━');
 await p.click('#nCancel'); await p.waitForTimeout(250);

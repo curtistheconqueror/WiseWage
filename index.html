@@ -102,7 +102,7 @@
     text-transform:none;letter-spacing:0;line-height:1.35}
   /* The upstream rule also puts its own ▸ before every summary. One arrow is enough, and it
      belongs on the outside edge where the eye already looks for it. */
-  .cfgsec>summary::before{content:none}
+  .cfgsec>summary::before,.cfgsec[open]>summary::before{content:none}
   .cfgsec>summary::after{content:"▸";color:var(--acc);font-size:12px;flex:none;
     transition:transform .2s}
   .cfgsec[open]>summary::after{transform:rotate(90deg)}
@@ -372,13 +372,13 @@
   .col:not(.open)>h2{margin-bottom:0}
   .colsum{color:var(--muted);font-weight:600;letter-spacing:.2px;text-transform:none;font-size:12.2px;
     font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:55%}
-  #log>h2{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,auto);gap:8px}
-  #log>h2::after,#timeTools>h2::after,#timeTools .time-tool>h2::after{display:none}
+  :is(#log,#ytd,#ote,#banks)>h2{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,auto);gap:8px}
+  :is(#log,#ytd,#ote,#banks)>h2::after,#timeTools>h2::after,#timeTools .time-tool>h2::after{display:none}
   .log-heading,.tool-heading{min-width:0;display:block}
-  #logTitle{display:block;color:var(--muted);font-size:12px;font-weight:600;
+  #logTitle,#ytdYear{display:block;color:var(--muted);font-size:12px;font-weight:600;
     letter-spacing:0;text-transform:none;margin-top:3px}
   #logTitle::first-letter{text-transform:uppercase}
-  #log>h2 .colsum,#timeTools .time-tool>h2 .colsum{max-width:none;white-space:normal;
+  :is(#log,#ytd,#ote,#banks)>h2 .colsum,#timeTools .time-tool>h2 .colsum{max-width:none;white-space:normal;
     overflow:visible;text-overflow:clip;text-align:right;overflow-wrap:anywhere;font-size:12px}
   #timeTools .time-tools-body{border-top:1px solid var(--border)}
   #timeTools .time-tool,body.water #timeTools .time-tool{
@@ -403,6 +403,13 @@
     min-height:44px;min-width:40px;font-size:13px}
   #hero.open .hchev{transform:rotate(180deg)}
   #hero.open .hstrip .hmoney,#hero.open .hstrip .hpunch{display:none}
+  @media(max-width:360px){
+    #hero:not(.open) .hstrip{gap:5px}
+    #hero:not(.open) .hstrip .status{white-space:normal;overflow:visible;line-height:1.25;letter-spacing:.35px}
+    #hero:not(.open) .hstrip .hpunch{padding:8px;font-size:13px;min-width:44px;width:44px}
+    #hero:not(.open) .hstrip .hchev{min-width:44px}
+    #hero:not(.open) .hstrip .hmoney{font-size:15px;white-space:nowrap}
+  }
 
   /* ---- net pay ---- */
   #netsetup{--ca:var(--ok)}
@@ -732,7 +739,7 @@
   .clock-controls .clock-schedule-mode{color:var(--muted);font-size:12.5px;font-weight:650;text-align:right}
   @media(max-width:360px){
     .clock-controls .planrow{gap:0 5px;font-size:13px}
-    .clock-controls #autoAt{width:105px;padding:8px 5px}
+    .clock-controls #autoAt{width:121px;padding:8px 5px}
     .clock-controls #planHrs{width:61px;padding:8px 5px}
     .clock-controls .clock-target{gap:4px}
   }
@@ -1166,8 +1173,8 @@
   .f .note{color:var(--muted);font-size:12px;line-height:1.5}
   details summary{cursor:pointer;list-style:none;color:var(--c-sect,#51e08a);font-size:14.5px;letter-spacing:2.2px;text-transform:uppercase;font-weight:800}
   details summary::-webkit-details-marker{display:none}
-  details summary::before{content:"▸ ";color:var(--acc)}
-  details[open] summary::before{content:"▾ "}
+  details>summary::before{content:"▸ ";color:var(--acc)}
+  details[open]>summary::before{content:"▾ "}
   .warn{border:1px solid var(--warn);border-radius:14px;padding:14px 16px;margin-bottom:16px;
     background:linear-gradient(180deg,rgba(255,180,84,.14),rgba(255,180,84,.04));font-size:13.8px;line-height:1.65}
   .warn b{display:block;color:var(--warn);font-size:14.6px;margin-bottom:5px}
@@ -1436,7 +1443,7 @@
         <button data-mu="1" class="on"><b>Yes — make up the hours first</b>
           <span>Make up missed hours before OT.</span></button>
         <button data-mu="0"><b>No — every day stands on its own</b>
-          <span>Daily threshold applies regardless of missed days.</span></button>
+          <span>Daily threshold applies regardless of missed days (e.g. California).</span></button>
       </div>
     </div>
 
@@ -2109,7 +2116,7 @@
 
   <!-- ================= PAID DAYS OFF ================= -->
   <section class="card col" id="banks">
-    <h2>Paid days off<span class="colsum" id="sum_banks"></span></h2>
+    <h2><span class="log-heading">Paid days off</span><span class="colsum" id="sum_banks"></span></h2>
     <div class="colbody">
     <div class="note" style="margin-bottom:12px">Book paid leave for any date, including future dates.</div>
     <div id="bankBody"></div>
@@ -2313,7 +2320,7 @@
 
   <!-- ================= YEAR TO DATE ================= -->
   <section class="card col" id="ytd">
-    <h2>Year to date <span id="ytdYear"></span><span class="colsum" id="sum_ytd"></span></h2>
+    <h2><span class="log-heading">Year to date <small id="ytdYear"></small></span><span class="colsum" id="sum_ytd"></span></h2>
     <div class="colbody">
     <!-- Only ever on screen with a second job: with one employer neither of these can
          happen, and a panel explaining a problem you cannot have is noise. -->
@@ -2387,7 +2394,7 @@
        Resampled from this person's own history — below the minimum it refuses to guess,
        because a score that lies is worse than no score. -->
   <section class="card col fullonly" id="ote">
-    <h2>OT outlook <span class="colsum" id="sum_ote"></span></h2>
+    <h2><span class="log-heading">OT outlook</span><span class="colsum" id="sum_ote"></span></h2>
     <div class="colbody">
       <div id="oReady">
       <div class="tgrid">
@@ -7290,7 +7297,7 @@ function renderWorkDays(){
   for (var i = 0; i < 7; i++) if (isWorkDay(cfg, i)) on.push(DOW_FULL_LIST[i]);
   el('cWorkNote').textContent = on.length === 7 ? 'Every day counts as a scheduled day.'
     : on.length === 0 ? 'No scheduled days — holiday eligibility cannot be worked out.'
-    : 'Scheduled ' + on.length + ' days a week: ' + on.join(', ') + '.';
+    : on.length + ' scheduled days per week.';
 }
 
 /* The allowance editor. Everything about a bank is editable here — what it is called,
@@ -8005,6 +8012,9 @@ function render(){
       return h > 0.0001 ? '<br><span class="holline">' + h.toFixed(2) + ' h ' + label
                           + ' @ ' + money(cfg.rate) + '</span>' : '';
     };
+    if (!hol && !vac && !off && !split && t.otHours <= 0.0001){
+      return hrs(t.hours) + ' · ' + money(cfg.rate) + '/hr';
+    }
     return hrs(t.hours)
       + (worked > 0.0001 || (!hol && !vac && !off && !split)
          ? '<br>' + worked.toFixed(2) + ' h reg @ ' + money(cfg.rate) : '')
@@ -8677,7 +8687,7 @@ function renderWhatIf(){
        the overtime is what you would really be paid." Three clauses to say one thing, and
        the number in it was the shift's own hours, which read as if it were the banked
        total. The point is only that the overtime figure is real rather than theoretical. */
-    + '<br>Based on hours already worked.';
+    + '<br>OT calculated using hours already worked.';
 }
 /* The roster is quietly load-bearing, and until now nothing ever questioned it. Shown
    where a wrong one actually misleads — this card measures everything against it — with the

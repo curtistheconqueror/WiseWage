@@ -62,21 +62,21 @@ ok('nothing shows while the cards are folded',
    String(await p.locator('.helpnote:visible').count()));
 await openAll(p); await p.waitForTimeout(250);
 ok('and it is still shut when the card opens',
-   (await p.locator('#totals .helpnote[open]').count())===0);
+   (await p.locator('#totals > .colbody > .helpnote[open]').count())===0);
 
 console.log('\n━━ It reads as ordinary content, not an overlay ━━');
 /* The sheet was drawn on var(--card), which is deliberately translucent — the theme sets
    --card-solid separately for exactly this reason — so the page bled through the words.
    Inline content cannot have that problem, and this asserts it stayed inline. */
-await p.locator('#totals .helpnote > summary').click(); await p.waitForTimeout(300);
+await p.locator('#totals > .colbody > .helpnote > summary').click(); await p.waitForTimeout(300);
 {
   const box = await p.evaluate(()=>{
-    const e=document.querySelector('#totals .helpnotebody'), cs=getComputedStyle(e);
+    const e=document.querySelector('#totals > .colbody > .helpnote > .helpnotebody'), cs=getComputedStyle(e);
     return {pos:cs.position, z:cs.zIndex};
   });
   ok('the note is in the flow', box.pos==='static', JSON.stringify(box));
   ok('and sits over nothing', box.z==='auto', JSON.stringify(box));
-  const body = (await p.textContent('#totals .helpnotebody')).replace(/\s+/g,' ');
+  const body = (await p.textContent('#totals > .colbody > .helpnote > .helpnotebody')).replace(/\s+/g,' ');
   ok('with text where it was tapped', body.length>40, body.slice(0,60));
 }
 
@@ -85,7 +85,7 @@ console.log('\n━━ No table of contents ━━');
    they are trying to read one paragraph. */
 ok('no index of other topics', (await p.locator('[data-helpgo]').count())===0);
 ok('the note names only its own section',
-   (await p.locator('#totals .helpnote .helpnote').count())===0);
+   (await p.locator('#totals > .colbody > .helpnote .helpnote').count())===0);
 
 console.log('\n━━ Each note answers "how is this not that" ━━');
 /* The brief: explain only what is ambiguous because it closely resembles another section
@@ -141,10 +141,10 @@ console.log('\n━━ On a phone ━━');
 {
   const sw = await p.evaluate(()=>[document.documentElement.scrollWidth, window.innerWidth]);
   ok('no sideways scroll', sw[0]===sw[1], sw.join(' vs '));
-  const box = await p.locator('#totals .helpnote > summary').boundingBox();
+  const box = await p.locator('#totals > .colbody > .helpnote > summary').boundingBox();
   ok('the row is a 44px tap target', box && box.height>=44, JSON.stringify(box));
-  await p.locator('#totals .helpnote > summary').click(); await p.waitForTimeout(250);
-  ok('and it shuts again', (await p.locator('#totals .helpnote[open]').count())===0);
+  await p.locator('#totals > .colbody > .helpnote > summary').click(); await p.waitForTimeout(250);
+  ok('and it shuts again', (await p.locator('#totals > .colbody > .helpnote[open]').count())===0);
 }
 
 console.log(fails? `\n❌  ${fails} failed` : '\n✅  all passed');

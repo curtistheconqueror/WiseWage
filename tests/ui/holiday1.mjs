@@ -68,7 +68,7 @@ ok('turning Friday on makes six', (await p.locator('#cWorkDays button.on').count
 await p.click('#cWorkDays button[data-w="5"]'); await p.waitForTimeout(250);
 ok('and off again puts it back to five', (await p.locator('#cWorkDays button.on').count())===5);
 let note = await p.textContent('#cWorkNote');
-ok('and it says so in words', note.includes('5 days') && note.includes('Sunday') && !note.includes('Friday'), note);
+ok('and it says so in words', note.includes('5 scheduled days') && (await dayOn(0)) && !(await dayOn(5)), note);
 ok('saved to settings', JSON.stringify((await st(p)).jobs[0].cfg.workDays)==='[true,true,true,true,true,false,false]',
    JSON.stringify((await st(p)).jobs[0].cfg.workDays));
 await p.reload(); await p.waitForTimeout(600);

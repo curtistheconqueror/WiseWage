@@ -180,7 +180,7 @@ console.log('\n━━ 7. The message under the pay figure ━━');
   await askWhatIf(p, '12:30', '00:00');
   const m = (await p.textContent('#wifMoney')).replace(/\s+/g, ' ');
   ok('says plainly what the figure includes',
-     /Counted on top of the hours you have already worked/.test(m), m.slice(-110));
+     /OT calculated using hours already worked/.test(m), m.slice(-110));
   ok('and no longer quotes the shift hours as if they were the banked total',
      !/adds to what you have already banked/.test(m), m.slice(-110));
   await ctx.close();

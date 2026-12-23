@@ -71,7 +71,7 @@ ok('and it says it counts from clock-in',
    opts.find(o=>o.startsWith('shift')));
 ok('the daily one now says it resets at midnight',
    opts.find(o=>o.startsWith('daily')).includes('midnight'), opts.find(o=>o.startsWith('daily')));
-ok('there is a per-shift threshold field', await p.isVisible('#cShiftThr'));
+ok('per-shift threshold is hidden while inactive', !(await p.isVisible('#cShiftThr')));
 ok('defaulting to 8 h', (await p.inputValue('#cShiftThr'))==='8', await p.inputValue('#cShiftThr'));
 
 console.log('\n━━ The calendar rule splits the night ━━');
@@ -159,6 +159,7 @@ ok('and its overtime is counted', /\d\.\d\d h OT/.test(pastTxt) || pastTxt.inclu
 console.log('\n━━ The threshold is its own setting ━━');
 await p.close();
 p = await boot(ctx, {...base, cfg:{...base.cfg, otMode:'shift'}, sessions:NIGHT}, T(12,12));
+ok('per-shift threshold becomes visible with per-shift OT', await p.isVisible('#cShiftThr'));
 await p.fill('#cShiftThr','10'); await p.locator('#cShiftThr').blur(); await p.waitForTimeout(500);
 await p.evaluate(()=>document.querySelectorAll('.col').forEach(c=>c.classList.add('open')));
 ok('a 10 h threshold leaves 0.50 h over', (await foot(p)).includes('0.50'), await foot(p));

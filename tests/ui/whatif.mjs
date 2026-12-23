@@ -146,7 +146,7 @@ ok('so the day is $555.75', mny.includes('$555.75'), mny);
    so the overtime is what you would really be paid" was three clauses for one idea, and the
    number in it was the shift's own hours, which read as the banked total. */
 ok('and it says what it counted against',
-   mny.includes('Counted on top of the hours you have already worked'), mny);
+   mny.includes('OT calculated using hours already worked'), mny);
 
 console.log('\n━━ An unscheduled day counts whole ━━');
 await p.close();
