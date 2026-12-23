@@ -51,7 +51,7 @@ const E = new Function(m[1] + `
            forgottenShift, FORGOT_FALLBACK_H, shiftShape,
            schedOutAt, autoOutAt, runawayOutAt, shiftCutAt, otAskUntil, RUNAWAY_H,
            schedDrift, SCHED_DRIFT_MIN,
-           timesOn, splitOn, splitSpan, schedHoursOn, schedEndMs,
+           timesOn, splitOn, splitSpan, schedHoursOn, schedEndMs, calendarPay,
            pctSplit, itemBasis,
            fedNotWithheld, netBreakdown, periodNetView,
            TAX_YEAR, TAX2026, bracketTax, fedWithholding };
@@ -1434,7 +1434,8 @@ group('Robustness');
   // $38/hr, weekly 40 h overtime, Sunday-start weeks, Curtis's Sun-Thu roster.
   /* These cover a holiday that accrues toward overtime — still a supported arrangement,
      just no longer the default, so the flag is set here rather than assumed. */
-  const hcfg = { ...E.DEFAULTS, rate: 38, periodAnchor: '2026-11-22',
+  // "Pays either way" on days off, stated: the default is now "only if worked", tested below.
+  const hcfg = { ...E.DEFAULTS, rate: 38, periodAnchor: '2026-11-22', holidayOffDayPays: true,
                  holidays: E.HOLIDAY_DEFAULTS().map(h => ({ ...h, ot: true })),
                  workDays: [true, true, true, true, true, false, false] };
   const at = (y, mo, d, h) => new Date(y, mo, d, h).getTime();
@@ -1810,7 +1811,7 @@ group('Robustness');
                  makeUp: false, slots: [] };
   const FL = { id: 'float', name: 'Floating holiday', count: 3, hours: 8, ot: true,
                makeUp: false, slots: ['MLK Day','Birthday','Anniversary'] };
-  const cfg3 = { ...E.DEFAULTS, rate: 38, periodAnchor: '2026-01-04',
+  const cfg3 = { ...E.DEFAULTS, rate: 38, periodAnchor: '2026-01-04', holidayOffDayPays: true,
                  banks: [FL, SICK, VRD],
                  workDays: [true,true,true,true,true,false,false], daysOff: [] };
 
@@ -3323,6 +3324,41 @@ group('Robustness');
 
   ok('an open split runs to now', E.splitSpan({ start: at(18, 8), end: at(18, 13), split: { from: at(18, 12), to: null, pct: 50 } }).end === at(18, 13));
   ok('a split not yet reached counts for nothing', E.splitSpan({ start: at(18, 8), end: at(18, 11), split: s.split }) === null);
+}
+
+/* ================== a holiday on a day off pays only if worked ================== */
+{
+  const c = { rate: 40, otMode: 'eight40', otMultiplier: 1.5, shiftThreshold: 8, weeklyThreshold: 40,
+              schedStart: '14:00', schedEnd: '22:00', workDays: [true,true,true,true,true,false,false],
+              holidayHours: 8, holidayNeedsAdjacent: true, holidayOffDayPays: 'worked',
+              holidays: [{ id: 'xmas', name: 'Christmas Day', rule: { kind: 'md', month: 11, day: 25 }, on: true, ot: false }],
+              banks: [], daysOff: [], vacations: [], periodAnchor: '2026-07-26', periodLengthDays: 14, payDateOffsetDays: 11 };
+  const at = (mo, d, h, mi) => +new Date(2026, mo, d, h, mi || 0);
+  const sh = (id, d, h1, h2) => ({ id, start: at(11, d, h1), end: at(11, d, h2) });
+  const thu = sh('thu', 24, 14, 22), sun = sh('sun', 27, 14, 22), fri = sh('fri', 25, 14, 22);
+  const paid = ss => E.holidayCredits(ss, c, at(11, 28, 12)).length;
+  ok('Friday off and not worked: nothing', paid([thu, sun]) === 0);
+  ok('signed up and worked: paid', paid([thu, fri, sun]) === 1);
+  ok('without the day before: not paid', paid([fri, sun]) === 0);
+  ok('without the day after: not paid', paid([thu, fri]) === 0);
+  ok('a Thursday shift running past midnight is not working Christmas',
+     paid([{ id: 'late', start: at(11, 24, 14), end: at(11, 25, 0, 30) }, sun]) === 0);
+  ok('set to pay either way, it does', E.holidayCredits([thu, sun], { ...c, holidayOffDayPays: true }, at(11, 28, 12)).length === 1);
+
+  /* The calendar: typing hours on Christmas is working it. */
+  const real = { sessions: [], now: at(11, 23, 9) };
+  const price = days => E.calendarPay(days, c, 'accrue', 8, real).byDay;
+  const d = (day, hours) => ({ ymd: '2026-12-' + day, hours });
+  let r = price([d(24, 8), d(25, 8)]);
+  ok('calendar adds 8 h holiday to the 8 typed', r['2026-12-25'].hours === 16 && r['2026-12-25'].holHours === 8
+     && Math.abs(r['2026-12-25'].gross - 640) < 0.001, JSON.stringify(r['2026-12-25']));
+  ok('nothing on a day off left blank', !price([d(24, 8)])['2026-12-25']);
+  const thx = { ...c, holidays: [{ id: 't', name: 'Thanksgiving', rule: { kind: 'md', month: 11, day: 24 }, on: true, ot: false }] };
+  r = E.calendarPay([d(23, 8)], thx, 'accrue', 8, real).byDay;
+  ok('a scheduled holiday left blank is still paid', r['2026-12-24'] && r['2026-12-24'].holHours === 8, JSON.stringify(r['2026-12-24']));
+  /* 5 x 8 typed = 40, then Friday: holiday pay does not push anything into overtime. */
+  r = E.calendarPay([d(20, 8), d(21, 8), d(22, 8), d(23, 8), d(24, 8)], c, 'accrue', 8, real).byDay;
+  ok('holiday hours are not overtime hours', Object.values(r).every(x => x.otHours === 0));
 }
 
 /* ------------------------------------------------------------------ */

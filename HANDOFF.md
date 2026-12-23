@@ -4,7 +4,7 @@
 architecture.** This file is the current state and the road ahead. `PLAN.md` is the
 professions/multi-job design and has not changed.
 
-Current build: **v99**. 18 guards, 977 engine assertions, 80 UI suites. All three run in CI on every push.
+Current build: **v100**. 18 guards, 987 engine assertions, 81 UI suites. All three run in CI on every push.
 
 ---
 
@@ -283,6 +283,18 @@ kept per job like `activeAdj`; `liveSession` carries it.
 
 Not done: the time-card scanner reads a split day as two separate shifts, and the first-run
 setup does not ask about either option.
+
+---
+
+## The holiday rule
+
+As described from real use: a holiday on a rostered day pays whether or not it is worked; on
+a day off it pays only if worked (`holidayOffDayPays: 'worked'`; `true` and `false` remain
+selectable). The scheduled day either side is required in both cases, and holiday hours do
+not count toward overtime. "Worked" the holiday is judged by the day the shift belongs to, so
+the evening before running past midnight does not count. Settings saved earlier are moved to
+this once (`holRule`). The pay calendar applies the same rule to typed days, treating a
+scheduled neighbour that has not happened yet as worked.
 
 ---
 

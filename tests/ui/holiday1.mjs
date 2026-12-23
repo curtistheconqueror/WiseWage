@@ -236,7 +236,7 @@ await p.selectOption('#cHolPreset','common'); await p.waitForTimeout(400);
 console.log('\n━━ The holiday settings ━━');
 ok('a holiday is worth 8 h by default', (await p.inputValue('#cHolHours'))==='8', await p.inputValue('#cHolHours'));
 ok('either side is required by default', (await p.inputValue('#cHolAdj'))==='1');
-ok('and a day off still pays by default', (await p.inputValue('#cHolOffDay'))==='1');
+ok('and a day off pays only if worked by default', (await p.inputValue('#cHolOffDay'))==='worked');
 await p.fill('#cHolHours','10'); await p.locator('#cHolHours').blur(); await p.waitForTimeout(300);
 ok('the hours can be changed', (await st(p)).jobs[0].cfg.holidayHours===10, String((await st(p)).jobs[0].cfg.holidayHours));
 await p.selectOption('#cHolAdj','0'); await p.waitForTimeout(250);

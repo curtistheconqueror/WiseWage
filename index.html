@@ -2645,7 +2645,8 @@
           </select></div>
         <div class="f"><label for="cHolOffDay">Lands on a day you are off</label>
           <select id="cHolOffDay">
-            <option value="1">Still pays</option>
+            <option value="worked">Pays only if I work it</option>
+            <option value="1">Pays either way</option>
             <option value="0">Does not pay</option>
           </select></div>
       </div>
@@ -3083,7 +3084,7 @@ var DEFAULTS = {
   /* Most contracts only pay the holiday if you turned up either side of it. */
   holidayNeedsAdjacent: true,
   /* Whether a holiday landing on a day you are not rostered for still pays. */
-  holidayOffDayPays: true,
+  holidayOffDayPays: 'worked',   // on a day off: 'worked' pays only if worked, true always, false never
   /* Work on a day you are not rostered for is overtime from the first minute. Off by
      default: a job with no fixed roster has no such thing as an unscheduled day. */
   offDayOt: false,
@@ -3256,15 +3257,46 @@ function lunchWindow(startMs, cfg){
                away, with no accrual at all.
    Unpaid lunch is deliberately not applied: you typed the hours you expect to be paid
    for, and a calculator that quietly pays less than what you typed is a puzzle. */
-function calendarPay(days, cfg, style, after){
-  /* No holiday credits here. This prices the hours you typed and nothing else — a
-     what-if built out of hypothetical days has no shifts for the work-either-side rule
-     to judge, so a credit would be invented rather than earned. Real holiday pay shows
-     in the period and year totals, which are built from actual shifts. */
+/* The holidays that would be on the cheques a set of typed days lands in. The same rules as
+   the real ones, judged on what is typed: the scheduled day either side counts as worked if
+   it has hours typed, has a logged shift, or has not happened yet. */
+function calendarHolidays(list, cfg, sessions, nowMs){
+  var hours = cfg.holidayHours == null ? 8 : cfg.holidayHours;
+  if (!(hours > 0) || !(cfg.holidays || []).length) return [];
+  var typed = {}, periods = {}, years = {}, out = [];
+  list.forEach(function(d){
+    typed[d.ymd] = 1; years[d.ymd.slice(0, 4)] = 1;
+    periods[periodInfo(+ymd(d.ymd), cfg).index] = 1;
+  });
+  var today = +midnight(nowMs);
+  var counts = function(d){
+    var x = +d;
+    return x >= today || !!typed[dkey(d.getFullYear(), d.getMonth(), d.getDate())]
+      || (sessions || []).some(function(s){
+           return s.end > s.start && shiftDayMs(shopSession(s, cfg), cfg) === x; });
+  };
+  Object.keys(years).forEach(function(y){
+    holidaysInYear(cfg, +y).forEach(function(h){
+      if (!periods[periodInfo(h.ms, cfg).index]) return;
+      if (!isWorkDay(cfg, h.date.getDay())){
+        if (cfg.holidayOffDayPays === false) return;
+        if (cfg.holidayOffDayPays === 'worked' && !typed[h.key]) return;
+      }
+      if (cfg.holidayNeedsAdjacent !== false){
+        var before = adjacentWorkDay(cfg, h.ms, -1), next = adjacentWorkDay(cfg, h.ms, 1);
+        if (!before || !next || !counts(before) || !counts(next)) return;
+      }
+      out.push({ ymd: h.key, name: h.name, hours: hours, ot: h.ot });
+    });
+  });
+  return out;
+}
+function calendarPay(days, cfg, style, after, real){
   var flat = Object.assign({}, cfg, { lunchMins: 0, holidayCredit: false });
   var byDay = {}, byPeriod = {};
   var list = (days || []).filter(function(d){ return d.hours > 0; })
                          .sort(function(a, b){ return a.ymd < b.ymd ? -1 : 1; });
+  var hols = real ? calendarHolidays(list, cfg, real.sessions, real.now) : [];
 
   if (style === 'daily'){
     var lim = after > 0 ? after : 8;
@@ -3278,18 +3310,35 @@ function calendarPay(days, cfg, style, after){
     var led = buildLedger(list.map(function(d){
       var m = +ymd(d.ymd);
       return { id: 'c' + d.ymd, start: m, end: m + d.hours * HOUR_MS };
-    }), flat);
+    }).concat(hols.map(function(h){
+      var m = +ymd(h.ymd);
+      return { id: 'h' + h.ymd, start: m, end: m + h.hours * HOUR_MS, paidLeave: true,
+               adj: h.ot === false ? { noOt: true, noLunch: true } : { straight: true, noLunch: true } };
+    })), flat);
     list.forEach(function(d){
       var t = sumSession(led.parts, 'c' + d.ymd);
       byDay[d.ymd] = { hours: t.hours, regHours: t.regHours, otHours: t.otHours, gross: t.gross };
     });
   }
 
-  list.forEach(function(d){
-    var p = periodInfo(+ymd(d.ymd), cfg), k = 'p' + p.index, b = byDay[d.ymd];
+  // Holiday pay lands on its own day, on top of anything typed there.
+  hols.forEach(function(h){
+    var t;
+    if (style === 'daily'){
+      var r = rateAt(+ymd(h.ymd), flat);
+      t = { hours: h.hours, regHours: h.hours, otHours: 0, gross: h.hours * r };
+    } else t = sumSession(led.parts, 'h' + h.ymd);
+    var b = byDay[h.ymd];
+    if (!b) b = byDay[h.ymd] = { hours: 0, regHours: 0, otHours: 0, gross: 0 };
+    b.hours += t.hours; b.regHours += t.regHours; b.otHours += t.otHours; b.gross += t.gross;
+    b.holiday = h.name; b.holHours = t.hours;
+  });
+  Object.keys(byDay).sort().forEach(function(key){
+    var p = periodInfo(+ymd(key), cfg), k = 'p' + p.index, b = byDay[key];
     if (!byPeriod[k]) byPeriod[k] = { index: p.index, start: p.start, lastDay: p.lastDay,
-                                      payDate: p.payDate, hours: 0, otHours: 0, gross: 0 };
+                                      payDate: p.payDate, hours: 0, otHours: 0, gross: 0, holHours: 0 };
     byPeriod[k].hours += b.hours; byPeriod[k].otHours += b.otHours; byPeriod[k].gross += b.gross;
+    byPeriod[k].holHours += b.holHours || 0;
   });
   return { byDay: byDay, byPeriod: byPeriod };
 }
@@ -4135,6 +4184,17 @@ function workedOn(sessions, dayMs){
 function holidayEligibility(h, sessions, cfg, nowMs){
   if (cfg.holidayOffDayPays === false && !isWorkDay(cfg, h.date.getDay()))
     return { paid: false, status: 'notrostered', need: [] };
+  if (cfg.holidayOffDayPays === 'worked' && !isWorkDay(cfg, h.date.getDay())){
+    /* Signed up and worked. Judged by the day the shift belongs to: the evening before,
+       running past midnight, is not working the holiday. */
+    var worked = (sessions || []).some(function(s){
+      return s.end > s.start && shiftDayMs(shopSession(s, cfg), cfg) === h.ms;
+    });
+    if (!worked){
+      var ahead = nowMs != null && h.ms >= +midnight(nowMs);
+      return { paid: false, status: ahead ? 'offday' : 'notrostered', need: [] };
+    }
+  }
   if (cfg.holidayNeedsAdjacent === false) return { paid: true, status: 'paid', need: [] };
 
   var before = adjacentWorkDay(cfg, h.ms, -1);
@@ -4749,7 +4809,8 @@ function sumShiftDay(parts, sessions, cfg, dayMs){
   (sessions || []).forEach(function(s){
     if (s && s.end > s.start) owner[s.id] = shiftDayMs(shopSession(s, cfg), cfg);
   });
-  var t = { hours: 0, regHours: 0, otHours: 0, qualOt: 0, gross: 0, splitHours: 0, splitGross: 0 };
+  var t = { hours: 0, regHours: 0, otHours: 0, qualOt: 0, gross: 0, splitHours: 0, splitGross: 0,
+            holHours: 0, holGross: 0, vacHours: 0, vacGross: 0, offHours: 0, offGross: 0 };
   for (var i = 0; i < parts.length; i++){
     var p = parts[i];
     var d = owner[p.sessionId];
@@ -4758,6 +4819,9 @@ function sumShiftDay(parts, sessions, cfg, dayMs){
     t.hours += p.hours; t.regHours += p.regHours; t.otHours += p.otHours;
       t.qualOt += (p.qualOt || 0); t.gross += p.gross;
     if (p.split){ t.splitHours += p.hours; t.splitGross += p.gross; }
+    if (p.leave === 'hol'){ t.holHours += p.hours; t.holGross += p.gross; }
+    else if (p.leave === 'vac'){ t.vacHours += p.hours; t.vacGross += p.gross; }
+    else if (p.leave){ t.offHours += p.hours; t.offGross += p.gross; }
   }
   return t;
 }
@@ -6379,7 +6443,7 @@ var APP_NAME = 'WiseWage';
 /* Shown in the footer so "am I actually running the new build?" is answerable without
    guessing from whether a feature looks different. Must match CACHE in sw.js; a test
    asserts it, because a version marker that lies is worse than none. */
-var APP_BUILD = 'v99';
+var APP_BUILD = 'v100';
 var APP_ID   = 'wisewage';
 var APP_IDS  = { wisewage: 1, 'pay-clock': 1 };
 
@@ -6592,13 +6656,24 @@ function overlapWarning(nowMs){
   return { jobs: run, hours: Math.max(0, (now - since) / HOUR_MS) };
 }
 
+/* One time, for settings saved before this rule: a holiday on a day off pays only if it is
+   worked, and holiday hours do not count toward overtime. Both can be set back. */
+function applyHolidayRule(st){
+  (st.jobs || []).forEach(function(j){
+    var c = j.cfg;
+    if (!c) return;
+    if (c.holidayOffDayPays !== false) c.holidayOffDayPays = 'worked';
+    if (c.holidays) c.holidays = c.holidays.map(function(h){ return Object.assign({}, h, { ot: false }); });
+  });
+}
 function load(){
+  var older = false;
   var base = { cfg: Object.assign({}, DEFAULTS), jobs: null, activeJob: null,
                sessions: [], absences: [], units: [], stipends: [], otHist: [],
                activeStart: null, activeAdj: null,
                unit: 'sec', planOn: false, plannedHours: 8, sound: true,
                configured: false, autoOn: false, autoAt: '', autoDays: null, autoLast: '',
-               autoAsk: true, autoHold: '',
+               autoAsk: true, autoHold: '', holRule: 1,
                /* The outstanding "did you work past your scheduled end?" question. Kept in
                   stored state rather than a variable, because the whole point of it is to
                   survive the app being closed — the earlier dismissal flags live in memory
@@ -6608,6 +6683,7 @@ function load(){
     var raw = localStorage.getItem(KEY);
     if (raw){
       var s = JSON.parse(raw);
+      older = !s.holRule;
       base = Object.assign(base, s);
       base.cfg = Object.assign({}, DEFAULTS, s.cfg || {});
       base.sessions = (s.sessions || []).filter(function(x){ return x && x.end > x.start; });
@@ -6619,7 +6695,9 @@ function load(){
       base.otHist = (s.otHist || []).filter(function(x){ return x && x.ym && +x.otHours >= 0; });
     }
   } catch(e){ /* corrupt storage — fall back to defaults rather than dying */ }
-  return defineCfgAccessor(migrateJobs(base));
+  var st = migrateJobs(base);
+  if (older) applyHolidayRule(st);
+  return defineCfgAccessor(st);
 }
 /* Bumped on every save, so the heavy renderers below can tell "nothing has changed" from
    "redraw everything". */
@@ -9554,7 +9632,8 @@ function calPayCfg(){
 }
 function calPriced(){
   var cc = calCfg();
-  return calendarPay(calDays(), calPayCfg(), cc.otStyle, cc.dailyAfter);
+  return calendarPay(calDays(), calPayCfg(), cc.otStyle, cc.dailyAfter,
+                     { sessions: jobSessions(), now: Date.now() });
 }
 
 function buildMonth(y, m){
@@ -9665,6 +9744,7 @@ function paintCal(){
         return '<div class="calsum"><span>' + fdate(pr.start) + ' – ' + fdate(pr.lastDay)
              + ' &nbsp;·&nbsp; ' + pr.hours.toFixed(2) + ' h'
              + (pr.otHours > 0.004 ? ' (' + pr.otHours.toFixed(2) + ' OT)' : '')
+             + (pr.holHours > 0.004 ? ' incl. ' + pr.holHours.toFixed(2) + ' holiday' : '')
              + ' &nbsp;·&nbsp; paid ' + fdateY(pr.payDate) + '</span><b>' + money(pr.gross) + '</b></div>';
       }).join('')
     : '<div class="note">Type hours into any day and its pay period totals up here.</div>';
@@ -9717,7 +9797,8 @@ function paintCalRule(){
     el('qCalRule').innerHTML = '<b style="color:var(--acc)">Editing ' + fdateY(ymd(inp.dataset.d)) + '</b>'
       + (hn ? ' <b style="color:var(--cal-hol)">· ' + esc(hn) + '</b>' : '')
       + (on ? ' <b style="color:var(--acc)">· ' + esc(on) + '</b>' : '')
-      + (b ? ' — ' + b.hours.toFixed(2) + ' h · ' + money(b.gross) : ' — no hours yet');
+      + (b ? ' — ' + b.hours.toFixed(2) + ' h · ' + money(b.gross)
+             + (b.holHours ? ' (incl. ' + b.holHours.toFixed(2) + ' h holiday)' : '') : ' — no hours yet');
     return;
   }
   el('qCalRule').textContent = cc.otStyle === 'daily'
@@ -10723,7 +10804,7 @@ function backup(){
     configured: state.configured, theme: state.theme, net: state.net, ui: state.ui,
     unit: state.unit, planOn: state.planOn, plannedHours: state.plannedHours, sound: state.sound, calc: state.calc, calCal: state.calCal, activeAdj: state.activeAdj, activeSplit: state.activeSplit,
     autoOn: state.autoOn, autoAt: state.autoAt, autoDays: state.autoDays,
-    autoAsk: state.autoAsk, autoHold: state.autoHold,
+    autoAsk: state.autoAsk, autoHold: state.autoHold, holRule: 1,
     /* A backup taken mid-shift used to lose the running clock: `activeAdj` was written and
        `activeStart` was not, so restoring it clocked you out and the shift vanished. Found
        in a real backup. `autoLast` keeps auto clock-in from re-firing for a day already
@@ -10767,6 +10848,7 @@ function restoreFrom(text){
                     cfg: Object.assign({}, DEFAULTS, d.cfg || {}) }];
     state.activeJob = state.jobs[0].id;
   }
+  if (!d.holRule) applyHolidayRule(state);
   state.sessions = clean;
   /* Replaced, never merged. Restoring is "make this device look like that file", so leaving
      the absences already here would attach one person's call-offs to another person's
@@ -10962,7 +11044,8 @@ document.getElementById('cHolAdj').onchange = function(e){
   state.cfg.holidayNeedsAdjacent = e.target.value === '1'; save(); render();
 };
 document.getElementById('cHolOffDay').onchange = function(e){
-  state.cfg.holidayOffDayPays = e.target.value === '1'; save(); render();
+  var v = e.target.value;
+  state.cfg.holidayOffDayPays = v === 'worked' ? v : v === '1'; save(); render();
 };
 document.getElementById('cHolList').addEventListener('change', function(e){
   var t = e.target;
@@ -12558,7 +12641,8 @@ function syncControls(){
   document.getElementById('planHrs').value = state.plannedHours;
   el('cHolHours').value = state.cfg.holidayHours != null ? state.cfg.holidayHours : 8;
   el('cHolAdj').value = state.cfg.holidayNeedsAdjacent === false ? '0' : '1';
-  el('cHolOffDay').value = state.cfg.holidayOffDayPays === false ? '0' : '1';
+  var hod = state.cfg.holidayOffDayPays;
+  el('cHolOffDay').value = hod === false ? '0' : hod === true ? '1' : 'worked';
   var s1 = el('cSchedStart2'), s2 = el('cSchedEnd2');
   if (document.activeElement !== s1) s1.value = state.cfg.schedStart || '';
   if (document.activeElement !== s2) s2.value = state.cfg.schedEnd || '';
@@ -12929,6 +13013,11 @@ function renderHolBar(now){
       + '<b>' + hours.toFixed(2) + ' h</b> (' + money(h.pay) + ') is waiting on '
       + h.need.map(function(d){ return '<b>' + fdate(d) + '</b>'; }).join(' and ')
       + '. Your agreement wants the scheduled day either side worked.';
+  } else if (h.status === 'offday'){
+    bar.className = 'holbar pending';
+    bar.innerHTML = '<span class="hk">Holiday on your day off · ' + esc(h.name) + '</span>'
+      + 'It pays only if you work it'
+      + (cfg.holidayNeedsAdjacent === false ? '.' : ', plus your scheduled day before and after.');
   } else if (h.status === 'untracked'){
     show('holBar', false); return;
   } else {
