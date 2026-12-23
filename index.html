@@ -681,8 +681,9 @@
   .clock-controls{margin-top:16px;border-top:1px solid var(--border);padding-top:6px;text-align:left}
   .clockinfo{margin:0;padding:0}
   .clockinfo>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;
-    min-height:44px;gap:8px;cursor:pointer;color:var(--ink);font-weight:750;font-size:14px}
+    min-height:44px;gap:8px;cursor:pointer;color:var(--ink);font-weight:750;font-size:14px;letter-spacing:0;text-transform:none}
   .clockinfo>summary::-webkit-details-marker{display:none}
+  .clock-controls .clockinfo>summary::before{content:none}
   .clockinfo .info-mark{display:inline-flex;width:44px;height:44px;align-items:center;justify-content:center;color:var(--acc)}
   .clockinfo .info-mark b{display:grid;place-items:center;border:1px solid currentColor;border-radius:50%;
     width:20px;height:20px;font-size:13px;font-weight:800}

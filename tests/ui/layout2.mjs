@@ -118,7 +118,9 @@ ok('days sit below both automatic clock controls', await p.evaluate(()=>{
 }));
 ok('the old clock help is gone', (await p.locator('#hero .helpnote').count())===0);
 ok('the compact info is closed by default', !(await p.isVisible('#clockInfoBody')));
+ok('only the info mark appears, not a second disclosure arrow', await p.evaluate(()=>getComputedStyle(document.querySelector('#clockInfo summary'),'::before').content==='none'));
 await p.click('#clockInfo summary');
+ok('no duplicate arrow when expanded', await p.evaluate(()=>getComputedStyle(document.querySelector('#clockInfo summary'),'::before').content==='none'));
 ok('info explains workday attribution rather than a midnight reset',
   (await p.textContent('#clockInfoBody')).includes('Overnight work stays together'));
 await p.click('#clockInfo summary');
