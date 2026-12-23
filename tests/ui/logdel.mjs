@@ -1,3 +1,4 @@
+import { openDisclosure } from '../ui-disclosure.mjs';
 import { chromium } from 'playwright';
 import http from 'node:http';
 import { readFileSync } from 'node:fs';
@@ -54,6 +55,8 @@ ok('rows carry no buttons at all — nothing to overlap', geo.rowButtons===0, St
 ok('rows are stacked, not laid out as a table',
    (await p.evaluate(()=>getComputedStyle(document.querySelector('#logBody tbody tr')).display))==='flex');
 ok('a shift with no overtime shows no stray dash', !(await p.isVisible('#logBody td.noot')));
+ok('primary add remains visible and More starts collapsed', await p.isVisible('#addShift') && !(await p.isVisible('#pickEdit')));
+await openDisclosure(p, 'logMore');
 for (const sel of ['#pickEdit','#pickDelete','#addShift']){
   const bx = await p.locator(sel).boundingBox();
   ok(`${sel} is a real tap target`, bx && bx.height>=44, bx?`${bx.height}px`:'none');
@@ -69,7 +72,7 @@ ok('their clock-in times distinguish them', body.includes('7:00 AM') && body.inc
 
 console.log('\n━━ Deleting the accidental shift, from the button then the row ━━');
 ok('no picking prompt before you ask for one', !(await p.isVisible('#pickBar')));
-await p.click('#pickDelete'); await p.waitForTimeout(250);
+await openDisclosure(p, 'logMore'); await p.click('#pickDelete'); await p.waitForTimeout(250);
 ok('it prompts you to tap a shift', (await p.textContent('#pickTxt')).includes('delete'), await p.textContent('#pickTxt'));
 ok('rows light up as targets',
    (await p.evaluate(()=>document.getElementById('logBody').classList.contains('picking'))));
@@ -90,7 +93,7 @@ ok('one row left', (await p.locator('#logBody tbody tr').count())===1);
 ok('period total dropped to 7.00 h', (await p.textContent('#logBody')).includes('7.00'), '');
 
 console.log('\n━━ Declining a delete changes nothing ━━');
-await p.click('#pickDelete'); await p.waitForTimeout(200);
+await openDisclosure(p, 'logMore'); await p.click('#pickDelete'); await p.waitForTimeout(200);
 await p.locator('#logBody tbody tr').first().click();
 await p.waitForTimeout(200);
 await p.locator('#logBody button[data-del-no]').click();
@@ -101,7 +104,7 @@ ok('the shift survives', s.sessions.length===1 && s.sessions[0].id==='real');
 console.log('\n━━ Editing works the same way ━━');
 await p.close();
 p = await boot(ctx, base, D(5,15));
-await p.click('#pickEdit'); await p.waitForTimeout(250);
+await openDisclosure(p, 'logMore'); await p.click('#pickEdit'); await p.waitForTimeout(250);
 ok('prompts you to tap a shift to edit', (await p.textContent('#pickTxt')).includes('edit'), await p.textContent('#pickTxt'));
 await p.locator('#logBody tbody tr').last().click();     // the real 7 h shift
 await p.waitForTimeout(300);
@@ -111,7 +114,7 @@ ok('and the prompt is gone', !(await p.isVisible('#pickBar')));
 await p.click('#eCancel'); await p.waitForTimeout(200);
 
 console.log('\n━━ Cancelling a pick leaves everything alone ━━');
-await p.click('#pickDelete'); await p.waitForTimeout(200);
+await openDisclosure(p, 'logMore'); await p.click('#pickDelete'); await p.waitForTimeout(200);
 ok('picking is on', await p.evaluate(()=>document.getElementById('logBody').classList.contains('picking')));
 await p.click('#pickCancel'); await p.waitForTimeout(250);
 ok('prompt closed', !(await p.isVisible('#pickBar')));
@@ -121,7 +124,7 @@ ok('both shifts untouched', (await st(p)).sessions.length===2);
 console.log('\n━━ The running shift cannot be picked ━━');
 await p.close();
 p = await boot(ctx, {...base, activeStart:D(5,14,45)}, D(5,15));
-await p.click('#pickDelete'); await p.waitForTimeout(250);
+await openDisclosure(p, 'logMore'); await p.click('#pickDelete'); await p.waitForTimeout(250);
 const liveRows = await p.locator('#logBody tbody tr.live').count();
 ok('the live shift is listed', liveRows===1, String(liveRows));
 await p.locator('#logBody tbody tr.live').click(); await p.waitForTimeout(250);
@@ -132,7 +135,7 @@ await p.click('#pickCancel'); await p.waitForTimeout(150);
 console.log('\n━━ Nothing to pick is said, not silently ignored ━━');
 await p.close();
 p = await boot(ctx, {...base, sessions:[]}, D(5,15));
-await p.click('#pickDelete'); await p.waitForTimeout(300);
+await openDisclosure(p, 'logMore'); await p.click('#pickDelete'); await p.waitForTimeout(300);
 ok('it says there is nothing to pick', (await p.textContent('#toast')).includes('No finished shifts'),
    await p.textContent('#toast'));
 ok('and does not enter picking mode', !(await p.isVisible('#pickBar')));
@@ -145,7 +148,7 @@ await p.click('#resumeOpen'); await p.waitForTimeout(250);
 ok('before deleting, it offers the 2:30 PM accident', (await p.textContent('#resumeConfirm')).includes('2:30 PM'),
    await p.textContent('#resumeConfirm'));
 await p.click('#resumeNo'); await p.waitForTimeout(150);
-await p.click('#pickDelete'); await p.waitForTimeout(200);
+await openDisclosure(p, 'logMore'); await p.click('#pickDelete'); await p.waitForTimeout(200);
 await p.locator('#logBody tbody tr').first().click();
 await p.waitForTimeout(200);
 await p.locator('#logBody button[data-del-yes]').click();
@@ -166,7 +169,7 @@ console.log('\n━━ Deleting the last shift withdraws the reopen offer ━━'
 await p.close();
 p = await boot(ctx, {...base, sessions:[{id:'only',start:D(5,7),end:D(5,14)}]}, D(5,15));
 ok('offered while a shift exists', await p.isVisible('#resumeOpen'));
-await p.click('#pickDelete'); await p.waitForTimeout(200);
+await openDisclosure(p, 'logMore'); await p.click('#pickDelete'); await p.waitForTimeout(200);
 await p.locator('#logBody tbody tr').first().click();
 await p.waitForTimeout(200);
 await p.locator('#logBody button[data-del-yes]').click();
@@ -183,7 +186,7 @@ ok('rows still carry no buttons on a wide screen',
    (await p.evaluate(()=>document.querySelectorAll('#logBody tbody button').length))===0);
 ok('still a real table on a wide screen',
    (await p.evaluate(()=>getComputedStyle(document.querySelector('#logBody tbody tr')).display))==='table-row');
-await p.click('#pickDelete'); await p.waitForTimeout(200);
+await openDisclosure(p, 'logMore'); await p.click('#pickDelete'); await p.waitForTimeout(200);
 await p.locator('#logBody tbody tr').first().click(); await p.waitForTimeout(250);
 ok('the same pick-then-tap flow works on a wide screen',
    (await p.textContent('#logBody')).includes('Delete?'));

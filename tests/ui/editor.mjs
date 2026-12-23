@@ -1,3 +1,4 @@
+import { openDisclosure } from '../ui-disclosure.mjs';
 import { chromium } from 'playwright';
 import http from 'node:http';
 import { readFileSync } from 'node:fs';
@@ -113,7 +114,7 @@ await f.fill('#eHours', '6'); await f.click('#eSave'); await p.waitForTimeout(25
 ok('accepts once valid', !(await vis('#editor')));
 
 console.log('\nEdit an existing shift');
-await f.click('#pickEdit'); await f.click('#logBody tbody tr[data-row]'); await p.waitForTimeout(250);
+await openDisclosure(f, 'logMore'); await f.click('#pickEdit'); await f.click('#logBody tbody tr[data-row]'); await p.waitForTimeout(250);
 ok('opens titled for editing', (await T('#eTitle')) === 'Edit this shift', await T('#eTitle'));
 ok('prefilled with real times', (await f.inputValue('#eIn')).length === 5, await f.inputValue('#eIn'));
 await f.fill('#eOut', '23:00'); await p.waitForTimeout(200);
@@ -122,20 +123,20 @@ ok('edit saved, no duplicate row', (await T('#logBody')).includes('11:00 PM'), '
 
 console.log('\nDelete asks in the page, not a popup');
 const rowsBefore = await f.locator('#logBody tbody tr').count();
-await f.click('#pickDelete'); await f.click('#logBody tbody tr[data-row]'); await p.waitForTimeout(250);
+await openDisclosure(f, 'logMore'); await f.click('#pickDelete'); await f.click('#logBody tbody tr[data-row]'); await p.waitForTimeout(250);
 ok('row asks to confirm', (await T('#logBody')).includes('Delete?'));
 await f.click('#logBody button[data-del-no]'); await p.waitForTimeout(250);
 ok('declining keeps the shift', await f.locator('#logBody tbody tr').count() === rowsBefore);
-await f.click('#pickDelete'); await f.click('#logBody tbody tr[data-row]'); await p.waitForTimeout(250);
+await openDisclosure(f, 'logMore'); await f.click('#pickDelete'); await f.click('#logBody tbody tr[data-row]'); await p.waitForTimeout(250);
 await f.click('#logBody button[data-del-yes]'); await p.waitForTimeout(300);
 ok('confirming removes it', await f.locator('#logBody tbody tr').count() === rowsBefore - 1);
 
 console.log('\nClear period confirms inline');
-await f.click('#clearPeriod'); await p.waitForTimeout(250);
+await openDisclosure(f, 'logMore'); await f.click('#clearPeriod'); await p.waitForTimeout(250);
 ok('inline confirm appears', await vis('#clearConfirm'));
 await f.click('#clearNo'); await p.waitForTimeout(200);
 ok('keeping them works', !(await vis('#clearConfirm')) && (await f.locator('#logBody tbody tr').count()) > 0);
-await f.click('#clearPeriod'); await f.click('#clearYes'); await p.waitForTimeout(300);
+await openDisclosure(f, 'logMore'); await f.click('#clearPeriod'); await f.click('#clearYes'); await p.waitForTimeout(300);
 ok('clearing empties the period', (await T('#logBody')).includes('No shifts'));
 ok('totals reset', (await T('#pGross')) === '$0.00', await T('#pGross'));
 

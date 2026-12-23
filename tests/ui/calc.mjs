@@ -1,3 +1,4 @@
+import { openDisclosure } from '../ui-disclosure.mjs';
 import { chromium } from 'playwright';
 import http from 'node:http';
 import { readFileSync } from 'node:fs';
@@ -46,6 +47,7 @@ console.log('\nDefaults come from your real settings — nothing entered twice')
 let ctx = await b.newContext({viewport:{width:1000,height:1600}});
 let p = await boot(ctx, seeded);
 
+ok('rate and result are visible while secondary options start folded', await p.isVisible('#qRate') && await p.isVisible('#qResult') && !(await p.isVisible('#qFreq')));
 ok('pay frequency defaults to "Use my settings"', (await p.inputValue('#qFreq'))==='', await p.inputValue('#qFreq'));
 ok('"Use my rate" checked by default', await p.isChecked('#qMyRate'));
 ok('rate box shows your real rate', (await p.inputValue('#qRate'))==='38', await p.inputValue('#qRate'));
@@ -114,11 +116,11 @@ txt = await p.textContent('#qResult');
 ok('re-checking snaps back to your real rate', txt.includes('@ $38.00') && txt.includes('$304.00'), txt);
 
 console.log('\nPay frequency + payday are the calculator\'s own, not your settings');
-await p.selectOption('#qFreq','7');
+await openDisclosure(p, 'qOptions'); await p.selectOption('#qFreq','7');
 await p.waitForTimeout(150);
 ok('frequency changed to weekly', (await p.inputValue('#qFreq'))==='7');
 ok('your real period settings untouched', await p.evaluate(()=>JSON.parse(localStorage.getItem('payclock.v1')).jobs[0].cfg.periodLengthDays)===14);
-await p.fill('#qPayday','2026-09-11');
+await openDisclosure(p, 'qOptions'); await p.fill('#qPayday','2026-09-11');
 await p.waitForTimeout(150);
 ok('payday note follows the chosen date', (await p.textContent('#qPaydayNote')).includes('Sep 11'), await p.textContent('#qPaydayNote'));
 
@@ -200,6 +202,7 @@ ok('row input keeps exactly what was typed', (await p.locator('#qRows .qrow inpu
 console.log('\nEverything survives a reload');
 await p.reload(); await p.waitForTimeout(400); await openAll(p);
 ok('hours survive', (await p.locator('#qRows .qrow input[data-f=hours]').inputValue())==='37.75');
+ok('options summarize active frequency and payday', /Every week/.test(await p.textContent('#qOptionsSummary')) && /Sep 11/.test(await p.textContent('#qOptionsSummary')));
 ok('frequency survives', (await p.inputValue('#qFreq'))==='7', await p.inputValue('#qFreq'));
 ok('chosen payday survives', (await p.inputValue('#qPayday'))==='2026-09-11', await p.inputValue('#qPayday'));
 
@@ -217,6 +220,7 @@ console.log('\nMobile — touch targets');
 await p.close();
 ctx = await b.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
 p = await boot(ctx, seeded);
+await openDisclosure(p, 'qOptions');
 for (const sel of ['#qPayMode button','#qAddRow','#qRows select','#qFreq']){
   const boxes = await p.locator(sel).all();
   for (const el2 of boxes){

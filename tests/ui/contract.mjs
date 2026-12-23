@@ -1,3 +1,4 @@
+import { openDisclosure } from '../ui-disclosure.mjs';
 /* Salary under contract — ten months worked, twelve months paid.
    The number this card exists for: during the school year you have earned more than you
    have been paid, and the district is holding the difference. That balance IS the summer
@@ -131,16 +132,16 @@ await p.close();
 console.log('\n━━ Stipends ━━');
 p = await boot(SEED, LAST_DAY);
 ok('the list starts empty', /No stipends/.test(await txt(p, '#stList')), await txt(p, '#stList'));
-await p.click('#stAdd'); await p.waitForTimeout(400);
+await openDisclosure(p, 'stDetails'); await p.click('#stAdd'); await p.waitForTimeout(400);
 ok('it will not add one with no name', /What is the stipend for/.test(await txt(p, '#toast')),
    await txt(p, '#toast'));
-await p.fill('#stName', 'Head track coach'); await p.click('#stAdd'); await p.waitForTimeout(400);
+await openDisclosure(p, 'stDetails'); await p.fill('#stName', 'Head track coach'); await openDisclosure(p, 'stDetails'); await p.click('#stAdd'); await p.waitForTimeout(400);
 ok('nor with no amount', /How much is it a year/.test(await txt(p, '#toast')), await txt(p, '#toast'));
-await p.fill('#stAmt', '5200'); await p.click('#stAdd'); await p.waitForTimeout(600);
+await openDisclosure(p, 'stDetails'); await p.fill('#stAmt', '5200'); await openDisclosure(p, 'stDetails'); await p.click('#stAdd'); await p.waitForTimeout(600);
 ok('it confirms what was added', /Head track coach added/.test(await txt(p, '#toast')),
    await txt(p, '#toast'));
-await p.fill('#stName', 'Yearbook'); await p.fill('#stAmt', '1800');
-await p.click('#stAdd'); await p.waitForTimeout(600);
+await openDisclosure(p, 'stDetails'); await p.fill('#stName', 'Yearbook'); await openDisclosure(p, 'stDetails'); await p.fill('#stAmt', '1800');
+await openDisclosure(p, 'stDetails'); await p.click('#stAdd'); await p.waitForTimeout(600);
 ok('two stipends listed', (await p.$$eval('#stList .jobrow', r => r.length)) === 2);
 ok('totalling $7,000 a year', /\$7,000\.00.* a year on top of the contract/.test(
    (await txt(p, '#stList')).replace(/\s+/g,' ')), (await txt(p,'#stList')).replace(/\s+/g,' ').slice(-150));

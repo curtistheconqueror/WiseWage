@@ -1,3 +1,4 @@
+import { openDisclosure } from '../ui-disclosure.mjs';
 import { chromium } from 'playwright';
 import http from 'node:http';
 import { readFileSync } from 'node:fs';
@@ -95,6 +96,7 @@ ok('editor preview has no AM/PM', !/[AP]M/.test(ep), ep.replace(/\s+/g,' ').slic
 await p.click('#eCancel'); await p.waitForTimeout(200);
 
 console.log('\n━━ Exported CSV follows the setting ━━');
+await openDisclosure(p, 'logMore');
 const dl = await Promise.all([p.waitForEvent('download'), p.click('#exportCsv')]).then(r=>r[0]);
 await dl.saveAs(join(TMP, 'mil.csv'));
 let csv = readFileSync(join(TMP, 'mil.csv'),'utf8');

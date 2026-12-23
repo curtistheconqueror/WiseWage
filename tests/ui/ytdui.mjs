@@ -1,3 +1,4 @@
+import { openDisclosure } from '../ui-disclosure.mjs';
 import { chromium } from 'playwright';
 import http from 'node:http';
 import { readFileSync } from 'node:fs';
@@ -58,7 +59,7 @@ ok('says how much tax-free room is left', (await T('#yCapNote')).includes('left 
 
 console.log('\n━━ Committed weekly OT drives the projection ━━');
 const projBefore=await N('#yProj');
-await p.fill('#yCommit','10'); await p.dispatchEvent('#yCommit','change'); await p.waitForTimeout(400);
+await openDisclosure(p, 'yProjection'); await p.fill('#yCommit','10'); await p.dispatchEvent('#yCommit','change'); await p.waitForTimeout(400);
 const projAfter=await N('#yProj');
 ok('projection rises with committed OT', projAfter>projBefore, `$${projBefore} -> $${projAfter}`);
 ok('detail names the commitment', (await T('#yProjDet')).includes('10.0 OT h'), await T('#yProjDet'));

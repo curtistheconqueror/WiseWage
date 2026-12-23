@@ -58,6 +58,8 @@ console.log('       ' + JSON.stringify(t));
 ok('the whole shift is there', t.money==='$532.00', t.money);
 ok('all twelve hours', t.det.startsWith('12.00 h'), t.det);
 ok('and the tile names the day it is showing', t.key==='Sun Aug 9', t.key);
+const folded = await p.textContent('#sum_totals');
+ok('folded summary uses the same assigned day and gross', folded.startsWith('Sun Aug 9 $532.00'), folded);
 
 console.log('\n━━ Still on the clock, past midnight ━━');
 await p.close();
@@ -66,6 +68,8 @@ t = await tile(p);
 console.log('       ' + JSON.stringify(t));
 ok('it counts the running shift whole', t.det.startsWith('11.75 h'), t.det);
 ok('still filed under Sunday', t.key==='Sun Aug 9', t.key);
+const runningFolded = await p.textContent('#sum_totals');
+ok('folded running-shift summary uses the same day and gross', runningFolded.startsWith(t.key + ' ' + t.money), runningFolded);
 
 console.log('\n━━ Before midnight it just says Today ━━');
 await p.close();

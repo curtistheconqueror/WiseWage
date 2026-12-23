@@ -1,3 +1,4 @@
+import { openDisclosure } from '../ui-disclosure.mjs';
 import { chromium } from 'playwright';
 import http from 'node:http';
 import { readFileSync } from 'node:fs';
@@ -52,6 +53,8 @@ let p=await boot(ctx);
 
 console.log('\n━━ The sheet is generated, not copied out by hand ━━');
 ok('the card is there', await p.isVisible('#sheet'));
+ok('the generated sheet is visible before entering sheet details', await p.isVisible('#shPrev') && !(await p.isVisible('#shName')));
+ok('sheet period precedes the identity fields', await p.evaluate(()=>!!(document.getElementById('shPick').compareDocumentPosition(document.getElementById('shName')) & Node.DOCUMENT_POSITION_FOLLOWING)));
 ok('the heading totals the period', /80\.00 h/.test(await p.textContent('#sum_sheet')),
    await p.textContent('#sum_sheet'));
 {
@@ -66,8 +69,8 @@ ok('the heading totals the period', /80\.00 h/.test(await p.textContent('#sum_sh
 }
 
 console.log('\n━━ Who the sheet says you are, asked once ━━');
-await p.fill('#shName','A. Worker'); await p.fill('#shInit','AW');
-await p.fill('#shDept','South');     await p.fill('#shSect','Revenue Services');
+await openDisclosure(p, 'shDetails'); await p.fill('#shName','A. Worker'); await openDisclosure(p, 'shDetails'); await p.fill('#shInit','AW');
+await openDisclosure(p, 'shDetails'); await p.fill('#shDept','South');     await openDisclosure(p, 'shDetails'); await p.fill('#shSect','Revenue Services');
 await p.waitForTimeout(400);
 ok('stored on the job', (await p.evaluate(()=>state.cfg.sheet.name))==='A. Worker');
 await p.reload(); await p.waitForTimeout(800);
@@ -85,27 +88,29 @@ console.log('\n━━ Signed once, stamped after ━━');
   /* Raw mouse events land in viewport coordinates; a canvas below the fold is unreachable
      until it is scrolled to. locator.click() would do this for us, but drawing needs the
      mouse, and the mouse does not scroll. */
-  await p.locator('#shSig').scrollIntoViewIfNeeded(); await p.waitForTimeout(200);
+  await openDisclosure(p, 'shDetails'); await p.locator('#shSig').scrollIntoViewIfNeeded(); await p.waitForTimeout(200);
   const cv=await p.locator('#shSig').boundingBox();
   await p.mouse.move(cv.x+30,cv.y+60); await p.mouse.down();
   await p.mouse.move(cv.x+140,cv.y+30,{steps:8}); await p.mouse.move(cv.x+240,cv.y+80,{steps:8});
   await p.mouse.up(); await p.waitForTimeout(400);
   ok('the signature is stored', await p.evaluate(()=>state.cfg.sheet.sig.startsWith('data:image/png')));
   ok('and said to be', /Signed/.test(await p.textContent('#shSigState')), await p.textContent('#shSigState'));
-  await p.click('#shSigClear'); await p.waitForTimeout(300);
+  await openDisclosure(p, 'shDetails'); await p.click('#shSigClear'); await p.waitForTimeout(300);
   ok('clearing it unsigns', (await p.evaluate(()=>state.cfg.sheet.sig))==='');
   /* Measured AGAIN, not reused. Clearing rewrites the status line above the canvas, which
      reflows it — so the box captured before the clear can be a few pixels stale and the
      stroke lands off the canvas. It missed only sometimes, which is worse than always:
      the suite passed or failed on identical code depending on how the text happened to
      wrap, and cost more than one wrong diagnosis before it was chased down. */
-  await p.locator('#shSig').scrollIntoViewIfNeeded(); await p.waitForTimeout(200);
+  await openDisclosure(p, 'shDetails'); await p.locator('#shSig').scrollIntoViewIfNeeded(); await p.waitForTimeout(200);
   const cv2 = await p.locator('#shSig').boundingBox();
   await p.mouse.move(cv2.x+30,cv2.y+60); await p.mouse.down();
   await p.mouse.move(cv2.x+200,cv2.y+70,{steps:6}); await p.mouse.up(); await p.waitForTimeout(300);
   ok('and it can simply be signed again', await p.evaluate(()=>state.cfg.sheet.sig.length>500));
 }
 
+await p.locator('#shDetails > summary').click();
+ok('signature and identity fold without hiding exports', !(await p.isVisible('#shSig')) && await p.isVisible('#shWord'));
 console.log('\n━━ The Word export is the finished form ━━');
 {
   const dl=await Promise.all([p.waitForEvent('download'),p.click('#shWord')]).then(r=>r[0]);
@@ -188,6 +193,7 @@ await p.close();
 const mob=await b.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,
   deviceScaleFactor:3,timezoneId:'America/Chicago',locale:'en-US'});
 p=await boot(mob);
+await openDisclosure(p, 'shDetails');
 {
   const sw=await p.evaluate(()=>[document.documentElement.scrollWidth,window.innerWidth]);
   ok('no sideways scroll', sw[0]===sw[1], sw.join(' vs '));

@@ -1,3 +1,4 @@
+import { openDisclosure } from '../ui-disclosure.mjs';
 import { chromium } from 'playwright';
 import http from 'node:http';
 import { readFileSync } from 'node:fs';
@@ -71,6 +72,7 @@ await p.goto('http://localhost:8080/'); await p.waitForTimeout(450); await openA
 const T=s=>p.textContent(s), N=async s=>parseFloat((await T(s)).replace(/[$,]/g,''));
 
 console.log('\n━━ UI: the projection field accepts typing now ━━');
+await openDisclosure(p,'yProjection');
 const yc=p.locator('#yCommit');
 await yc.click(); await p.waitForTimeout(400);        // focus, let several renders pass
 await yc.fill(''); await yc.type('12.5'); await p.waitForTimeout(600);  // renders keep firing while typing
@@ -79,9 +81,10 @@ await p.dispatchEvent('#yCommit','change'); await p.waitForTimeout(300);
 ok('and takes effect', (await T('#yProjDet')).includes('12.5 OT h'), await T('#yProjDet'));
 
 console.log('\n━━ UI: mid-year carry-in ━━');
+await openDisclosure(p,'yProjection');
 ok('carry-in button offered', await p.isVisible('#yBaseBtn'));
 const before=await N('#yGross');
-await p.click('#yBaseBtn'); await p.waitForTimeout(250);
+await openDisclosure(p, 'yProjection'); await p.click('#yBaseBtn'); await p.waitForTimeout(250);
 await p.fill('#yBaseGross','21450.75');
 await p.fill('#yBaseHours','540'); await p.fill('#yBaseOt','25');
 await p.click('#yBaseSave'); await p.waitForTimeout(400);
@@ -92,7 +95,7 @@ ok('cap bar includes carried premium', (await T('#yCapNum')).includes('475'), aw
 ok('summary chip shows it', (await T('#yBaseSummary')).includes('21,450'), await T('#yBaseSummary'));
 await p.reload(); await p.waitForTimeout(400); await openAll(p);
 near('survives reload', await N('#yGross'), before+21450.75, 0.02);
-ok('rejects OT > hours', await (async()=>{ await p.click('#yBaseBtn'); await p.waitForTimeout(200);
+ok('rejects OT > hours', await (async()=>{ await openDisclosure(p, 'yProjection'); await p.click('#yBaseBtn'); await p.waitForTimeout(200);
   await p.fill('#yBaseHours','10'); await p.fill('#yBaseOt','20');
   await p.click('#yBaseSave'); await p.waitForTimeout(250); return p.isVisible('#yBaseErr');})());
 await p.click('#yBaseCancel'); await p.waitForTimeout(200);

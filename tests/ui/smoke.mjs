@@ -1,3 +1,4 @@
+import { openDisclosure } from '../ui-disclosure.mjs';
 import { chromium } from 'playwright';
 import http from 'node:http';
 import { readFileSync } from 'node:fs';
@@ -154,7 +155,7 @@ await page.click('#punch'); await page.waitForTimeout(250);
 
 console.log('\n━━ 6. Editing a shift recomputes everything ━━');
 const before6=await N('#cumeGross');
-await page.click('#pickEdit'); await page.click('#logBody tbody tr[data-row]'); await page.waitForTimeout(300);
+await openDisclosure(page, 'logMore'); await page.click('#pickEdit'); await page.click('#logBody tbody tr[data-row]'); await page.waitForTimeout(300);
 ok('edit form opens prefilled', (await T('#eTitle'))==='Edit this shift' && (await page.inputValue('#eIn')).length===5);
 await page.click('#eMode button[data-m="hours"]'); await page.fill('#eHours','2'); await page.waitForTimeout(250);
 await page.click('#eSave'); await page.waitForTimeout(350);
@@ -207,6 +208,7 @@ ok('restore brings it all back', !(await page.isVisible('#setup')) && Math.abs(a
 ok('rate restored', (await T('#liveline')).includes('$38.00'), await T('#liveline'));
 
 console.log('\n━━ 11. CSV matches the screen ━━');
+await openDisclosure(page, 'logMore');
 const csv=await Promise.all([page.waitForEvent('download'),page.click('#exportCsv')]).then(r=>r[0]);
 await csv.saveAs(join(TMP, 'smoke.csv'));
 const rows=readFileSync(join(TMP, 'smoke.csv'),'utf8').trim().split('\n');
@@ -325,7 +327,7 @@ ok('and every checkbox has a label big enough to hit', boxes.length===0, boxes.j
       return true;
     };
     let total = 0;
-    document.querySelectorAll('section.card').forEach(card => {
+    document.querySelectorAll('.wrap > section.card').forEach(card => {
       if (card.offsetParent === null) return;
       const walk = document.createTreeWalker(card, NodeFilter.SHOW_TEXT);
       let n;

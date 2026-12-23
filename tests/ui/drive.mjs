@@ -115,6 +115,7 @@ await page.screenshot({ path: SHOT + '/02-running.png', fullPage: true });
 
 /* ---------------------------------------------------------------- */
 console.log('\nSEC / MIN / HR toggle');
+await page.click('#clockDisplay > summary');
 await page.click('#seg button[data-u="min"]'); await page.waitForTimeout(150);
 ok('MIN hint', (await T('#seghint')).includes('every minute'));
 await ff(90_000);                                     // 2 h 01 m 30 s

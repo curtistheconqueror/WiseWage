@@ -115,7 +115,7 @@ await p.screenshot({path: R + 'tests/ui/scan.png', fullPage:true});
              manualOpen: !document.getElementById('scanManualWrap').classList.contains('hide') };
   });
   ok('with no key it refuses rather than failing silently', routed.shown);
-  ok('and names the way that still works', /Type the stamps/i.test(routed.text), routed.text.slice(0,70));
+  ok('and names the way that still works', /Type stamps/i.test(routed.text), routed.text.slice(0,70));
   ok('opening the typing box for you', routed.manualOpen);
 }
 
@@ -190,6 +190,9 @@ await p.screenshot({path: R + 'tests/ui/scan.png', fullPage:true});
   ok('a big photo is downscaled before it is sent', trail.ok && trail.kb > 0, JSON.stringify(trail).slice(0,120));
   ok('and kept under the size a phone can upload', trail.kb <= 900, trail.kb + ' KB base64');
   ok('with what it did written down', /→/.test(trail.notes), trail.notes.slice(0,90));
+  ok('diagnostics title is available but the log is folded', await p.isVisible('#scanDiagWrap > summary') && !(await p.isVisible('#scanDiag')));
+  await p.click('#scanDiagWrap > summary');
+  ok('opening diagnostics reveals the trail and copy action', await p.isVisible('#scanDiag') && await p.isVisible('#scanDiagCopy'));
 }
 
 

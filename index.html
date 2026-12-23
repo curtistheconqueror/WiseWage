@@ -107,6 +107,13 @@
     transition:transform .2s}
   .cfgsec[open]>summary::after{transform:rotate(90deg)}
   .cfgbody{padding:2px 14px 14px}
+  #cfg .cfgfold{border-top:1px solid var(--border);margin-top:12px}
+  #cfg .cfgfold>summary{display:flex;align-items:center;gap:8px;min-height:44px;
+    color:var(--ink);letter-spacing:0;text-transform:none;font-size:14px;font-weight:700;cursor:pointer}
+  #cfg .cfgfold>summary .cfgfoldsum{margin-left:auto;color:var(--muted);font-size:12px;
+    font-weight:500;line-height:1.3;text-align:right}
+  #cfg .cfgfoldbody{padding:4px 0 8px}
+  #cfg .cfgfoldbody>.f:first-child{margin-top:0!important}
   /* The first heading inside a group no longer needs to push away from the one above it. */
   .cfgbody>.f:first-child{margin-top:0 !important}
   @media (max-width:430px){
@@ -327,7 +334,7 @@
   .moneylbl{color:var(--muted);font-size:11.4px;letter-spacing:2.4px;text-transform:uppercase;
     margin:2px 0 8px}
 
-  .seg{display:inline-flex;gap:0;border:1px solid var(--border);border-radius:12px;overflow:hidden;margin:18px 0 4px;background:rgba(10,16,32,.5)}
+  .seg{display:inline-flex;gap:0;border:1px solid var(--border);border-radius:12px;overflow:hidden;margin:10px 0 4px;background:var(--card-solid,var(--bg0))}
   .seg button{cursor:pointer;background:transparent;color:var(--muted);border:0;padding:9px 20px;font-size:13.2px;font-weight:800;letter-spacing:1.6px;transition:.2s;font-family:inherit}
   .seg button.on{color:#05080f;background:linear-gradient(180deg,var(--acc),#1fb4c6)}
   .seghint{color:var(--muted);font-size:12.4px;margin-top:8px}
@@ -365,6 +372,26 @@
   .col:not(.open)>h2{margin-bottom:0}
   .colsum{color:var(--muted);font-weight:600;letter-spacing:.2px;text-transform:none;font-size:12.2px;
     font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:55%}
+  #log>h2{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,auto);gap:8px}
+  #log>h2::after,#timeTools>h2::after,#timeTools .time-tool>h2::after{display:none}
+  .log-heading,.tool-heading{min-width:0;display:block}
+  #logTitle{display:block;color:var(--muted);font-size:12px;font-weight:600;
+    letter-spacing:0;text-transform:none;margin-top:3px}
+  #logTitle::first-letter{text-transform:uppercase}
+  #log>h2 .colsum,#timeTools .time-tool>h2 .colsum{max-width:none;white-space:normal;
+    overflow:visible;text-overflow:clip;text-align:right;overflow-wrap:anywhere;font-size:12px}
+  #timeTools .time-tools-body{border-top:1px solid var(--border)}
+  #timeTools .time-tool,body.water #timeTools .time-tool{
+    border:0;border-bottom:1px solid var(--border);border-radius:0;margin:0;padding:0;
+    background:transparent;backdrop-filter:none;box-shadow:none;overflow:visible}
+  #timeTools .time-tool:last-child{border-bottom:0}
+  #timeTools .time-tool::before,#timeTools .time-tool::after{display:none!important}
+  #timeTools .time-tool>h2{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,auto);
+    align-items:center;min-height:48px;margin:0;padding:10px 0;
+    gap:8px;font-size:14px;letter-spacing:0;text-transform:none}
+  #timeTools .time-tool>h2 .hsub{display:block;font-size:11px;margin-top:2px}
+  #timeTools .time-tool>h2 .colsum{max-width:105px}
+  #timeTools .time-tool>.colbody{padding:5px 0 16px}
   .hstrip{display:flex;align-items:center;gap:8px;min-width:0}
   .hstrip .status{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
     font-size:10.2px;letter-spacing:1.6px}
@@ -380,7 +407,7 @@
   /* ---- net pay ---- */
   #netsetup{--ca:var(--ok)}
   .paymode{display:inline-flex;border:1px solid var(--border);border-radius:10px;overflow:hidden;
-    margin:10px 0 2px;background:rgba(10,16,32,.5)}
+    margin:10px 0 2px;background:var(--card-solid,var(--bg0))}
   .paymode button{cursor:pointer;font-family:inherit;background:transparent;color:var(--muted);border:0;
     padding:7px 16px;font-size:11.6px;font-weight:800;letter-spacing:1.6px;transition:.2s}
   .paymode button.on{color:#05080f;background:linear-gradient(180deg,var(--ok),#2eb968)}
@@ -404,11 +431,7 @@
      it does in Full, so switching back shows a complete history rather than a gap. That
      is the whole reason this is a class over one app and not a second, smaller app. */
   body.lite .fullonly{display:none!important}
-  /* The clock card's own extras. The running monthly total is a fourth span of the same
-     money stacked under three others, and the note explaining why the clock disagrees with
-     Today only earns its place once someone has noticed the disagreement. In Lite the
-     question has not come up yet, and pre-answering it is what made this card look hard. */
-  body.lite #monmoney, body.lite #monmoneyLbl{display:none!important}
+  /* Explanations of advanced features stay out of the Lite view. */
   body.lite .helpnote{display:none!important}
   /* Except while getting started. Hiding the explanations inside the app is the point of
      Lite — those are notes about features a Lite user does not have. The one behind the
@@ -615,13 +638,13 @@
   #setup{--ca:var(--ok)}
   .slead{color:var(--muted);font-size:14px;line-height:1.65;margin:0 0 18px}
   .sgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:15px}
-  .prefixed{display:flex;align-items:center;gap:0}
-  .prefixed span{padding:8px 2px 8px 11px;background:rgba(10,16,32,.65);border:1px solid var(--border);
+  .prefixed{display:flex;align-items:stretch;gap:0;min-width:0}
+  .prefixed span{padding:8px 2px 8px 11px;background:var(--card-solid,var(--bg0));border:1px solid var(--border);
     border-right:0;border-radius:9px 0 0 9px;color:var(--muted);font-size:13.6px}
-  .prefixed input{border-radius:0 9px 9px 0;width:100%}
+  .prefixed input{border-radius:0 9px 9px 0;width:100%;min-width:0}
   .schoice{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
   .schoice button{cursor:pointer;font-family:inherit;text-align:left;padding:12px 14px;border-radius:12px;
-    border:1px solid var(--border);background:rgba(10,16,32,.45);color:var(--ink);transition:.2s;display:block}
+    border:1px solid var(--border);background:var(--card-solid,var(--bg0));color:var(--ink);transition:.2s;display:block}
   .schoice button b{display:block;font-size:14px;font-weight:800;margin-bottom:4px}
   .schoice button span{display:block;color:var(--muted);font-size:12.4px;line-height:1.5}
   .schoice button.on{border-color:var(--ok);background:linear-gradient(180deg,rgba(81,224,138,.16),rgba(81,224,138,.04))}
@@ -631,7 +654,7 @@
     background:linear-gradient(180deg,rgba(53,208,224,.07),rgba(10,16,32,.5));animation:drop .28s cubic-bezier(.2,.8,.2,1) both}
   @keyframes drop{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
   .etitle{font-size:15.6px;font-weight:800;margin-bottom:13px}
-  .emode{display:inline-flex;border:1px solid var(--border);border-radius:10px;overflow:hidden;margin-bottom:15px;background:rgba(10,16,32,.5)}
+  .emode{display:inline-flex;border:1px solid var(--border);border-radius:10px;overflow:hidden;margin-bottom:15px;background:var(--card-solid,var(--bg0))}
   .emode button{cursor:pointer;font-family:inherit;background:transparent;color:var(--muted);border:0;padding:8px 15px;font-size:13px;font-weight:700;transition:.2s}
   .emode button.on{color:#05080f;background:linear-gradient(180deg,var(--acc),#1fb4c6)}
   .egrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:13px}
@@ -649,7 +672,7 @@
     border-top:1px solid var(--border);padding-top:16px;color:var(--muted);font-size:13.6px}
   input[type=number],input[type=text],input[type=date],input[type=time],input[type=datetime-local],
   input[type=password],select,textarea{
-    font-family:inherit;background:rgba(10,16,32,.65);color:var(--ink);border:1px solid var(--border);
+    font-family:inherit;background:var(--card-solid,var(--bg0));color:var(--ink);border:1px solid var(--border);
     border-radius:9px;padding:8px 10px;font-size:13.6px;font-variant-numeric:tabular-nums}
   /* Stamps are read back against the paper character by character, so they are set in a
      monospace face — a proportional 1 next to a proportional 7 is how a misread survives
@@ -854,11 +877,10 @@
   .paidtag.no{color:var(--acc);border:1px solid var(--acc)}
   /* a shift that belongs to two pay periods, showing only this period's half */
   .clipped{color:var(--acc);font-size:10.2px;font-weight:800;letter-spacing:.4px}
-  /* the live pay-month counter under the period total */
-  .monmoney{font-size:19px;font-weight:800;color:var(--warn);text-align:center;
-    font-variant-numeric:tabular-nums;line-height:1.15;margin-top:9px}
-  .monmoneyLbl{text-align:center;color:var(--muted);font-size:11.4px;letter-spacing:.4px;
-    margin-top:2px}
+  /* Payday for the current period: monthly income remains in Earnings. */
+  .clock-payday{display:flex;align-items:baseline;justify-content:center;gap:6px;
+    font-size:14px;color:var(--muted);margin:9px 0 2px}
+  .clock-payday b{font-size:15px;color:var(--ink);font-weight:700}
   /* the pay-month list */
   .monrow{display:grid;grid-template-columns:1fr auto;gap:3px 12px;padding:11px 0;
     border-top:1px solid var(--border)}
@@ -885,6 +907,19 @@
   /* the what-if at the clock */
   .wifrow{display:flex;align-items:flex-end;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:12px}
   .wifrow .f{flex:0 1 auto}
+  .wif-scenario{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;
+    gap:8px;align-items:end;max-width:440px;margin:12px auto 0}
+  .wif-scenario .f{min-width:0;gap:5px}
+  .wif-scenario .f label{letter-spacing:.15px;text-transform:none;font-size:12px}
+  .wif-scenario input[type=time],.wif-scenario button.mini{width:100%;min-width:0;height:46px;
+    border-radius:9px;font-size:16px;background:var(--card-solid,var(--bg0));color:var(--ink);
+    text-align:center;padding:8px 6px}
+  .wif-scenario button.mini{width:auto;min-width:54px;padding:8px 11px;
+    color:var(--acc);border-color:var(--acc);font-weight:800}
+  /* Tight phones and larger type zoom get two roomy time pickers instead of clipped
+     native AM/PM text. The action stays directly below both inputs. */
+  @media(max-width:360px){.wif-scenario{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+    .wif-scenario button.mini{grid-column:1/-1;width:100%}}
   .wifout{margin-top:13px}
   .wifbig{font-size:26px;font-weight:800;color:var(--cal-fill);text-align:center;
     font-variant-numeric:tabular-nums;line-height:1.15}
@@ -1000,14 +1035,14 @@
   #period{--ca:var(--acc2)}
   .prange{font-size:19.5px;font-weight:800;letter-spacing:.3px}
   .pmeta{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-top:14px}
-  .pm{background:rgba(10,16,32,.45);border:1px solid var(--border);border-radius:12px;padding:11px 13px}
+  .pm{background:var(--card-solid,var(--bg0));border:1px solid var(--border);border-radius:12px;padding:11px 13px}
   .pm .k{color:var(--muted);font-size:10.8px;letter-spacing:2px;text-transform:uppercase;font-weight:800}
   .pm .v{font-size:16px;font-weight:800;margin-top:5px;font-variant-numeric:tabular-nums}
 
   /* ---- totals ---- */
   #totals{--ca:var(--acc3)}
   .tgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
-  .tile{background:rgba(10,16,32,.45);border:1px solid var(--border);border-radius:13px;padding:14px}
+  .tile{background:var(--card-solid,var(--bg0));border:1px solid var(--border);border-radius:13px;padding:14px}
   .tile .k{color:var(--muted);font-size:10.8px;letter-spacing:2px;text-transform:uppercase;font-weight:800}
   .tile .big{font-size:25px;font-weight:800;margin:7px 0 3px;font-variant-numeric:tabular-nums}
   .tile .det{color:var(--muted);font-size:12.7px;font-variant-numeric:tabular-nums;line-height:1.65}
@@ -1033,8 +1068,8 @@
   .cumesub{color:var(--muted);font-size:13.6px;font-variant-numeric:tabular-nums}
   .cumesub .ot{color:var(--warn);font-weight:700}
   .weeks{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:11px;margin-bottom:6px}
-  .wk{background:rgba(10,16,32,.45);border:1px solid var(--border);border-radius:12px;padding:12px 13px}
-  .wk.now{border-color:var(--ok);background:linear-gradient(180deg,rgba(81,224,138,.10),rgba(10,16,32,.45))}
+  .wk{background:var(--card-solid,var(--bg0));border:1px solid var(--border);border-radius:12px;padding:12px 13px}
+  .wk.now{border-color:var(--ok);background:var(--card-solid,var(--bg0))}
   .wk .n{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
   .wk .n b{font-size:13px;font-weight:800}
   .wk .n i{font-style:normal;color:var(--muted);font-size:10.6px;letter-spacing:1.4px;text-transform:uppercase;font-weight:800}
@@ -1047,6 +1082,55 @@
   .p80note.hot{color:var(--warn)}
   .p80note.hot b{color:var(--warn)}
 
+  /* Minimal daily view: amounts first, advanced views fold inside Earnings. */
+  .minimal-disclosure{border-top:1px solid var(--border);padding:8px 0;margin-top:10px}
+  .minimal-disclosure>summary{display:flex;gap:8px;align-items:center;min-height:44px;
+    font-size:13px;letter-spacing:0;text-transform:none;color:var(--ink);text-align:left}
+  .minimal-disclosure>summary>span{margin-left:auto;color:var(--muted);font-weight:600}
+  #hero .primary-punch{margin:12px 0 6px}
+  #hero .primary-punch .btn{width:100%;min-height:50px;max-width:320px}
+  #hero .clock-period-summary{border-top:1px solid var(--border);margin-top:17px;padding-top:4px}
+  #hero .clock-period-summary .permoney{font-size:clamp(25px,7vw,34px)}
+  #hero .clock-period-summary .permoneyLbl{letter-spacing:.4px;text-transform:none;margin:0}
+  #hero .clock-display{padding-bottom:2px}
+  #hero .clock-display .seg{margin-top:4px}
+  #totals>h2{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,auto);gap:8px}
+  #totals>h2::after{display:none}
+  #totals>h2 .colsum{max-width:155px;white-space:normal;overflow:visible;text-overflow:clip;text-align:right}
+  #totals>.colbody>.earnings-overview{display:block}
+  #totals .earnings-overview .tile{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto);
+    align-items:baseline;gap:2px 10px;border:0;border-bottom:1px solid var(--border);
+    border-radius:0;background:transparent;padding:9px 0}
+  #totals .earnings-overview .tile .k{font-size:13px;letter-spacing:0;text-transform:none;color:var(--ink)}
+  #totals .earnings-overview .tile .big{font-size:20px;margin:0;text-align:right;overflow-wrap:anywhere}
+  #totals .earnings-overview .tile .det{grid-column:1/-1;font-size:12px}
+  #totals .earnings-subsections{border-top:1px solid var(--border);margin-top:14px}
+  #totals .earnings-subsection,body.water #totals .earnings-subsection{background:transparent;box-shadow:none;
+    backdrop-filter:none;border:0;border-bottom:1px solid var(--border);border-radius:0;padding:0;margin:0;overflow:visible}
+  #totals .earnings-subsection:last-child{border-bottom:0}
+  #totals .earnings-subsection::before,#totals .earnings-subsection::after,#totals .earnings-subsection>h2::after{display:none!important}
+  #totals .earnings-subsection>h2{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,auto);
+    align-items:center;gap:8px;font-size:14px;text-transform:none;letter-spacing:0;min-height:48px;margin:0;padding:10px 0}
+  #totals .earnings-subsection>h2 .colsum{max-width:130px;white-space:normal;overflow:visible;text-overflow:clip;text-align:right}
+  #totals .earnings-subsection>.colbody{padding:5px 0 12px}
+  #period .pmeta{grid-template-columns:1fr;gap:0;margin-top:8px}
+  #period .pm{display:flex;justify-content:space-between;align-items:baseline;gap:8px;background:none;border:0;border-bottom:1px solid var(--border);
+    border-radius:0;padding:8px 0}
+  #period .pm .k{font-size:12px;text-transform:none;letter-spacing:0}
+  #period .pm .v{font-size:14px;margin:0;text-align:right}
+  #progress .cume{padding:4px 0 12px}
+  #progress .cumeval{font-size:28px}
+  #progress .weeks{display:block}
+  #progress .wk{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;padding:9px 0;border:0;
+    border-bottom:1px solid var(--border);border-radius:0;background:none}
+  #progress .wk .n,#progress .wk .d{grid-column:1}
+  #progress .wk .v{grid-column:2;grid-row:1;font-size:17px;margin:0;text-align:right}
+  #progress .wk .h{grid-column:2;grid-row:2;text-align:right}
+  #progress .wk .n i{font-size:9px;letter-spacing:0}
+  #setup #sMode{grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:6px}
+  #setup #sMode button{padding:9px}
+  #setup #sMode button b{margin-bottom:3px}
+  #setup #sMode button span{font-size:11.5px}
   /* ---- log / settings ---- */
   #log,#cfg{--ca:var(--muted)}
   table{width:100%;border-collapse:collapse;font-size:13.2px;font-variant-numeric:tabular-nums}
@@ -1090,13 +1174,13 @@
   .warn span{color:var(--ink);opacity:.9}
   .presets{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:9px;margin-top:12px}
   .preset{cursor:pointer;font-family:inherit;border:1px solid var(--border);border-radius:11px;padding:9px;
-    text-align:left;transition:.2s;color:var(--ink);background:rgba(10,16,32,.4)}
+    text-align:left;transition:.2s;color:var(--ink);background:var(--card-solid,var(--bg0))}
   .preset.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
   .preset .nm{display:block;font-size:12.4px;font-weight:800;margin-bottom:6px}
   .preset .dots{display:flex;gap:4px}
   .preset .dots i{width:13px;height:13px;border-radius:50%;display:block;border:1px solid rgba(255,255,255,.18)}
   .swatches{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:14px}
-  .sw{display:flex;align-items:center;gap:9px;background:rgba(10,16,32,.4);border:1px solid var(--border);
+  .sw{display:flex;align-items:center;gap:9px;background:var(--card-solid,var(--bg0));border:1px solid var(--border);
     border-radius:10px;padding:8px 10px}
   .sw input[type=color]{-webkit-appearance:none;appearance:none;width:34px;height:34px;padding:0;border:0;
     border-radius:8px;background:none;cursor:pointer;flex:none;min-height:0}
@@ -1184,6 +1268,23 @@
     .seccol input[type=color]{width:44px;height:44px}
     .paymode button{min-height:44px;padding:0 18px}
   }
+
+  :is(#salary,#units,#log,#scan,#sheet,#ytd,#ote,#calc) .secondary-details{margin-top:12px;border-top:1px solid var(--border)}
+  :is(#salary,#units,#log,#scan,#sheet,#ytd,#ote,#calc) .secondary-details>summary{
+    display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 0;
+    font-size:13px;letter-spacing:0;text-transform:none;font-weight:700}
+  :is(#salary,#units,#log,#scan,#sheet,#ytd,#ote,#calc) .secondary-summary{
+    color:var(--muted);font-size:11px;font-weight:500;line-height:1.4;text-align:right;margin-left:auto;min-width:0;overflow-wrap:anywhere}
+  #logMore{width:100%;flex-basis:100%;margin-top:0!important}
+  #logMore .secondary-actions{justify-content:flex-start;gap:8px;margin:0 0 8px}
+  #calc .q-primary{margin-top:12px}
+  #extra .extra-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:8px}
+  #extra .extra-fields .f{min-width:0}
+  #extra .extra-fields input[type=time]{width:100%;min-width:0;height:46px;
+    background:var(--card-solid,var(--bg0));padding:8px 6px}
+  #extra .extra-fields button{height:46px}
+  @media(max-width:360px){#extra .extra-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+    #extra .extra-fields button{grid-column:1/-1}}
 </style>
 </head>
 <body>
@@ -1218,7 +1319,7 @@
          its own. The build number sits on it: that is how you can see an update arrived. -->
     <div class="headrow">
       <h1>WiseWage</h1>
-      <button class="mini apprefresh" id="appRefresh" type="button" aria-label="Refresh and check for a new version">&#8635; Refresh <small id="appBuild"></small></button>
+      <button class="mini apprefresh" id="appRefresh" type="button" aria-label="Refresh and check for a new version">&#8635; <small id="appBuild"></small></button>
     </div>
     <!-- Hidden until setup is done. It is a description of the app for somebody already
          using it; on the setup screen it is two lines of prose above the first question. -->
@@ -1258,7 +1359,7 @@
       </button>
     </div>
     <div class="wrestore">
-      <button class="mini" id="wRestore">⇧ Restore from a backup</button>
+      <button class="mini" id="wRestore">Restore from a backup</button>
     </div>
     <!-- Everything that used to sit on this screen as prose. A newcomer deciding between
          two buttons does not need four sentences to do it, and a paragraph under a button
@@ -1289,20 +1390,20 @@
          they have a backup. The welcome screen already made the offer in words; repeating
          them here is a sentence between a newcomer and the first field. -->
     <div class="confirm" id="setupRestore" style="margin-bottom:14px;justify-content:flex-start">
-      <button class="mini" id="sRestore">⇧ Restore from a backup</button>
+      <button class="mini" id="sRestore">Restore from a backup</button>
     </div>
     <div class="sgrid">
       <!-- Asked first because it sets sensible answers to several questions below. Optional:
            skipping it leaves every default exactly as it was. -->
-      <div class="f fullonly"><label for="sProf">What kind of work do you do?</label>
+      <div class="f fullonly"><label for="sProf">Profession (optional)</label>
         <select id="sProf"></select></div>
-      <div class="f"><label for="sRate">What do you earn per hour?</label>
+      <div class="f"><label for="sRate">Hourly rate</label>
         <div class="prefixed"><span>$</span><input type="number" id="sRate" min="0" step="0.01" placeholder="0.00" inputmode="decimal"></div></div>
-      <div class="f"><label for="sAnchor">When did your current pay period start?</label>
+      <div class="f"><label for="sAnchor">Pay period start</label>
         <input type="date" id="sAnchor"></div>
-      <div class="f"><label for="sLen">How long is a pay period?</label>
+      <div class="f"><label for="sLen">Pay period length</label>
         <select id="sLen"><option value="14">2 weeks</option><option value="7">1 week</option></select></div>
-      <div class="f fullonly"><label for="sPay">How long after it ends do you get paid?</label>
+      <div class="f fullonly"><label for="sPay">Payday</label>
         <select id="sPay">
           <option value="6">The Friday right after</option>
           <option value="13" selected>A week after it ends</option>
@@ -1317,12 +1418,12 @@
     <div class="f fullonly" style="margin-top:15px">
       <label>When does overtime start?</label>
       <div class="schoice" id="sMode">
-        <button data-m="weekly" class="on"><b>After 40 hours a week</b><span>Resets every week. What US payroll normally does.</span></button>
-        <button data-m="period"><b>After 80 hours a pay period</b><span>One running total across the whole period.</span></button>
-        <button data-m="shift"><b>After 8 hours in a shift</b><span>Counted from when you clock in — a shift running past midnight keeps counting.</span></button>
-        <button data-m="daily"><b>After 8 hours in a day</b><span>Resets at midnight, so a shift crossing it starts again.</span></button>
-        <button data-m="eight40"><b>After 8 in a shift <i>or</i> 40 in the week</b><span>The usual union rule. Both count at once and no hour is counted twice, so you always get whichever pays more.</span></button>
-        <button data-m="eighty80"><b>After 8 in a day <i>or</i> 80 in the period</b><span>The hospital rule — both count at once, and no hour is counted twice. Only lawful for hospitals and residential care, by agreement made in advance.</span></button>
+        <button data-m="weekly" class="on"><b>After 40 hours a week</b><span>Resets weekly (usual U.S. rule).</span></button>
+        <button data-m="period"><b>After 80 hours a pay period</b><span>Resets each pay period.</span></button>
+        <button data-m="shift"><b>After 8 hours in a shift</b><span>Includes overnight shifts.</span></button>
+        <button data-m="daily"><b>After 8 hours in a day</b><span>Resets at midnight.</span></button>
+        <button data-m="eight40"><b>After 8 in a shift <i>or</i> 40 in the week</b><span>Counts both; no double-counting. Whichever pays more.</span></button>
+        <button data-m="eighty80"><b>After 8 in a day <i>or</i> 80 in the period</b><span>Hospitals/residential care by advance agreement only; no double-counting.</span></button>
       </div>
     </div>
 
@@ -1330,18 +1431,17 @@
          them: under a weekly or pay-period threshold a missed day already costs you, since
          you simply never reach forty. -->
     <div class="f hide fullonly" id="sMakeUpWrap" style="margin-top:15px">
-      <label>If you miss a scheduled day, do you work those hours back first?</label>
+      <label>Make up missed scheduled hours?</label>
       <div class="schoice" id="sMakeUp">
         <button data-mu="1" class="on"><b>Yes — make up the hours first</b>
-          <span>Overtime waits until you have worked back what you missed. Most plant and union contracts.</span></button>
+          <span>Make up missed hours before OT.</span></button>
         <button data-mu="0"><b>No — every day stands on its own</b>
-          <span>Hours past the threshold always pay overtime, whatever the rest of the week looked like. This is how daily overtime works in California and a few other states.</span></button>
+          <span>Daily threshold applies regardless of missed days.</span></button>
       </div>
     </div>
 
-    <div class="f fullonly" style="margin-top:18px"><label>Which days are you scheduled to work?</label>
-      <div class="note">A day you are not scheduled for is treated differently — the whole
-      shift counts as extra time rather than just the hours either side of it.</div>
+    <div class="f fullonly" style="margin-top:18px"><label>Workdays</label>
+      <div class="note">Unscheduled shifts count as extra time.</div>
     </div>
     <div class="autodays fullonly" id="sWorkDays" style="justify-content:flex-start">
       <button data-w="0">Sun</button><button data-w="1">Mon</button><button data-w="2">Tue</button>
@@ -1349,9 +1449,9 @@
       <button data-w="6">Sat</button>
     </div>
     <div class="sgrid fullonly" style="margin-top:14px">
-      <div class="f"><label for="sSchedStart">What time does your shift start?</label>
+      <div class="f"><label for="sSchedStart">Shift start</label>
         <input type="time" id="sSchedStart"></div>
-      <div class="f"><label for="sSchedEnd">And when does it end?</label>
+      <div class="f"><label for="sSchedEnd">Shift end</label>
         <input type="time" id="sSchedEnd"></div>
       <div class="f"><label for="sLunch">Unpaid lunch per shift</label>
         <select id="sLunch">
@@ -1365,9 +1465,8 @@
          say "the eleven federal ones", which is what the Postal Service and most federal
          employers observe, and no way to say "ours adds Good Friday". A preset sets the list
          and then every one of them can be ticked off individually. -->
-    <div class="f fullonly" style="margin-top:18px"><label for="sHolPreset">Which paid holidays does your job give?</label>
-      <div class="note">Start from a set, then tick to match your contract exactly. Everything
-      here is editable in Settings later, and you can add any holiday this list does not name.</div>
+    <div class="f fullonly" style="margin-top:18px"><label for="sHolPreset">Paid holidays</label>
+      <div class="note">Choose the holidays your contract pays. Edit later in Settings.</div>
       <select id="sHolPreset">
         <option value="common">The six most common</option>
         <option value="fed">All 11 US federal holidays</option>
@@ -1379,18 +1478,15 @@
     <!-- Allowances used to be two hardcoded rows — floating/personal and sick — with five
          sick days pre-filled. Nobody was asked; they were told. Now nothing exists until it
          is added, and it is named by the person who has it. -->
-    <div class="f fullonly" style="margin-top:18px"><label>Paid days off you are given each year</label>
-      <div class="note">Days you spend rather than days that arrive — sick days, personal days,
-      floating holidays, whatever your contract calls them. Add only what you actually get. If
-      your job gives something with a name of its own, add it and rename it: a Pace bus operator
-      would add a <i>vacation random day</i>, and it would say so on their screen.</div>
+    <div class="f fullonly" style="margin-top:18px"><label>Paid time off allowance</label>
+      <div class="note">Add sick, personal or floating days your contract provides.</div>
     </div>
     <div id="sBankList" class="fullonly"></div>
     <div class="actions fullonly" style="justify-content:flex-start;margin-top:8px">
       <select id="sBankAdd" style="max-width:240px"></select>
     </div>
     <div class="sgrid fullonly" style="margin-top:12px">
-      <div class="f"><label for="sOffHours">Hours each one is worth</label>
+      <div class="f"><label for="sOffHours">Hours per day off</label>
         <input type="number" id="sOffHours" min="0" max="24" step="0.5" value="8"></div>
     </div>
 
@@ -1433,17 +1529,19 @@
       <div class="barrow"><span class="barlbl" id="sBarLbl"></span><span class="barnum" id="sBarNum"></span></div>
       <div class="note" id="sNote" style="margin-top:10px"></div>
 
-      <div class="f" style="margin-top:18px"><label>Stipends — anything paid on top of the contract</label></div>
+      <details class="secondary-details" id="stDetails"><summary>Stipends</summary>
+      <div class="f" style="margin-top:18px"><label>Add a stipend</label></div>
       <div class="cfgrid">
-        <div class="f"><label for="stName">What is it?</label>
+        <div class="f"><label for="stName">Name</label>
           <input type="text" id="stName" maxlength="30" placeholder="e.g. head track coach"></div>
-        <div class="f"><label for="stAmt">A year</label>
+        <div class="f"><label for="stAmt">Annual amount</label>
           <div class="prefixed"><span>$</span>
             <input type="number" id="stAmt" min="0" step="50" inputmode="decimal"></div></div>
       </div>
       <div class="actions" style="justify-content:flex-start;margin-top:10px">
         <button class="btn go" id="stAdd">+ Add it</button>
       </div>
+      </details>
       <div id="stList" style="margin-top:12px"></div>
     </div>
   </section>
@@ -1463,16 +1561,8 @@
       <div class="barrow"><span class="barlbl" id="uBarLbl"></span><span class="barnum" id="uBarNum"></span></div>
       <div class="note" id="uNote" style="margin-top:10px"></div>
 
-      <div class="f" style="margin-top:16px"><label>What if the rest of the year ran differently?</label></div>
-      <div class="paymode" id="uWhat">
-        <button data-f="0.9">10% slower</button>
-        <button data-f="1" class="on">This pace</button>
-        <button data-f="1.1">10% more</button>
-        <button data-f="1.25">25% more</button>
-      </div>
-      <div class="note" id="uWhatNote" style="margin-top:8px"></div>
 
-      <div class="f" style="margin-top:18px"><label>Log what you did</label></div>
+      <div class="f" style="margin-top:18px"><label>Log production</label></div>
       <div class="cfgrid">
         <div class="f"><label for="uDate">Date</label><input type="date" id="uDate"></div>
         <div class="f"><label for="uCount">How many <span id="uCountUnit">wRVU</span>?</label>
@@ -1484,6 +1574,16 @@
         <button class="btn go" id="uAdd">+ Log it</button>
       </div>
       <div id="uList" style="margin-top:12px"></div>
+      <details class="secondary-details" id="uScenario"><summary>Production forecast</summary>
+      <div class="f" style="margin-top:16px"><label>Adjust the pace</label></div>
+      <div class="paymode" id="uWhat">
+        <button data-f="0.9">10% slower</button>
+        <button data-f="1" class="on">This pace</button>
+        <button data-f="1.1">10% more</button>
+        <button data-f="1.25">25% more</button>
+      </div>
+      <div class="note" id="uWhatNote" style="margin-top:8px"></div>
+      </details>
     </div>
   </section>
 
@@ -1546,26 +1646,23 @@
         <button class="mini" id="forgotKeep">No, it is still running</button>
       </div>
     </div>
-    <div class="permoney" id="permoney">$0.00</div>
-    <div class="permoneyLbl" id="permoneyLbl">pay period total</div>
-    <!-- What this period will actually pay you, in the month it lands in. Climbs with the
-         clock, because the money it is counting has not been paid yet. -->
-    <div class="monmoney hide" id="monmoney">$0.00</div>
-    <div class="monmoneyLbl hide" id="monmoneyLbl"></div>
     <div class="timer" id="timer">00:00:00</div>
-    <!-- Not "on the clock": the status line at the top of this card already says that, and
-         it answers a different question. That one says WHETHER you are working; this one
-         labels a number. Same words a thousand pixels apart, meaning two things. -->
-    <div class="timerlbl">elapsed</div>
-
-    <div class="seg" id="seg">
-      <button data-u="sec">SEC</button><button data-u="min">MIN</button><button data-u="hr">HR</button>
+    <div class="timerlbl">Elapsed</div>
+    <div class="actions primary-punch">
+      <button class="btn go" id="punch">Clock In</button>
     </div>
-    <div class="seghint" id="seghint"></div>
-
-    <div class="actions">
-      <button class="btn go" id="punch">▶ Clock In</button>
+    <div class="clock-period-summary">
+      <div class="permoney" id="permoney">$0.00</div>
+      <div class="permoneyLbl" id="permoneyLbl">pay period total</div>
+      <div class="clock-payday">Payday <span aria-hidden="true">·</span> <b id="clockPayday">—</b></div>
     </div>
+    <details class="minimal-disclosure clock-display" id="clockDisplay">
+      <summary>Clock display <span id="clockDisplaySummary">Seconds</span></summary>
+      <div class="seg" id="seg">
+        <button data-u="sec">SEC</button><button data-u="min">MIN</button><button data-u="hr">HR</button>
+      </div>
+      <div class="seghint" id="seghint"></div>
+    </details>
     <!-- Leaving on FMLA is a clock-out plus a record of the hours you did not work, and
          doing it in one tap is the difference between it getting logged and not. Offered off
          the clock as well, because calling off means never coming in at all. -->
@@ -1580,8 +1677,8 @@
       <!-- "Already started earlier?" described the fix rather than the problem, so the
            person it is for — who forgot to punch in and is looking for a way out — had to
            work out that it applied to them. Name the mistake instead. -->
-      <button class="mini" id="backOpen">⏱ Missed your clock in?</button>
-      <button class="mini hide" id="resumeOpen">↩ Clocked out by accident?</button>
+      <button class="mini" id="backOpen">Missed your clock in?</button>
+      <button class="mini hide" id="resumeOpen">Clocked out by accident?</button>
     </div>
     <!-- The mirror of "Missed your clock in?", and it was missing. Leaving late and
          realising at home meant clocking out at the wrong time on purpose and then editing
@@ -1589,7 +1686,7 @@
          window in between where the figures on screen were wrong. Close it at the time it
          actually ended instead. Only ever on screen while the clock is running. -->
     <div class="backrow hide" id="outrow">
-      <button class="mini" id="outOpen">⏱ Forgot to clock out?</button>
+      <button class="mini" id="outOpen">Forgot to clock out?</button>
     </div>
 
     <div class="editor hide" id="backout">
@@ -1706,13 +1803,13 @@
          that come to. Priced through the real ledger, so the overtime is what you would
          actually be paid given the hours already banked — not a guess at 1.5x. -->
     <button class="charthead fullonly" id="wifBtn" aria-expanded="false" aria-controls="wifBody">
-      <span>⚡ What if I work…</span><span class="chev">▾</span>
+      <span>What if I work…</span><span class="chev">▾</span>
     </button>
     <div class="hide fullonly" id="wifBody">
-      <div class="wifrow">
+      <div class="wifrow wif-scenario">
         <div class="f"><label for="wIn">Clock in</label><input type="time" id="wIn"></div>
         <div class="f"><label for="wOut">Clock out</label><input type="time" id="wOut"></div>
-        <button class="mini" id="wNow">Now</button>
+        <button class="mini" id="wRun" type="button">Run</button>
       </div>
       <div id="wifOut"></div>
       <label class="swrap" id="wPayWrap" style="justify-content:center;margin-top:13px">
@@ -1736,9 +1833,7 @@
   <!-- ================= NET SETUP ================= -->
   <section class="card hide" id="netsetup">
     <h2>Your deductions</h2>
-    <p class="slead">Answer once and the clock shows what you actually keep. Copy the numbers straight
-    off a recent paystub — everything stays on this device. If a figure differs from your stub,
-    type the stub's dollar amount in its override box and that wins.</p>
+    <p class="slead">Use a recent paystub. Overrides replace estimated withholding; data stays on this device.</p>
     <div class="note" id="taxYearNote" style="margin-bottom:14px"></div>
 
     <div class="ngroup"><b>Federal income tax</b>
@@ -1749,8 +1844,11 @@
             <option value="hoh">Head of household</option></select></div>
         <div class="f"><label for="nDeps">Dependents</label>
           <input type="number" id="nDeps" min="0" max="15" step="1" value="0"></div>
-        <div class="f"><label for="nFedOv">Per-check override (optional)</label>
-          <div class="prefixed"><span>$</span><input type="number" id="nFedOv" min="0" step="0.01" placeholder="auto" inputmode="decimal"></div></div>
+        <details class="minimal-disclosure" id="nFedOverride">
+          <summary>Federal withholding override <span id="nFedOverrideSummary">Auto</span></summary>
+          <div class="f"><label for="nFedOv">Exact amount per check (optional)</label>
+            <div class="prefixed"><span>$</span><input type="number" id="nFedOv" min="0" step="0.01" placeholder="auto" inputmode="decimal"></div></div>
+        </details>
       </div>
       <label class="swrap" style="margin-top:9px"><input type="checkbox" id="nFedEx"> Exempt from federal withholding</label>
     </div>
@@ -1761,8 +1859,11 @@
           <select id="nState"></select></div>
         <div class="f"><label for="nStatePct">Rate (%)</label>
           <input type="number" id="nStatePct" min="0" max="20" step="0.01" value="4.95"></div>
-        <div class="f"><label for="nStateOv">Per-check override (optional)</label>
-          <div class="prefixed"><span>$</span><input type="number" id="nStateOv" min="0" step="0.01" placeholder="auto" inputmode="decimal"></div></div>
+        <details class="minimal-disclosure" id="nStateOverride">
+          <summary>State withholding override <span id="nStateOverrideSummary">Auto</span></summary>
+          <div class="f"><label for="nStateOv">Exact amount per check (optional)</label>
+            <div class="prefixed"><span>$</span><input type="number" id="nStateOv" min="0" step="0.01" placeholder="auto" inputmode="decimal"></div></div>
+        </details>
       </div>
       <div class="note" id="nStateNote" style="margin-top:8px"></div>
       <label class="swrap" style="margin-top:9px"><input type="checkbox" id="nStateEx"> Exempt from state withholding</label>
@@ -1773,9 +1874,7 @@
     </div>
 
     <div class="ngroup"><b>Public pension instead of Social Security</b>
-      <div class="note">Teachers in fifteen states, and a lot of police, fire and municipal work, are
-      outside Social Security altogether: nothing is withheld for it, a set percentage of pay goes to
-      the pension fund instead, and Medicare is still taken. Illinois TRS is 9%.</div>
+      <div class="note">Some public pensions replace Social Security; Medicare still applies.</div>
       <label class="swrap" style="margin-top:9px"><input type="checkbox" id="nPenOn">
         My pension replaces Social Security</label>
       <div class="cfgrid" id="nPenFields" style="margin-top:9px">
@@ -1791,25 +1890,20 @@
 
     <div class="ngroup"><b>Overtime tax break (federal law, 2025–2028)</b>
       <label class="swrap"><input type="checkbox" id="nOtBreak" checked> Deduct my overtime premium from federal tax</label>
-      <div class="note">Only the premium half of overtime pay counts — the extra half-rate on each OT hour,
-      not the whole thing. Capped at $12,500 a year single / $25,000 married. Federal income tax only —
-      Social Security, Medicare and state tax still apply.</div>
+      <div class="note">Qualified OT premium only; $12,500 single / $25,000 joint annual cap. Other taxes still apply.</div>
     </div>
 
     <div class="ngroup"><b>Fixed deductions, per paycheck</b>
-      <div class="note">The same dollars every check — union dues, a 401k loan payment, child
-      support, a health premium. What each one comes out <i>before</i> matters: a health plan
-      comes out before every tax including Social Security, while a 401k comes out before
-      income tax only — Social Security and Medicare are still charged on it.</div>
+      <details class="minimal-disclosure">
+        <summary>Tax treatment</summary>
+        <div class="note">Health plans can reduce income and payroll taxes; a traditional 401(k) generally reduces income tax but not Social Security or Medicare. Match your paystub.</div>
+      </details>
       <div id="nItems"></div>
       <button class="mini" id="nAdd" style="margin-top:9px">＋ Add deduction</button>
     </div>
 
     <div class="ngroup"><b>Percentage deductions</b>
-      <div class="note">Anything taken as a share of your pay rather than a fixed sum — a 401k
-      or 403b contribution, a pension. Entered as a percentage because that is how payroll
-      assesses it: it moves with every overtime hour and every raise, where a dollar figure
-      typed in once is wrong by the next check.</div>
+      <div class="note">Percentage of pay, such as retirement contributions.</div>
       <div id="nPcts"></div>
       <button class="mini" id="nPctAdd" style="margin-top:9px">＋ Add a percentage</button>
     </div>
@@ -1830,9 +1924,9 @@
 
   <!-- ================= TOTALS ================= -->
   <section class="card col" id="totals">
-    <h2>Earnings <span id="otBadge"></span><span class="colsum" id="sum_totals"></span></h2>
+    <h2><span class="earnings-heading">Earnings <span id="otBadge"></span></span><span class="colsum" id="sum_totals"></span></h2>
     <div class="colbody">
-    <div class="tgrid">
+    <div class="tgrid earnings-overview">
       <div class="tile"><div class="k" id="dayKey">Today</div><div class="big" id="dGross">$0.00</div>
         <div class="det" id="dDet">0.00 h</div></div>
       <div class="tile"><div class="k" id="wkKey">This week</div><div class="big" id="wGross">$0.00</div>
@@ -1840,29 +1934,26 @@
       <div class="tile"><div class="k">Period to date</div><div class="big" id="pGross">$0.00</div>
         <div class="det" id="pDet">0.00 h</div></div>
     </div>
+    <div class="otbar">
+      <div class="lbl"><span id="otLbl">Toward overtime</span><span id="otNum"></span></div>
+      <div class="bar"><i class="reg" id="barReg"></i><i class="otf" id="barOt"></i></div>
+    </div>
+
     <!-- What each month pays, grouped by payday rather than by when the work happened.
          Full only: Lite already answers "what did past periods pay" in the Pay period card,
          and saying it twice in two shapes is one of the things that made this card hard to
          read at a glance. -->
     <button class="charthead fullonly" id="monBtn" aria-expanded="false" aria-controls="monBody">
-      <span>📅 By pay month<span class="pastsum" id="monSum"></span></span><span class="chev">▾</span>
+      <span>By pay month<span class="pastsum" id="monSum"></span></span><span class="chev">▾</span>
     </button>
     <div class="hide fullonly" id="monBody">
-      <div class="note" style="margin-top:11px">A pay period counts in the month its payday
-      falls in — that is when the money arrives. A period worked in July but paid in August
-      is August's income.</div>
+      <div class="note" style="margin-top:11px">Grouped by payday, not days worked.</div>
       <div id="monList" style="margin-top:11px"></div>
     </div>
-    <div class="otbar">
-      <div class="lbl"><span id="otLbl">Toward overtime</span><span id="otNum"></span></div>
-      <div class="bar"><i class="reg" id="barReg"></i><i class="otf" id="barOt"></i></div>
-    </div>
-    </div>
-  </section>
-
+    <div class="earnings-subsections">
   <!-- ================= PERIOD ================= -->
-  <section class="card col" id="period">
-    <h2>Pay period<span class="colsum" id="sum_period"></span></h2>
+  <section class="card col earnings-subsection" id="period">
+    <h2><span class="earnings-heading">Pay period</span><span class="colsum" id="sum_period"></span></h2>
     <div class="colbody">
     <div class="prange" id="prange">—</div>
     <div class="pmeta">
@@ -1874,7 +1965,7 @@
     <!-- A period that has rolled over otherwise vanishes from the app, which is exactly
          when you want it: the stub for it is about to land. -->
     <button class="charthead" id="pastBtn" aria-expanded="false" aria-controls="pastBody">
-      <span>⏮ Previous pay periods<span class="pastsum" id="pastSum"></span></span><span class="chev">▾</span>
+      <span>Previous pay periods<span class="pastsum" id="pastSum"></span></span><span class="chev">▾</span>
     </button>
     <div class="hide" id="pastBody">
       <div class="seg" id="pastView" style="margin-top:11px">
@@ -1887,7 +1978,7 @@
     <!-- The per-day decimal breakdown for a closed period, for filling in an OT slip
          from shifts you can no longer remember. -->
     <button class="charthead" id="tcBtn" aria-expanded="false" aria-controls="tcBody">
-      <span>⏱ Decimal time card<span class="pastsum" id="tcSum"></span></span><span class="chev">▾</span>
+      <span>Decimal time card<span class="pastsum" id="tcSum"></span></span><span class="chev">▾</span>
     </button>
     <div class="hide" id="tcBody">
       <div class="f" style="margin-top:11px"><label for="tcPick">Pay period</label>
@@ -1899,8 +1990,8 @@
   </section>
 
   <!-- ================= PERIOD PROGRESS ================= -->
-  <section class="card col" id="progress">
-    <h2>Pay period progress <span id="p80Badge"></span><span class="colsum" id="sum_progress"></span></h2>
+  <section class="card col earnings-subsection" id="progress">
+    <h2><span class="earnings-heading">Pay period progress <span id="p80Badge"></span></span><span class="colsum" id="sum_progress"></span></h2>
     <div class="colbody">
     <div class="cume">
       <div class="cumelbl">Earned this pay period so far</div>
@@ -1916,9 +2007,13 @@
     </div>
   </section>
 
+    </div>
+    </div>
+  </section>
+
   <!-- ================= LOG ================= -->
   <section class="card col" id="log">
-    <h2>Shift log — <span id="logTitle">this period</span><span class="colsum" id="sum_log"></span></h2>
+    <h2><span class="log-heading">Shift log <small id="logTitle">this period</small></span><span class="colsum" id="sum_log"></span></h2>
     <div class="colbody">
     <!-- Hidden until there is an earlier period to go to. -->
     <div class="logpick hide" id="logPickWrap">
@@ -1990,10 +2085,15 @@
     <div class="actions" style="justify-content:flex-start;margin-top:15px" id="logActions">
       <button class="btn add" id="addShift">+ Add a shift</button>
       <button class="mini hide" id="absAdd">− Record an absence</button>
-      <button class="mini" id="pickEdit">✎ Edit a shift</button>
-      <button class="mini danger" id="pickDelete">✕ Delete a shift</button>
-      <button class="mini" id="exportCsv">⇩ Export CSV</button>
-      <button class="mini danger" id="clearPeriod">Clear this period</button>
+      <details class="secondary-details" id="logMore">
+        <summary>More</summary>
+        <div class="actions secondary-actions">
+          <button class="mini" id="pickEdit">Edit a shift</button>
+          <button class="mini danger" id="pickDelete">Delete a shift</button>
+          <button class="mini" id="exportCsv">Export CSV</button>
+          <button class="mini danger" id="clearPeriod">Clear this period</button>
+        </div>
+      </details>
     </div>
     <div class="confirm hide" id="pickBar" style="border-color:var(--acc)">
       <span id="pickTxt"></span>
@@ -2011,9 +2111,7 @@
   <section class="card col" id="banks">
     <h2>Paid days off<span class="colsum" id="sum_banks"></span></h2>
     <div class="colbody">
-    <div class="note" style="margin-bottom:12px">Days you spend rather than days that arrive.
-    Book one against any date — including one still to come — and it lands in that date's pay
-    period, paid at your rate.</div>
+    <div class="note" style="margin-bottom:12px">Book paid leave for any date, including future dates.</div>
     <div id="bankBody"></div>
     <div class="actions" style="justify-content:flex-start;margin-top:14px">
       <button class="mini" id="offAdd">+ Book a day off</button>
@@ -2041,11 +2139,13 @@
   </section>
 
   <!-- ================= DECIMAL TIME CONVERSION ================= -->
-  <section class="card col fullonly" id="extra">
-    <h2>Decimal Time Conversion <span class="hsub">(OT sheets)</span><span class="colsum" id="sum_extra"></span></h2>
+  <section class="card col fullonly" id="timeTools">
+    <h2>Time Card Tools</h2>
+    <div class="colbody time-tools-body">
+  <section class="card col fullonly time-tool" id="extra">
+    <h2><span class="tool-heading">Decimal Time Conversion <small class="hsub">(OT sheets)</small></span><span class="colsum" id="sum_extra"></span></h2>
     <div class="colbody">
-    <div class="note" style="margin-bottom:12px">What an overtime slip asks for: the time either side of
-    your scheduled shift, in decimal hours. Read from the shifts already in your log.</div>
+    <div class="note" style="margin-bottom:12px">Time outside your scheduled shift, in decimal hours.</div>
 
     <!-- These used to be the live schedule fields, sitting in a section that reads like a
          calculator. Somebody typed their punch times in to work out a slip and silently
@@ -2061,9 +2161,9 @@
 
     <!-- The calculator this section is named for. Type any two times and see the split. -->
     <div class="f" style="margin-top:16px"><label>Work out a slip</label>
-      <div class="note">Any two times — they do not have to be a shift you logged.</div>
+      <div class="note">Enter any two times.</div>
     </div>
-    <div class="wifrow">
+    <div class="wifrow extra-fields">
       <div class="f"><label for="xIn">Clocked in</label><input type="time" id="xIn"></div>
       <div class="f"><label for="xOut">Clocked out</label><input type="time" id="xOut"></div>
       <button class="mini" id="xCalcDay">Day off</button>
@@ -2075,7 +2175,7 @@
     <!-- The printed conversion chart, for checking a figure by eye or filling a slip by hand.
          Built from the same chartHours() the totals above use, so the two cannot drift apart. -->
     <button class="charthead" id="xChartBtn" aria-expanded="false" aria-controls="xChart">
-      <span>📋 Minutes to decimal hours — the chart</span><span class="chev">▾</span>
+      <span>Minutes to decimal hours</span><span class="chev">▾</span>
     </button>
     <div class="chartwrap hide" id="xChart"></div>
     </div>
@@ -2092,21 +2192,18 @@
 
        Full only. It is a reconciliation tool for somebody who already has paper
        to check against, which is not the person Lite is for. -->
-  <section class="card col fullonly" id="scan">
-    <h2>Scan a time card <span class="colsum" id="sum_scan"></span></h2>
+  <section class="card col fullonly time-tool" id="scan">
+    <h2><span class="tool-heading">Scan a time card</span><span class="colsum" id="sum_scan"></span></h2>
     <div class="colbody">
-      <div class="note">Photograph your punch card and the stamps are read off it, paired
-      into shifts, and checked against what this app already has. Nothing is saved until
-      you approve it, and one button puts it all back.</div>
+      <div class="note">Review extracted shifts before saving. Undo is available.</div>
 
       <div class="actions" style="justify-content:flex-start;margin-top:12px">
-        <button class="btn go" id="scanPick">📷 Photograph the card</button>
-        <button class="mini" id="scanTypeToggle">⌨ Type the stamps instead</button>
+        <button class="btn go" id="scanPick">Photograph card</button>
+        <button class="mini" id="scanTypeToggle">Type stamps</button>
       </div>
       <!-- The other way in. A copy filed against this period is already a photograph of the
            card, so making somebody take a second one was busywork. -->
-      <div class="note" style="margin-top:9px">Already filed a photo of this card under
-      <b>Custom data → Filed copies</b>? Open it there and press <b>Read this card</b>.</div>
+      <div class="note" style="margin-top:9px">Already filed? Open the photo in Time sheet and choose <b>Read this card</b>.</div>
       <input type="file" id="scanFile" accept="image/*" capture="environment" class="hide">
 
       <!-- The operator already knows which row is ambiguous. 500 characters that ride
@@ -2132,13 +2229,13 @@
       <!-- What actually happened, in order, with sizes and timings. A failure described as
            "it ran a while and said it never reached the API" is three different faults
            wearing one message; this says which. -->
-      <div class="hide" id="scanDiagWrap" style="margin-top:10px">
-        <div class="note" style="margin-bottom:6px">What happened, step by step</div>
+      <details class="hide secondary-details" id="scanDiagWrap">
+        <summary>Scan diagnostics</summary>
         <pre class="scandiag" id="scanDiag"></pre>
         <div class="actions" style="justify-content:flex-start;margin-top:8px">
-          <button class="mini" id="scanDiagCopy">Copy this</button>
+          <button class="mini" id="scanDiagCopy">Copy diagnostics</button>
         </div>
-      </div>
+      </details>
 
       <div class="hide" id="scanResult" style="margin-top:14px">
         <div id="scanSummary"></div>
@@ -2155,17 +2252,26 @@
            no undo at all. -->
       <div class="confirm hide" id="scanUndoWrap" style="margin-top:12px">
         <span id="scanUndoTxt"></span>
-        <button class="mini" id="scanUndoBtn">↩ Put that scan back</button>
+        <button class="mini" id="scanUndoBtn">Undo scan</button>
       </div>
     </div>
   </section>
 
-  <section class="card col fullonly" id="sheet">
-    <h2>Custom data — time sheet<span class="colsum" id="sum_sheet"></span></h2>
+  <section class="card col fullonly time-tool" id="sheet">
+    <h2><span class="tool-heading">Custom data — time sheet</span><span class="colsum" id="sum_sheet"></span></h2>
     <div class="colbody">
-      <div class="note">A daily sign-in sheet, filled in from your log.</div>
+      <div class="note">Generated from your shift log.</div>
+      <div class="f" style="margin-top:14px"><label for="shPick">Pay period</label>
+        <select id="shPick" style="max-width:280px"></select></div>
+      <div id="shPrev"></div>
+      <div class="actions" style="justify-content:flex-start;margin-top:12px">
+        <button class="mini" id="shPrint">Print</button>
+        <button class="mini" id="shWord">Word (.doc)</button>
+        <button class="mini" id="shCsv">Excel (.csv)</button>
+      </div>
+      <details class="secondary-details" id="shDetails"><summary>Sheet details <span class="secondary-summary" id="shDetailsSummary"></span></summary>
       <div class="sgrid" style="margin-top:12px">
-        <div class="f"><label for="shName">Name as it appears on the sheet</label>
+        <div class="f"><label for="shName">Name</label>
           <input type="text" id="shName" autocomplete="name" placeholder="Your name"></div>
         <div class="f"><label for="shInit">Initials</label>
           <input type="text" id="shInit" maxlength="5" placeholder="e.g. CW" style="max-width:110px"></div>
@@ -2178,39 +2284,32 @@
           <input type="text" id="shDept" placeholder="e.g. South"></div>
         <div class="f"><label for="shSect">Section</label>
           <input type="text" id="shSect" placeholder="e.g. Revenue Services"></div>
-        <div class="f"><label for="shTitle">What the form is called</label>
+        <div class="f"><label for="shTitle">Form title</label>
           <input type="text" id="shTitle" placeholder="DAILY TIME REPORT"></div>
       </div>
-      <div class="f" style="margin-top:12px"><label for="shSig">Signature — sign once, stamped on every sheet</label>
-        <div class="note">Drawn here, kept in this browser like everything else. It only ever
-        lands on sheets you export yourself.</div>
+      <div class="f" style="margin-top:12px"><label for="shSig">Signature</label>
+        <div class="note">Stored here; included only in sheets you export.</div>
         <canvas id="shSig" width="640" height="180" aria-label="Draw your signature"></canvas>
         <div class="actions" style="justify-content:flex-start;margin-top:7px">
-          <button class="mini" id="shSigClear">✕ Clear signature</button>
+          <button class="mini" id="shSigClear">Clear signature</button>
           <span class="note" id="shSigState" style="align-self:center"></span>
         </div>
       </div>
-      <div class="f" style="margin-top:14px"><label for="shPick">Which period</label>
-        <select id="shPick" style="max-width:280px"></select></div>
-      <div id="shPrev"></div>
-      <div class="actions" style="justify-content:flex-start;margin-top:12px">
-        <button class="mini" id="shPrint">🖨 Print the sheet</button>
-        <button class="mini" id="shWord">⇩ Word (.doc)</button>
-        <button class="mini" id="shCsv">⇩ Excel (.csv)</button>
-      </div>
+      </details>
       <div class="f" style="margin-top:16px"><label>Filed copies</label>
-        <div class="note">Photos of the signed paper after you hand it in, so the record you
-        submitted stays with the period it belongs to. They live on this device only — a
-        backup file never contains them.</div>
+        <div class="note">Signed copies for this period. Photos stay on this device; backups do not include them.</div>
         <div class="shphotos" id="shPhotos"></div>
         <div class="actions" style="justify-content:flex-start;margin-top:8px">
-          <button class="mini" id="shPhotoAdd">📷 Add a photo</button>
+          <button class="mini" id="shPhotoAdd">Add photo</button>
           <input type="file" id="shPhotoFile" accept="image/*" capture="environment" class="hide">
         </div>
       </div>
     </div>
   </section>
 
+
+    </div>
+  </section>
 
   <!-- ================= YEAR TO DATE ================= -->
   <section class="card col" id="ytd">
@@ -2232,11 +2331,6 @@
       <div class="bar"><i class="reg" id="yCapReg"></i><i class="otf" id="yCapOver"></i></div>
       <div class="p80note" id="yCapNote"></div>
     </div>
-    <div class="planrow" style="border-top:1px solid var(--border);margin-top:14px;padding-top:14px">
-      <span>Overtime I plan to work each week:</span>
-      <input type="number" id="yCommit" min="0" max="80" step="0.5" value="0"> <span>h</span>
-    </div>
-
     <!-- Going exempt from federal withholding. Deliberately never called money owed: some
          people genuinely owe nothing, and the app has no way to know which you are. -->
     <div class="planrow" style="border-top:1px solid var(--border);margin-top:14px;padding-top:14px">
@@ -2255,15 +2349,19 @@
       <div class="exbox" id="exOut"></div>
     </div>
 
+    <details class="secondary-details" id="yProjection"><summary>Projection &amp; starting point <span class="secondary-summary" id="yProjectionSummary"></span></summary>
+    <div class="planrow" style="border-top:1px solid var(--border);margin-top:14px;padding-top:14px">
+      <span>Planned overtime per week:</span>
+      <input type="number" id="yCommit" min="0" max="80" step="0.5" value="0"> <span>h</span>
+    </div>
+
     <div class="planrow" style="margin-top:4px">
-      <button class="mini" id="yBaseBtn">✎ Started mid-year? Set your year-so-far</button>
+      <button class="mini" id="yBaseBtn">Set year-to-date starting point</button>
       <span class="eta" id="yBaseSummary"></span>
     </div>
     <div class="editor hide" id="yBase">
       <div class="etitle">Your year before this app</div>
-      <div class="note" style="margin-bottom:12px">Copy the YTD line off your latest paystub. Earnings is
-      enough by itself; add hours and overtime if the stub shows them — that makes the overtime
-      tax-break cap accurate too.</div>
+      <div class="note" style="margin-bottom:12px">Use your latest paystub. Hours and overtime are optional; they improve the OT tax-cap estimate.</div>
       <div class="egrid">
         <div class="f"><label for="yBaseGross">YTD earnings on that stub</label>
           <div class="prefixed"><span>$</span><input type="number" id="yBaseGross" min="0" step="0.01" inputmode="decimal" placeholder="0.00"></div></div>
@@ -2280,6 +2378,7 @@
         <button class="btn ghost" id="yBaseCancel">Cancel</button>
       </div>
     </div>
+    </details>
     </div>
   </section>
 
@@ -2307,44 +2406,35 @@
       <div class="note" id="oLever" style="margin-top:10px"></div>
       <div class="note" id="oMethod" style="margin-top:8px"></div>
       <div class="actions" style="justify-content:flex-start;margin-top:10px">
-        <button class="mini" id="oCopy">Copy a summary to show someone</button>
+        <button class="mini" id="oCopy">Copy summary</button>
       </div>
       </div>
       <div class="note hide" id="oNeed" style="margin-top:4px"></div>
 
-      <div class="f" style="margin-top:18px"><label>History from before this app — off old paystubs or a W-2</label>
-        <div class="note">One line per month: how much overtime that month held. The photo of the
-        stub stays with you — the app never reads one and never says "verified".</div></div>
+      <details class="secondary-details" id="ohDetails"><summary>Add history <span class="secondary-summary" id="ohDetailsSummary"></span></summary>
+      <div class="f" style="margin-top:18px"><label>Previous overtime history</label>
+        <div class="note">One entry per month from your paystubs or W-2. Entries are not verified.</div></div>
       <div class="cfgrid">
         <div class="f"><label for="ohMonth">Month</label><input type="month" id="ohMonth"></div>
         <div class="f"><label for="ohHours">Overtime that month (h)</label>
           <input type="number" id="ohHours" min="0" step="0.25" inputmode="decimal"></div>
       </div>
       <div class="actions" style="justify-content:flex-start;margin-top:10px">
-        <button class="btn go" id="ohAdd">+ Add the month</button>
+        <button class="btn go" id="ohAdd">Add month</button>
       </div>
       <div id="ohList" style="margin-top:12px"></div>
+      </details>
     </div>
   </section>
 
   <section class="card col" id="calc">
     <h2>Quick pay calculator</h2>
     <div class="colbody">
-    <div class="note" style="margin-bottom:12px">A what-if — doesn't touch your actual clock or shift log.</div>
+    <div class="note" style="margin-bottom:12px">What-if only; does not change your clock or log.</div>
 
-    <label class="swrap"><input type="checkbox" id="qSync"> Start from what I've already earned this pay period</label>
     <div class="qbank hide" id="qBanked"></div>
-
-    <div class="cfgrid" style="margin-top:14px">
-      <div class="f"><label for="qFreq">How often you're paid</label>
-        <select id="qFreq">
-          <option value="">Use my settings</option>
-          <option value="7">Every week</option>
-          <option value="14">Every 2 weeks</option>
-          <option value="15.2188">Twice a month</option>
-          <option value="30.4375">Every month</option>
-        </select></div>
-      <div class="f"><label for="qRate">Your hourly rate</label>
+    <div class="cfgrid q-primary">
+      <div class="f"><label for="qRate">Hourly rate</label>
         <div class="prefixed"><span>$</span><input type="number" id="qRate" min="0" step="0.01" inputmode="decimal"></div>
         <label class="swrap" style="margin-top:9px"><input type="checkbox" id="qMyRate" checked> Use my rate</label></div>
     </div>
@@ -2352,13 +2442,6 @@
     <div class="ngroup"><b>Hours worked</b>
       <div id="qRows"></div>
       <button class="mini" id="qAddRow" style="margin-top:10px">＋ Add hours at another rate</button>
-    </div>
-
-    <div class="ngroup"><b>Payday</b>
-      <div class="cfgrid">
-        <div class="f"><label for="qPayday">You'd get this on</label><input type="date" id="qPayday"></div>
-      </div>
-      <div class="note" id="qPaydayNote" style="margin-top:8px"></div>
     </div>
 
     <div class="paymode" id="qPayMode" style="margin-top:16px">
@@ -2373,10 +2456,31 @@
       <button class="mini" id="qEditDed" style="margin-top:8px">Enter my real deductions</button>
     </div>
 
+    <details class="secondary-details" id="qOptions"><summary>Options <span class="secondary-summary" id="qOptionsSummary"></span></summary>
+    <label class="swrap"><input type="checkbox" id="qSync"> Include earnings already banked</label>
+
+    <div class="cfgrid" style="margin-top:14px">
+      <div class="f"><label for="qFreq">Pay frequency</label>
+        <select id="qFreq">
+          <option value="">Use my settings</option>
+          <option value="7">Every week</option>
+          <option value="14">Every 2 weeks</option>
+          <option value="15.2188">Twice a month</option>
+          <option value="30.4375">Every month</option>
+        </select></div>
+    </div>
+    <div class="ngroup"><b>Payday</b>
+      <div class="cfgrid">
+        <div class="f"><label for="qPayday">Pay date</label><input type="date" id="qPayday"></div>
+      </div>
+      <div class="note" id="qPaydayNote" style="margin-top:8px"></div>
+    </div>
+
+    </details>
+
     <div class="ngroup">
       <b>Calendar</b>
-      <div class="note" style="margin-bottom:9px">Another way to the same answer — fill in the days you work
-      and see what each payday comes to. Keeps its own total, separate from the hours above.</div>
+      <div class="note" style="margin-bottom:9px">Plan shifts by date. Calculated separately from the hours above.</div>
       <label class="swrap"><input type="checkbox" id="qCalOn"> Show the calendar</label>
 
       <div class="hide" id="qCalBody">
@@ -2411,7 +2515,7 @@
            Lite is most likely to come looking for, and burying the way out of a simplified
            view is how a simplified view becomes a trap. -->
       <details class="cfgsec" id="gMode">
-        <summary><span class="cfgt">How much of the app you see</span><span class="cfgsum" id="sumMode"></span></summary>
+        <summary><span class="cfgt">App mode</span><span class="cfgsum" id="sumMode"></span></summary>
         <div class="cfgbody">
           <div class="f"><label for="cfgMode">Show</label>
             <select id="cfgMode">
@@ -2420,8 +2524,7 @@
             </select>
             <div class="note" id="modeNote" style="margin-top:8px"></div>
           </div>
-          <div class="note" style="margin-top:12px">Only changes what is on screen. Lite
-          records everything Full does.</div>
+          <div class="note" style="margin-top:12px">Lite records the same data as Full.</div>
         </div>
       </details>
       <details class="cfgsec fullonly" id="gJobs">
@@ -2439,9 +2542,7 @@
         <summary><span class="cfgt">Your contract</span><span class="cfgsum" id="sumContract"></span></summary>
         <div class="cfgbody">
       <div class="f" style="margin-top:0"><label>The salary and the calendar</label>
-        <div class="note">The dates are the ones on your contract — the first and last day you are
-        required to be there, not the first and last day of classes. Everything else is worked out
-        from them.</div></div>
+        <div class="note">Use contract dates, not class dates.</div></div>
       <div class="cfgrid">
         <div class="f"><label for="cSalary">Annual salary</label>
           <div class="prefixed"><span>$</span>
@@ -2454,8 +2555,7 @@
           <input type="date" id="cConEnd"></div>
       </div>
       <div class="note" id="cConNote" style="margin-top:10px"></div>
-      <div class="note" style="margin-top:8px">Stipends go on the contract card, not here — they
-      are negotiated separately and can stop, but they are still earnings.</div>
+      <div class="note" style="margin-top:8px">Add stipends on My contract.</div>
         </div>
       </details>
 
@@ -2463,10 +2563,7 @@
         <summary><span class="cfgt">Production contract</span><span class="cfgsum" id="sumUnits"></span></summary>
         <div class="cfgbody">
       <div class="f" style="margin-top:0"><label>Base and productivity</label>
-        <div class="note">A base salary the contract already assumes a certain volume for, and
-        a rate for everything past it. Below the threshold the salary is the whole of it —
-        productivity pay is for going beyond what the base covers, not a replacement for it.
-        Values are per year.</div>
+        <div class="note">Annual base salary plus pay for units above the threshold.</div>
       </div>
       <div class="cfgrid">
         <div class="f"><label for="cUnitName">What are they called?</label>
@@ -2486,7 +2583,7 @@
       <details class="cfgsec" id="gPay">
         <summary><span class="cfgt">Pay &amp; overtime</span><span class="cfgsum" id="sumPay"></span></summary>
         <div class="cfgbody">
-      <div class="cfgrid">
+      <div class="cfgrid" id="payCore">
         <div class="f"><label>Base rate ($/hr)</label><input type="number" id="cRate" min="0" step="0.01"></div>
         <div class="f"><label>OT multiplier</label><input type="number" id="cMult" min="1" step="0.05"></div>
         <div class="f"><label>Overtime rule</label>
@@ -2504,18 +2601,29 @@
             <option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option>
             <option value="6">Saturday</option>
           </select></div>
-        <div class="f"><label>Weekly OT threshold (h)</label><input type="number" id="cWeekThr" min="0" step="0.5"></div>
-        <div class="f"><label>Period OT threshold (h)</label><input type="number" id="cPeriodThr" min="0" step="0.5"></div>
-        <div class="f"><label>Daily OT threshold (h)</label><input type="number" id="cDailyThr" min="0" step="0.5"></div>
-        <div class="f"><label>Per-shift OT threshold (h)</label><input type="number" id="cShiftThr" min="0" step="0.5"></div>
-        <div class="f"><label>Apply a raise — new rate ($/hr)</label>
+        <div class="f" id="fWeekThr"><label for="cWeekThr">Weekly OT threshold (h)</label><input type="number" id="cWeekThr" min="0" step="0.5"></div>
+        <div class="f" id="fPeriodThr"><label for="cPeriodThr" id="periodThrLabel">Period OT threshold (h)</label><input type="number" id="cPeriodThr" min="0" step="0.5"></div>
+        <div class="f" id="fDailyThr"><label for="cDailyThr">Daily OT threshold (h)</label><input type="number" id="cDailyThr" min="0" step="0.5"></div>
+        <div class="f" id="fShiftThr"><label for="cShiftThr">Per-shift OT threshold (h)</label><input type="number" id="cShiftThr" min="0" step="0.5"></div>
+      </div>
+      <details class="cfgfold hide" id="periodMilestone">
+        <summary>Period milestone <span class="cfgfoldsum" id="milestoneSummary"></span></summary>
+        <div class="cfgfoldbody" id="milestoneField"></div>
+      </details>
+      <details class="cfgfold" id="raiseDetails">
+        <summary>Rate changes <span class="cfgfoldsum" id="raiseSummary"></span></summary>
+        <div class="cfgfoldbody">
+        <div class="cfgrid">
+        <div class="f"><label for="rNew">New rate ($/hr)</label>
           <input type="number" id="rNew" min="0.01" step="0.01" placeholder="e.g. 40.00"></div>
-        <div class="f"><label>Raise takes effect on</label>
+        <div class="f"><label>Effective date</label>
           <input type="date" id="rDate"></div>
         <div class="f" style="justify-content:flex-end">
-          <button class="mini" id="rApply">Apply raise — history keeps its old rate</button></div>
+          <button class="mini" id="rApply">Apply raise</button></div>
       </div>
+      <div class="note">Past shifts keep their original rate.</div>
       <div class="note hide" id="rHist" style="margin-top:10px"></div>
+      </div></details>
         </div>
       </details>
       <details class="cfgsec" id="gPeriod">
@@ -2529,30 +2637,14 @@
           <select id="cYtd"><option value="1">Show</option><option value="0">Hide</option></select></div>
       </div>
       <div class="f" style="margin-top:18px">
-        <div class="note">The anchor is any date a period started on — periods repeat from it forever, so this never needs touching again.
-        Figures are <b>gross</b> (before taxes and deductions). Everything is stored only in this browser.</div>
+        <div class="note">Use a known pay period start date.</div>
       </div>
         </div>
       </details>
       <details class="cfgsec" id="gSched">
         <summary><span class="cfgt">Your schedule</span><span class="cfgsum" id="sumSched"></span></summary>
         <div class="cfgbody">
-      <div class="f" style="margin-top:18px"><label>Your scheduled shift</label>
-        <div class="note">What "outside your shift" is measured against.</div>
-      </div>
-      <div class="cfgrid">
-        <div class="f"><label for="cSchedStart2">Scheduled start</label><input type="time" id="cSchedStart2"></div>
-        <div class="f"><label for="cSchedEnd2">Scheduled end</label><input type="time" id="cSchedEnd2"></div>
-      </div>
-      <div class="f" style="margin-top:18px"><label for="cAutoOut">Clock out at my scheduled end</label>
-        <select id="cAutoOut">
-          <option value="1">Yes — and ask if I stayed later</option>
-          <option value="0">No — leave the clock running</option>
-        </select>
-        <div class="note">Applied when you next open the app, since nothing can run while it
-        is closed. A clock left running is always ended, whichever you pick.</div></div>
-      <div class="f" style="margin-top:18px"><label>Days you are scheduled to work</label>
-        <div class="note">Your roster. Holiday rules count shifts from here, not dates.</div>
+      <div class="f" style="margin-top:18px"><label>Workdays</label>
       </div>
       <div class="autodays" id="cWorkDays" style="justify-content:flex-start">
         <button data-w="0">Sun</button><button data-w="1">Mon</button><button data-w="2">Tue</button>
@@ -2561,8 +2653,8 @@
       </div>
       <div class="note" id="cWorkNote" style="margin-top:8px"></div>
       <div class="cfgrid" style="margin-top:14px">
-        <div class="f"><label for="cPerDay">Different hours on different days</label>
-          <select id="cPerDay"><option value="0">No — same every day</option><option value="1">Yes</option></select></div>
+        <div class="f"><label for="cPerDay">Schedule pattern</label>
+          <select id="cPerDay"><option value="0">Same hours</option><option value="1">Hours vary by day</option></select></div>
         <div class="f"><label for="cSplitOn">Split shifts</label>
           <select id="cSplitOn"><option value="0">No</option><option value="1">Yes, on some days</option></select></div>
         <div class="f hide" id="fSplitBy"><label for="cSplitBy">Pay during the split</label>
@@ -2576,91 +2668,89 @@
           <select id="cSplitOt"><option value="0">No</option><option value="1">Yes</option></select></div>
       </div>
       <div class="eerr hide" id="splitRateWarn">Enter your split rate. Split time pays nothing until you do.</div>
+      <div class="cfgrid" id="schedBaseFields" style="margin-top:12px">
+        <div class="f"><label for="cSchedStart2">Scheduled start</label><input type="time" id="cSchedStart2"></div>
+        <div class="f"><label for="cSchedEnd2">Scheduled end</label><input type="time" id="cSchedEnd2"></div>
+      </div>
       <div id="dayRows" class="hide"></div>
-      <div class="f" style="margin-top:14px"><label for="cOffDayOt">Working a day you are not scheduled for</label>
-        <select id="cOffDayOt">
-          <option value="0">Counts like any other day</option>
-          <option value="1">Overtime from the first minute</option>
+      <div class="f" style="margin-top:18px"><label for="cAutoOut">Clock out at scheduled end</label>
+        <select id="cAutoOut">
+          <option value="1">Yes — and ask if I stayed later</option>
+          <option value="0">No — leave the clock running</option>
         </select>
-        <div class="note">A short day off would fall under every threshold, so no overtime
-        rule can catch it on its own.</div></div>
+        <div class="note">Backdated on reopening. Forgotten shifts are still ended.</div></div>
       <div class="cfgrid">
-        <div class="f"><label>Unpaid lunch per shift</label>
+        <div class="f"><label for="cLunch">Unpaid lunch per shift</label>
           <select id="cLunch">
             <option value="0">None — all time paid</option>
             <option value="30">30 minutes</option>
             <option value="60">1 hour</option>
           </select></div>
-        <div class="f"><label>Extra unpaid lunches to deduct</label>
+      </div>
+      <details class="cfgfold" id="schedAdvanced">
+        <summary>Advanced schedule <span class="cfgfoldsum" id="schedAdvancedSummary"></span></summary>
+        <div class="cfgfoldbody">
+      <div class="f" style="margin-top:14px"><label for="cOffDayOt">Overtime on days off</label>
+        <select id="cOffDayOt">
+          <option value="0">Counts like any other day</option>
+          <option value="1">Overtime from the first minute</option>
+        </select></div>
+      <div class="cfgrid">
+        <div class="f"><label>Extra unpaid lunches</label>
           <input type="number" id="cLunchExtra" min="0" step="1" value="0"></div>
       </div>
-      <div class="note" id="lunchNote" style="margin-top:10px">Taken after 5 worked hours, never
-      counted toward overtime. 'Extra' is only for hours the log cannot see.</div>
-      <div class="f" style="margin-top:18px"><label for="cShiftDay">Which day a shift belongs to</label>
-        <div class="note">For shifts crossing midnight. Change it only if your employer names
-        them differently.</div>
-      </div>
+      <div class="note" id="lunchNote" style="margin-top:10px">Extra lunches cover unlogged hours.</div>
       <div class="cfgrid">
-        <div class="f"><label for="cShiftDay">Rule</label>
+        <div class="f"><label for="cShiftDay">Overnight shift date</label>
           <select id="cShiftDay">
             <option value="majority">Whichever day holds most of it</option>
             <option value="start">The day it started</option>
             <option value="end">The day it finished</option>
           </select></div>
       </div>
-      <div class="f" style="margin-top:18px"><label for="cMakeUp">Watch my schedule for missed days</label>
-        <div class="note">Hours past your daily threshold pay down a missed day before any of
-        them pay overtime. Daily and per-shift rules only. You are never paid less for hours
-        you worked.</div>
-      </div>
+      <div class="note" id="cShiftDayNote" style="margin-top:8px"></div>
+      <div class="f" style="margin-top:12px"><div class="note">Make-up affects overtime on day/shift rules.</div></div>
       <div class="cfgrid">
         <div class="f"><label for="cMakeUp">Missed days</label>
           <select id="cMakeUp">
             <option value="0">Ignore them</option>
             <option value="1">Hold overtime until they are made up</option>
           </select></div>
-        <div class="f"><label for="cMakeUpWin">The hole resets</label>
+        <div class="f" id="fMakeUpWin"><label for="cMakeUpWin">Make-up resets</label>
           <select id="cMakeUpWin">
             <option value="period">Each pay period</option>
             <option value="week">Each week</option>
           </select></div>
       </div>
       <div class="note" id="cMakeUpNote" style="margin-top:8px"></div>
-      <div class="note" id="cShiftDayNote" style="margin-top:8px"></div>
-      <div class="f" style="margin-top:18px"><label for="cSkewOn">If the shop clock is off</label>
-        <div class="note">Shows the times the clock at work would stamp, so a slip you copy
-        out matches your card. Your hours and pay do not change.</div>
-      </div>
+      <div class="note" style="margin-top:12px">Shop-clock adjustment changes stamps, not pay.</div>
       <div class="cfgrid">
         <div class="f"><label for="cSkewOn">Match the shop clock</label>
           <select id="cSkewOn"><option value="0">Off</option><option value="1">On</option></select></div>
-        <div class="f"><label for="cSkewMins">This phone runs ahead by (min)</label>
+        <div class="f" id="fSkewMins"><label for="cSkewMins">This phone runs ahead by (min)</label>
           <input type="number" id="cSkewMins" min="-30" max="30" step="1"></div>
       </div>
       <div class="note" id="cSkewNote" style="margin-top:8px"></div>
         </div>
       </details>
+        </div>
+      </details>
       <details class="cfgsec fullonly" id="gPrem">
         <summary><span class="cfgt">Premiums</span><span class="cfgsum" id="sumPrem"></span></summary>
         <div class="cfgbody">
-      <div class="f" style="margin-top:18px"><label for="cNightOn">Shift differential</label>
-        <div class="note">Extra per hour for the hours inside a window — the night or evening
-        premium. Paid days off never earn it.</div>
-      </div>
       <div class="cfgrid">
-        <div class="f"><label for="cNightOn">Pay a differential</label>
+        <div class="f"><label for="cNightOn">Shift differential</label>
           <select id="cNightOn"><option value="0">No</option><option value="1">Yes</option></select></div>
-        <div class="f"><label for="cNightRate">Extra per hour</label>
+        <div class="f" id="fNightRate"><label for="cNightRate">Extra per hour</label>
           <div class="prefixed"><span>$</span>
             <input type="number" id="cNightRate" min="0" max="100" step="0.01" inputmode="decimal"></div></div>
-        <div class="f"><label for="cNightFrom">From</label><input type="time" id="cNightFrom"></div>
-        <div class="f"><label for="cNightTo">Until</label><input type="time" id="cNightTo"></div>
+        <div class="f" id="fNightFrom"><label for="cNightFrom">From</label><input type="time" id="cNightFrom"></div>
+        <div class="f" id="fNightTo"><label for="cNightTo">Until</label><input type="time" id="cNightTo"></div>
       </div>
       <div class="note" id="cNightNote" style="margin-top:8px"></div>
 
       <div class="f" style="margin-top:18px"><label>Premiums that stack</label>
-        <div class="note">For a job that pays more than one at a time. They add rather than
-        replace. Leave the times blank for one that covers the whole shift.</div>
+        <div class="note">Leave times blank for a whole-shift premium.</div>
       </div>
       <div id="cPremList"></div>
       <div class="actions" style="justify-content:flex-start;margin-top:10px">
@@ -2668,9 +2758,8 @@
       </div>
       <div class="note" id="cPremNote" style="margin-top:8px"></div>
 
-      <div class="f" style="margin-top:18px"><label for="cCallback">If you are called in</label>
-        <div class="note">The minimum a call-in bills, however short the job. Tick a shift as
-        a call-in when you log it.</div>
+      <div class="f" style="margin-top:18px"><label for="cCallback">Call-in minimum</label>
+        <div class="note">Mark a logged shift as a call-in.</div>
       </div>
       <div class="cfgrid">
         <div class="f"><label for="cCallback">Guaranteed hours</label>
@@ -2681,10 +2770,9 @@
       <details class="cfgsec" id="gOff">
         <summary><span class="cfgt">Time off</span><span class="cfgsum" id="sumOff"></span></summary>
         <div class="cfgbody">
-      <div class="f" style="margin-top:18px"><label>Paid holidays</label>
-        <div class="note">Each one is a rule rather than a date, so every year is right on its
-        own.</div>
-      </div>
+      <details class="cfgfold" id="offHolidays">
+        <summary>Paid holidays <span class="cfgfoldsum" id="holidayCount"></span></summary>
+        <div class="cfgfoldbody">
       <div class="cfgrid">
         <div class="f"><label for="cHolHours">A holiday is worth (h)</label>
           <input type="number" id="cHolHours" min="0" max="24" step="0.5"></div>
@@ -2746,7 +2834,11 @@
           <button class="btn ghost" id="hCancel">Cancel</button>
         </div>
       </div>
-      <div class="f" style="margin-top:18px"><label>Paid days off</label></div>
+        </div>
+      </details>
+      <details class="cfgfold" id="offAllowances">
+        <summary>Paid days off <span class="cfgfoldsum" id="allowanceCount"></span></summary>
+        <div class="cfgfoldbody">
       <div id="cBankList"></div>
       <div class="actions" style="justify-content:flex-start;margin-top:10px">
         <!-- Options are built from BANK_KINDS at boot so the list here cannot drift from the
@@ -2754,8 +2846,11 @@
         <select id="cBankAdd" style="max-width:240px"></select>
         <button class="mini danger" id="cBankReset">↺ Remove all</button>
       </div>
-      <div class="f" style="margin-top:18px"><label>Vacation</label>
-      </div>
+        </div>
+      </details>
+      <details class="cfgfold" id="offVacation">
+        <summary>Vacation <span class="cfgfoldsum" id="vacationCount"></span></summary>
+        <div class="cfgfoldbody">
       <div id="cVacList"></div>
       <div class="actions" style="justify-content:flex-start;margin-top:10px">
         <button class="mini" id="cVacAdd">+ Add a vacation</button>
@@ -2782,13 +2877,34 @@
       </div>
         </div>
       </details>
+        </div>
+      </details>
       <details class="cfgsec" id="gLook">
         <summary><span class="cfgt">Appearance</span><span class="cfgsum" id="sumLook"></span></summary>
         <div class="cfgbody">
-      <div class="f" style="margin-top:18px"><label>Look &amp; feel</label>
-        <div class="note">Pick a preset, then change any individual colour. Applies everywhere, saved on this device.</div>
-      </div>
+      <div class="f"><label>Theme</label></div>
       <div class="presets" id="presets"></div>
+      <div class="cfgrid">
+        <div class="f"><label for="tSize">Text size</label>
+          <select id="tSize">
+            <option value="0.9">Small</option>
+            <option value="1">Normal</option>
+            <option value="1.15">Large</option>
+            <option value="1.3">Larger</option>
+            <option value="1.5">Largest</option>
+          </select></div>
+
+        <div class="f"><label>Time format</label>
+          <select id="cClock24">
+            <option value="0">12-hour — 2:30 PM</option>
+            <option value="1">24-hour — 14:30</option>
+          </select></div>
+        <div class="f"><label>Sound</label>
+          <select id="cSound"><option value="1">On</option><option value="0">Off</option></select></div>
+      </div>
+      <details class="cfgfold" id="appearanceCustomize">
+        <summary>Customize</summary>
+        <div class="cfgfoldbody">
       <div class="cfgrid" style="margin-top:14px">
         <div class="f"><label for="tFont">Font</label>
           <select id="tFont">
@@ -2803,14 +2919,6 @@
             <option value="glow">Glow &amp; grid</option>
             <option value="flat">Flat colour</option>
             <option value="water">Water — liquid glass</option>
-          </select></div>
-        <div class="f"><label for="tSize">Text size</label>
-          <select id="tSize">
-            <option value="0.9">Small</option>
-            <option value="1">Normal</option>
-            <option value="1.15">Large</option>
-            <option value="1.3">Larger</option>
-            <option value="1.5">Largest</option>
           </select></div>
         <div class="f hide" id="fWater"><label for="tWater">Water depth</label>
           <select id="tWater">
@@ -2834,9 +2942,7 @@
       </div>
       <div class="note" id="tRgbNote" style="margin-top:8px"></div>
 
-      <div class="f" style="margin-top:18px"><label>A colour per section</label>
-        <div class="note">Sections take the heading colour above unless you give one its
-        own.</div>
+      <div class="f" style="margin-top:18px"><label>Section colours</label>
       </div>
       <div class="seccols" id="secCols"></div>
       <div class="actions" style="justify-content:flex-start;margin-top:10px">
@@ -2846,15 +2952,8 @@
       <div class="actions" style="justify-content:flex-start;margin-top:12px">
         <button class="mini" id="themeReset">↺ Back to the default look</button>
       </div>
-      <div class="cfgrid">
-        <div class="f"><label>Time format</label>
-          <select id="cClock24">
-            <option value="0">12-hour — 2:30 PM</option>
-            <option value="1">24-hour — 14:30</option>
-          </select></div>
-        <div class="f"><label>Sound</label>
-          <select id="cSound"><option value="1">On</option><option value="0">Off</option></select></div>
-      </div>
+        </div>
+      </details>
         </div>
       </details>
       <!-- The key for reading a photographed time card. This app has no server, so there
@@ -2865,8 +2964,7 @@
         <summary><span class="cfgt">Scanning</span><span class="cfgsum" id="sumScan"></span></summary>
         <div class="cfgbody">
           <div class="f"><label for="cfgScanKey">Anthropic API key</label>
-            <div class="note">Only needed to read a photo. There is no server, so it is
-            stored on this device and used from this page.</div>
+            <div class="note">Only used for photo scanning; the key stays on this device.</div>
             <input type="password" id="cfgScanKey" autocomplete="off" spellcheck="false"
               placeholder="sk-ant-..." style="margin-top:8px">
           </div>
@@ -2880,8 +2978,7 @@
             <button class="mini" id="cfgScanClear">Forget this key</button>
           </div>
           <div class="note" id="cfgScanState" style="margin-top:9px"></div>
-          <div class="note" style="margin-top:12px">A few cents a photo. The photo is never
-          stored — only the stamps it produced, kept on each shift.</div>
+          <div class="note" style="margin-top:12px">A few cents per scan. Only the read stamps are saved, not the photo.</div>
         </div>
       </details>
       <details class="cfgsec" id="gData">
@@ -2889,8 +2986,7 @@
         <div class="cfgbody">
       <div class="f" style="margin-top:16px">
         <label>Back up &amp; move your data</label>
-        <div class="note">Everything lives in this browser only. A backup is how you keep a copy
-        or move to another device.</div>
+        <div class="note">Stored on this device only. Save a backup before moving devices.</div>
       </div>
       <div class="actions" style="justify-content:flex-start;margin-top:12px">
         <button class="mini" id="backup">⇩ Save a backup</button>
@@ -2914,8 +3010,7 @@
            the app, never the data. Saying so on the button matters, because "refresh" in an
            app that holds a year of someone's shifts is a frightening word. -->
       <div class="f" style="margin-top:18px"><label>This app</label>
-        <div class="note">Running build <b id="verNote">—</b>. Use this if that stops changing
-        after a new one is out. Your shifts and settings are untouched.</div>
+        <div class="note">Build <b id="verNote">—</b>. Updates keep your shifts and settings.</div>
       </div>
       <div class="actions" style="justify-content:flex-start;margin-top:10px">
         <button class="mini" id="swRefresh">↻ Check for a new version</button>
@@ -6511,7 +6606,7 @@ var APP_NAME = 'WiseWage';
 /* Shown in the footer so "am I actually running the new build?" is answerable without
    guessing from whether a feature looks different. Must match CACHE in sw.js; a test
    asserts it, because a version marker that lies is worse than none. */
-var APP_BUILD = 'v102';
+var APP_BUILD = 'v103';
 var APP_ID   = 'wisewage';
 var APP_IDS  = { wisewage: 1, 'pay-clock': 1 };
 
@@ -7770,6 +7865,7 @@ function render(){
   document.getElementById('permoney').textContent = money(perShown, dp);
   // In net mode the hero's big number is take-home, so say plainly that this line is gross.
   document.getElementById('permoneyLbl').textContent = netOn ? 'gross pay period total' : 'pay period total';
+  el('clockPayday').textContent = fdate(period.payDate);
 
   var perUnit = state.unit === 'hr' ? rateNow : state.unit === 'min' ? rateNow / 60 : rateNow / 3600;
   var unitName = state.unit === 'hr' ? 'hour' : state.unit === 'min' ? 'minute' : 'second';
@@ -7794,13 +7890,14 @@ function render(){
   document.getElementById('seghint').textContent =
     state.unit === 'sec' ? 'stepping every second' :
     state.unit === 'min' ? 'stepping every minute' : 'stepping every hour';
+  el('clockDisplaySummary').textContent = state.unit === 'sec' ? 'Seconds' : state.unit === 'min' ? 'Minutes' : 'Hours';
 
   document.getElementById('timer').textContent = hhmmss(elapsed);
   [].forEach.call(document.querySelectorAll('#payMode button'), function(b){
     b.classList.toggle('on', (b.dataset.p === 'net') === !!netOn);
   });
   var punch = document.getElementById('punch');
-  punch.textContent = active ? '■ Clock Out' : '▶ Clock In';
+  punch.textContent = active ? 'Clock Out' : 'Clock In';
   punch.className = 'btn ' + (active ? 'stop' : 'go');
   /* Offered whenever the schedule is being watched, on the clock or off it — calling off
      means never coming in, and that is the case most worth one tap. */
@@ -7908,8 +8005,7 @@ function render(){
       return h > 0.0001 ? '<br><span class="holline">' + h.toFixed(2) + ' h ' + label
                           + ' @ ' + money(cfg.rate) + '</span>' : '';
     };
-    return hrs(t.hours) + (t.otHours > 0.0001
-      ? ' &nbsp;·&nbsp; <span class="ot">' + t.otHours.toFixed(2) + ' h OT</span>' : '')
+    return hrs(t.hours)
       + (worked > 0.0001 || (!hol && !vac && !off && !split)
          ? '<br>' + worked.toFixed(2) + ' h reg @ ' + money(cfg.rate) : '')
       + leaveLine(hol, 'holiday') + leaveLine(vac, 'vacation') + leaveLine(off, 'paid day off')
@@ -7928,7 +8024,7 @@ function render(){
   document.getElementById('pGross').textContent = money(per.gross);
   document.getElementById('pDet').innerHTML = det(per);
   document.getElementById('wkKey').textContent = 'Week of ' + fdate(week.start);
-  document.getElementById('otBadge').innerHTML = inOt ? '<span class="badge">OT · 1.5×</span>' : '';
+  document.getElementById('otBadge').innerHTML = inOt ? '<span class="badge">OT · ' + (Number(cfg.otMultiplier) || 1.5) + '×</span>' : '';
 
   var thr = ledger.threshold, pctReg = Math.min(bucketH, thr) / thr * 100;
   var over = Math.max(0, bucketH - thr);
@@ -7949,9 +8045,6 @@ function render(){
     ? bucketH.toFixed(2) + ' h · ' + over.toFixed(2) + ' h in OT'
     : bucketH.toFixed(2) + ' / ' + thr + ' h · ' + (thr - bucketH).toFixed(2) + ' h to OT';
 
-  // Live: a number and a label, nothing rebuilt.
-  renderPayMonthCounter(ledger, now);
-
   /* Everything below rebuilds whole tables and lists. None of it shows anything finer than
      two decimal places, so redrawing it eight times a second was work nobody could see —
      roughly 15% of a phone's core, continuously, on a year of shifts. It now runs when
@@ -7971,7 +8064,7 @@ function render(){
     renderWhatIf();
     renderExtra(period, active, now);
     renderXCalc();
-    renderColSums(ledger, period, now, active, netOn);
+    renderColSums(ledger, period, now, active, netOn, day, dayMs);
     renderJobBar();
     renderJobWarn(now);
     renderUnits(now);
@@ -8098,6 +8191,7 @@ function renderYtd(ledger, now){
   var yc = document.getElementById('yCommit');
   // Never overwrite the field mid-typing — render runs several times a second.
   if (document.activeElement !== yc) yc.value = commit;
+  el('yProjectionSummary').textContent = [commit ? commit + ' h OT/week' : '', base.gross ? 'Starting ' + money(base.gross) : ''].filter(Boolean).join(' · ');
   /* A forecast, so it is built from work that is finished and from whole days left. Counting
      the shift you are standing in made it climb every second, which is not what "by Dec 31"
      means and made the number impossible to hold in your head. It moves when you clock out,
@@ -8201,17 +8295,19 @@ function dayOfYear(now){
 }
 
 /* One line per folded section, so compressed never means blind. */
-function renderColSums(ledger, period, now, active, netOn){
-  var day = sumRange(ledger.parts, +midnight(now), +midnight(now) + DAY_MS);
+function renderColSums(ledger, period, now, active, netOn, day, dayMs){
+  // Match the expanded Earnings tile's assigned workday, not calendar-midnight hours.
+  var dayLabel = dayMs === +midnight(now) ? 'today' : fdate(new Date(dayMs));
   var per = sumRange(ledger.parts, period.startMs, period.endMs);
   var t = document.getElementById('sum_totals');
-  if (t) t.textContent = 'today ' + money(day.gross) + ' · ' + day.hours.toFixed(1) + ' h';
+  if (t) t.textContent = dayLabel + ' ' + money(day.gross) + ' · ' + day.hours.toFixed(1) + ' h';
   var pr = document.getElementById('sum_progress');
   if (pr){
+    var adjustedGross = per.gross - extraLunchMoney();
     if (netOn){
-      var pv = currentNetView(per.gross, per.hours, null, per.qualOt, 0);
+      var pv = currentNetView(Math.max(0, adjustedGross), per.hours, null, per.qualOt, 0);
       pr.textContent = (pv.net < 0 ? '−' : '') + money(Math.abs(pv.net)) + ' kept · ' + per.hours.toFixed(1) + ' h';
-    } else pr.textContent = money(per.gross) + ' · ' + per.hours.toFixed(1) + ' h';
+    } else pr.textContent = money(adjustedGross) + ' · ' + per.hours.toFixed(1) + ' h';
   }
   var pd = document.getElementById('sum_period');
   if (pd) pd.textContent = 'ends in ' + countdown(period.endMs - now) + ' · paid ' + fdate(period.payDate);
@@ -8360,7 +8456,7 @@ function renderProgress(ledger, period, now){
   if (cfg.otMode === 'eighty80'){
     note.className = 'p80note' + (past ? ' hot' : '');
     note.innerHTML = past
-      ? '⚡ Past ' + thr + ' h of straight time. <b>Every further hour bills at ' + otRate + '</b>, '
+      ? 'Past ' + thr + ' h of straight time. <b>Every further hour bills at ' + otRate + '</b>, '
         + 'whatever the day says.'
       : '<b>' + left.toFixed(2) + ' h</b> of straight time until every remaining hour this period '
         + 'bills at <b>' + otRate + '</b> — or sooner on any day you pass '
@@ -8374,7 +8470,7 @@ function renderProgress(ledger, period, now){
     var wkOt = curWeek ? curWeek.otHours : 0;
     note.className = 'p80note' + (past ? ' hot' : '');
     note.innerHTML = (past
-      ? '⚡ Past ' + thr + ' h of straight time. <b>Every further hour bills at ' + otRate + '</b>, '
+      ? 'Past ' + thr + ' h of straight time. <b>Every further hour bills at ' + otRate + '</b>, '
         + 'whatever the shift says.'
       : '<b>' + left.toFixed(2) + ' h</b> of straight time until every remaining hour this week '
         + 'bills at <b>' + otRate + '</b> — or sooner on any shift you pass '
@@ -8388,7 +8484,7 @@ function renderProgress(ledger, period, now){
   else if (cfg.otMode === 'period'){
     note.className = 'p80note' + (past ? ' hot' : '');
     note.innerHTML = past
-      ? '⚡ You are past ' + thr + ' h. <b>Every hour for the rest of this period bills at ' + otRate + '.</b>'
+      ? 'You are past ' + thr + ' h. <b>Every hour for the rest of this period bills at ' + otRate + '.</b>'
         + (worthNaming ? ' ' + over.toFixed(2) + ' h so far.' : '')
       : '<b>' + left.toFixed(2) + ' h</b> until every remaining hour this period bills at <b>' + otRate + '</b>.';
   } else {
@@ -8405,11 +8501,8 @@ function renderProgress(ledger, period, now){
       ? '<b>8 and 80</b> rule, so a day past ' + otThresholdOf(cfg) + ' h pays overtime on its own'
       : '<b>' + cfg.weeklyThreshold + ' h weekly</b> rule, so it resets each week';
     note.className = 'p80note';
-    note.innerHTML = past
-      ? 'Past ' + thr + ' h for the period. Your overtime is set to the ' + ruleName
-        + ' — switch to the ' + thr + ' h rule in Settings to bill every hour past here at ' + otRate + '.'
-      : '<b>' + left.toFixed(2) + ' h</b> to ' + thr + ' h for the period. Overtime is set to the '
-        + ruleName + ' — switch in Settings to bill every hour past ' + thr + ' h at ' + otRate + '.';
+    note.innerHTML = (past ? 'Past ' + thr + ' h' : '<b>' + left.toFixed(2) + ' h</b> to ' + thr + ' h')
+      + ' (period milestone only). Overtime: ' + ruleName + '.';
   }
 }
 
@@ -8475,24 +8568,6 @@ function pastView(){ return uiOpen().pastView === 'net' ? 'net' : 'gross'; }
 /* What each month pays, by payday rather than by when the work happened. The live one is
    the month the current period lands in, so it climbs with the clock — the money it counts
    has not arrived yet. */
-/* The counter under the pay period total. Live, because it is one of the few figures that
-   genuinely moves with the clock — a number and a label, no markup rebuilt. */
-function renderPayMonthCounter(ledger, now){
-  var cur = currentPayMonth(ledger.parts, state.cfg, now);
-  show('monmoney', !!cur);
-  show('monmoneyLbl', !!cur);
-  if (!cur) return;
-  var mm = el('monmoney'), want = money(cur.gross);
-  if (mm.textContent !== want) mm.textContent = want;
-  /* Named for what it is doing rather than for what it is. Every other month in the By
-     pay month list is finished; this one is still being earned, and the figure moves while
-     you watch it. The period count stays because it is the reason a month can be twice a
-     pay period — without it the bigger number reads as an error. */
-  var lbl = 'live ' + MONTHS_FULL[cur.month] + ' earnings'
-    + (cur.periods.length > 1 ? ' · ' + cur.periods.length + ' periods' : '');
-  if (el('monmoneyLbl').textContent !== lbl) el('monmoneyLbl').textContent = lbl;
-}
-
 function renderPayMonths(ledger, now){
   var cfg = state.cfg;
   var cur = currentPayMonth(ledger.parts, cfg, now);
@@ -8602,8 +8677,7 @@ function renderWhatIf(){
        the overtime is what you would really be paid." Three clauses to say one thing, and
        the number in it was the shift's own hours, which read as if it were the banked
        total. The point is only that the overtime figure is real rather than theoretical. */
-    + '<br>Counted on top of the hours you have already worked, so this is what the day '
-    + 'really pays.';
+    + '<br>Based on hours already worked.';
 }
 /* The roster is quietly load-bearing, and until now nothing ever questioned it. Shown
    where a wrong one actually misleads — this card measures everything against it — with the
@@ -9212,7 +9286,7 @@ function applyStage(){
   show('welcome', greet);
   show('appHead', !greet);
   show('footNote', !greet);
-  show('appSub', !first);
+  show('appSub', false);
   show('setup', first && !greet);
   /* Every card in the app proper, not the six this used to name. The other eight were
      never hidden during first run, so the welcome and setup screens had Floaters & sick
@@ -9221,7 +9295,7 @@ function applyStage(){
      The profession-gated ones are put back under profession control by applyProfession
      below, and Lite hides its own by class, so showing them here is safe. */
   ['hero', 'salary', 'units', 'totals', 'period', 'progress', 'log', 'banks',
-   'extra', 'scan', 'sheet', 'ytd', 'ote', 'calc', 'cfg'].forEach(function(id){ show(id, !first); });
+   'timeTools', 'extra', 'scan', 'sheet', 'ytd', 'ote', 'calc', 'cfg'].forEach(function(id){ show(id, !first); });
   applyMode();
   if (first) show('netsetup', false);
   /* Those clock cards are not universal. Work that is counted rather than clocked has no
@@ -9260,22 +9334,32 @@ function applyStage(){
    Every section folds independently; nothing opens anything else. All collapsed by
    default — the header line carries a live summary so a folded section still reads. */
 var COLS = ['hero', 'salary', 'units', 'totals', 'period', 'progress', 'log', 'banks',
-            'extra', 'scan', 'sheet', 'ytd', 'ote', 'calc'];
+            'timeTools', 'extra', 'scan', 'sheet', 'ytd', 'ote', 'calc'];
 function uiOpen(){ return state.ui || (state.ui = { open: {} }); }
 function applyCols(){
-  var o = uiOpen().open || {};
+  var u = uiOpen(), o = u.open || {};
+  if (!u.earningsGrouped){
+    if (o.period || o.progress) { o.totals = true; u.open = o; }
+    u.earningsGrouped = true;
+  }
   COLS.forEach(function(id){
     var v = o[id];
+    if (v === undefined && id === 'timeTools') v = !!(o.extra || o.scan || o.sheet);
     // The clock opens by default so a first-time visitor sees what this is;
     // folding it is remembered like any other choice.
     if (v === undefined && (id === 'hero' || id === 'units' || id === 'salary')) v = true;
     var el2 = document.getElementById(id);
-    if (el2) el2.classList.toggle('open', !!v);
+    if (el2){
+      el2.classList.toggle('open', !!v);
+      var header = el2.querySelector(':scope > h2[role=button]');
+      if (header) header.setAttribute('aria-expanded', String(!!v));
+    }
   });
 }
 function toggleCol(id){
   var u = uiOpen(); u.open = u.open || {};
   var cur = u.open[id];
+  if (cur === undefined && id === 'timeTools') cur = !!(u.open.extra || u.open.scan || u.open.sheet);
   // Flip from the effective state, not the stored one: the two cards that open by
   // default have nothing stored yet, so !undefined would "open" an already-open card
   // and the first tap would do nothing.
@@ -9516,6 +9600,11 @@ function renderCalc(){
   show('qNetNote', c.payMode === 'net');
 
   el('qResult').innerHTML = html;
+  el('qOptionsSummary').textContent = [
+    c.sync ? 'Banked earnings included' : '',
+    c.freq && el('qFreq').selectedOptions[0] ? el('qFreq').selectedOptions[0].textContent : '',
+    'Paid ' + fdate(calcPayday())
+  ].filter(Boolean).join(' · ');
   el('qPayday').disabled = !!c.sync;
   el('qPaydayNote').textContent = 'Paid ' + fdateY(calcPayday())
     + (c.sync ? ' — the payday for the period you are working now.'
@@ -10118,6 +10207,8 @@ function renderNetPcts(){
 function previewNet(){
   readNetForm();
   var nc = netCfg();
+  el('nFedOverrideSummary').textContent = nc.fedOverride == null ? 'Auto' : money(nc.fedOverride);
+  el('nStateOverrideSummary').textContent = nc.stateOverride == null ? 'Auto' : money(nc.stateOverride);
   var stdGross = state.cfg.rate * periodNetView(0,0,[],nc,state.cfg,'net').stdHours;
   var bd = currentNetView(stdGross, periodNetView(0,0,[],nc,state.cfg,'net').stdHours, 'hole');
   document.getElementById('nPreview').innerHTML =
@@ -10215,11 +10306,13 @@ function syncNetForm(){
   document.getElementById('nDeps').value = nc.dependents;
   document.getElementById('nFedEx').checked = !!nc.fedExempt;
   document.getElementById('nFedOv').value = nc.fedOverride == null ? '' : nc.fedOverride;
+  el('nFedOverride').open = nc.fedOverride != null;
   document.getElementById('nState').value = nc.state || 'IL';
   document.getElementById('nStateNote').textContent = stateNote(nc.state || 'IL');
   document.getElementById('nStatePct').value = nc.statePct;
   document.getElementById('nStateEx').checked = !!nc.stateExempt;
   document.getElementById('nStateOv').value = nc.stateOverride == null ? '' : nc.stateOverride;
+  el('nStateOverride').open = nc.stateOverride != null;
   document.getElementById('nFica').checked = nc.ficaOn !== false;
   document.getElementById('nOtBreak').checked = nc.otBreak !== false;
   var pen = nc.pension || {};
@@ -10319,7 +10412,7 @@ var PRESETS = {
 var SECTION_KEYS = [
   ['hero',    'Clock'],       ['totals',   'Earnings'],     ['period',  'Pay period'],
   ['progress','Progress'],    ['log',      'Shift log'],    ['banks',   'Floaters & sick'],
-  ['extra',   'Decimal time'],['sheet',   'Time sheet'],   ['ytd',      'Year to date'], ['calc',    'Calculator'],
+  ['timeTools','Time Card Tools'], ['extra',   'Decimal time'],['sheet',   'Time sheet'],   ['ytd',      'Year to date'], ['calc',    'Calculator'],
   ['salary',  'My contract'],
   ['ote',     'OT outlook'],
   ['units',   'Production'],
@@ -11201,8 +11294,8 @@ document.getElementById('wifBtn').addEventListener('click', function(e){
   e2.addEventListener('change', renderWhatIf);
   e2.addEventListener('click', function(ev){ ev.stopPropagation(); });
 });
-document.getElementById('wNow').onclick = function(e){
-  e.stopPropagation(); seedWhatIf(true); renderWhatIf();
+document.getElementById('wRun').onclick = function(e){
+  e.stopPropagation(); renderWhatIf();
 };
 document.getElementById('wPay').onchange = function(e){
   uiOpen().wifPay = e.target.checked; save(); renderWhatIf();
@@ -11457,7 +11550,15 @@ document.getElementById('xChartBtn').addEventListener('click', function(e){
 COLS.forEach(function(id){
   if (id === 'hero') return;                          // hero folds via its chevron
   var h = document.querySelector('#' + id + ' > h2');
-  if (h) h.addEventListener('click', function(){ toggleCol(id); });
+  if (h){
+    if (id === 'timeTools' || id === 'extra' || id === 'scan' || id === 'sheet' || id === 'log' || id === 'totals' || id === 'period' || id === 'progress'){
+      h.tabIndex = 0; h.setAttribute('role', 'button');
+      h.addEventListener('keydown', function(e){
+        if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); toggleCol(id); }
+      });
+    }
+    h.addEventListener('click', function(){ toggleCol(id); });
+  }
 });
 document.getElementById('heroChev').onclick = function(){ toggleCol('hero'); };
 document.getElementById('hstrip').addEventListener('click', function(e){
@@ -12579,7 +12680,7 @@ CFG_FIELDS.forEach(function(f){
        someone who has not decided; once you have, picking a profession later must not quietly
        put it back. */
     if (key === 'otMode') activeJob().cfgTouched = true;
-    state.cfg[key] = v; save(); lastMoney = ''; lastHeavySig = ''; _ledCache = {}; render(); syncCalc();
+    state.cfg[key] = v; save(); lastMoney = ''; lastHeavySig = ''; _ledCache = {}; syncSettingsVisibility(); render(); syncCalc();
     offerUndo(was, key);
   };
 });
@@ -12746,7 +12847,38 @@ document.getElementById('restoreFile').onchange = function(e){
   e.target.value = '';                   // let the same file be picked again
 };
 
+function syncSettingsVisibility(){
+  var c = state.cfg, m = c.otMode;
+  show('fWeekThr', m === 'weekly' || m === 'eight40');
+  show('fDailyThr', m === 'daily' || m === 'eighty80');
+  show('fShiftThr', m === 'shift' || m === 'eight40');
+  var periodActive = m === 'period' || m === 'eighty80';
+  var field = el('fPeriodThr'), dest = el(periodActive ? 'payCore' : 'milestoneField');
+  if (field.parentNode !== dest) dest.appendChild(field);
+  el('periodThrLabel').textContent = periodActive ? 'Period OT threshold (h)' : 'Period milestone (h)';
+  show('periodMilestone', !periodActive);
+  el('milestoneSummary').textContent = c.periodThreshold + ' h';
+  el('raiseSummary').textContent = (c.rateHistory || []).length ? (c.rateHistory || []).length + ' saved' : '';
+  // Base hours remain available as defaults for variable rosters, rather than being
+  // mistaken for the effective start or end on every day.
+  el('cSchedStart2').previousElementSibling.textContent = c.perDay ? 'Default start' : 'Scheduled start';
+  el('cSchedEnd2').previousElementSibling.textContent = c.perDay ? 'Default end' : 'Scheduled end';
+  show('fMakeUpWin', !!c.makeUpOn);
+  show('fSkewMins', !!c.skewOn);
+  ['Rate', 'From', 'To'].forEach(function(k){ show('fNight' + k, !!c.nightOn); });
+  var advanced = [];
+  if (c.offDayOt) advanced.push('Day-off OT');
+  if (c.makeUpOn) advanced.push('Make-up');
+  if (c.skewOn) advanced.push('Shop clock');
+  if (c.shiftDayRule && c.shiftDayRule !== 'majority') advanced.push('Shift date: ' + c.shiftDayRule);
+  if (c.lunchExtra) advanced.push(c.lunchExtra + ' extra lunches');
+  el('schedAdvancedSummary').textContent = advanced.join(' · ') || 'Default';
+  el('holidayCount').textContent = (c.holidays || []).filter(function(h){ return h && h.on !== false; }).length + ' active';
+  el('allowanceCount').textContent = (c.banks || []).length + ' allowances';
+  el('vacationCount').textContent = (c.vacations || []).length + ' booked';
+}
 function syncControls(){
+  syncSettingsVisibility();
   CFG_FIELDS.forEach(function(f){ document.getElementById(f[0]).value = state.cfg[f[1]]; });
   document.getElementById('cSound').value = state.sound ? '1' : '0';
   document.getElementById('cClock24').value = state.cfg.clock24 ? '1' : '0';
@@ -12821,7 +12953,7 @@ function syncControls(){
      window" is the only thing anyone actually wants to know here. */
   var _nw = nightWindow(state.cfg);
   if (!_nw){
-    el('cNightNote').textContent = 'Off — every hour pays the same rate.';
+    el('cNightNote').textContent = state.cfg.nightOn ? 'Enter a positive differential rate.' : 'Off — no shift differential.';
   } else {
     var _ss2 = hhmmToMin(state.cfg.schedStart), _se2 = hhmmToMin(state.cfg.schedEnd);
     if (_ss2 == null || _se2 == null){
@@ -12940,11 +13072,16 @@ function cfgSummaries(){
            : (c.schedStart && c.schedEnd) ? ftimeCfg(c.schedStart, c) + '–' + ftimeCfg(c.schedEnd, c) : 'no shift set';
   if (c.splitOn) span += ' · split shifts';
   s.sumSched = span + ' · ' + roster
-             + ((c.lunchMins || 0) ? ' · ' + c.lunchMins + ' min lunch' : ' · no lunch');
+             + ((c.lunchMins || 0) ? ' · ' + c.lunchMins + ' min lunch' : ' · no lunch')
+             + (c.autoOut === false ? '' : ' · auto clock-out');
 
   var nw = nightWindow(c);
-  s.sumPrem = nw ? '+' + money(nw.rate) + '/h from ' + ftimeCfg(c.nightFrom, c) + ' to ' + ftimeCfg(c.nightTo, c)
-                 : 'none';
+  var prem = [];
+  if (nw) prem.push('+' + money(nw.rate) + '/h from ' + ftimeCfg(c.nightFrom, c) + ' to ' + ftimeCfg(c.nightTo, c));
+  var stacked = premiumList(c).length - (nw ? 1 : 0);
+  if (stacked) prem.push(stacked + ' other ' + (stacked === 1 ? 'premium' : 'premiums'));
+  if (+c.callbackMin > 0) prem.push(c.callbackMin + ' h call-in minimum');
+  s.sumPrem = prem.join(' · ') || 'none';
 
   var hols = (c.holidays || []).filter(function(h){ return h && h.on !== false; }).length;
   var bankDays = (c.banks || []).reduce(function(a, b){ return a + (+b.days || 0); }, 0);
@@ -13344,12 +13481,15 @@ function renderOte(now){
       : null;
   }
   var fc = _oteFc;
+  var ohDetails = el('ohDetails'), ohKey = state.activeJob + '|' + fc.ready;
+  if (ohDetails.dataset.ready !== ohKey){
+    ohDetails.dataset.ready = ohKey;
+    if (!fc.ready) ohDetails.open = true;
+  }
+  el('ohDetailsSummary').textContent = oteEntries().length ? oteEntries().length + ' month(s)' : '';
   show('oReady', fc.ready); show('oNeed', !fc.ready);
   if (!fc.ready){
-    el('oNeed').innerHTML = 'Not enough history to be honest with you yet — <b>' + fc.n
-      + ' of ' + fc.need + '</b> pay periods. Keep clocking, or add months from old '
-      + 'paystubs below, and this will start answering. A guess shown too early is just '
-      + 'a lie with a percent sign.';
+    el('oNeed').innerHTML = 'Not enough history — <b>' + fc.n + ' of ' + fc.need + '</b> pay periods. Add past months or keep tracking. No estimate yet.';
     el('sum_ote').textContent = ' — ' + fc.n + ' of ' + fc.need + ' periods';
     renderOteList();
     return;
@@ -13574,6 +13714,7 @@ function renderJobList(){
 }
 
 function renderCfgSummaries(){
+  syncSettingsVisibility();
   renderJobList();
   var s = cfgSummaries();
   for (var k in s) if (Object.prototype.hasOwnProperty.call(s, k)){
@@ -14206,10 +14347,11 @@ function scanFromBlob(blob){
   /* One attempt, one trail — reset here, where an attempt starts, rather than inside the
      API call, which would wipe what the downscale already recorded. */
   scanDiag = [];
+  el('scanDiagWrap').open = false;
   show('scanDiagWrap', false);
   if (!scanKey()){
     scanSay('Reading a photo needs an API key — Settings → Scanning. Until then, ' +
-            '"Type the stamps instead" runs exactly the same pipeline.', true);
+            '"Type stamps" runs the same pipeline.', true);
     show('scanManualWrap', true);
     return;
   }
@@ -14380,7 +14522,7 @@ function syncSheetControls(){
 SHEET_FIELDS().forEach(function(f){
   document.getElementById(f[0]).addEventListener('input', function(e){
     sheetCfg()[f[1]] = e.target.value;
-    save();
+    save(); sheetSigState();
   });
 });
 document.getElementById('shInitEvery').addEventListener('change', function(e){
@@ -14421,6 +14563,7 @@ var shDrawing = false, shDrew = false;
 })();
 function sheetSigState(){
   el('shSigState').textContent = sheetCfg().sig ? 'Signed — this goes on every exported sheet.' : 'Not signed yet.';
+  el('shDetailsSummary').textContent = [sheetCfg().name, sheetCfg().sig ? 'Signed' : 'Unsigned'].filter(Boolean).join(' · ');
 }
 function sheetSigRestore(){
   var cv = document.getElementById('shSig'), cx = cv.getContext('2d');
@@ -14716,7 +14859,10 @@ document.getElementById('shViewScan').onclick = function(e){
     if (!rec) return;
     shViewClose();
     var sec = document.getElementById('scan');
-    if (sec){ sec.classList.add('open'); uiOpen().open.scan = true; save(); }
+    if (sec){
+      var u = uiOpen(); u.open = u.open || {}; u.open.timeTools = true; u.open.scan = true;
+      save(); applyCols();
+    }
     if (sec && sec.scrollIntoView) sec.scrollIntoView({ block: 'start' });
     scanFromBlob(rec.blob);
   });

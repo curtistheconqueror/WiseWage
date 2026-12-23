@@ -73,9 +73,34 @@ const present=await p.evaluate(ids=>ids.filter(i=>!document.getElementById(i)),C
 ok('no control was lost', present.length===0, present.join(',')||'all '+CONTROLS.length+' present');
 await p.evaluate(()=>document.querySelectorAll('#cfg .cfgsec').forEach(d=>d.open=true));
 await p.waitForTimeout(400);
+// Every configured field is still reachable. Inactive thresholds and dependent
+// fields only show for the mode that actually uses them.
+const conditional = new Set(['cWeekThr','cPeriodThr','cDailyThr','cShiftThr','cSkewMins','cMakeUpWin']);
+const core = CONTROLS.filter(i=>!conditional.has(i));
+await p.evaluate(()=>document.querySelectorAll('#cfg .cfgfold').forEach(d=>d.open=true));
 const reach=await p.evaluate(ids=>ids.filter(i=>{const e=document.getElementById(i);
-  return !e || !e.checkVisibility({contentVisibilityAuto:true,visibilityProperty:true});}),CONTROLS);
-ok('and every one is reachable once its group is open', reach.length===0, reach.join(',')||'all reachable');
+  return !e || !e.checkVisibility({contentVisibilityAuto:true,visibilityProperty:true});}),core);
+ok('all other controls reachable through their disclosure', reach.length===0, reach.join(',')||'all reachable');
+const fields=['cWeekThr','cPeriodThr','cDailyThr','cShiftThr'];
+for (const [mode, expected] of Object.entries({
+  weekly:['cWeekThr','cPeriodThr'], period:['cPeriodThr'], daily:['cPeriodThr','cDailyThr'],
+  shift:['cPeriodThr','cShiftThr'], eight40:['cWeekThr','cPeriodThr','cShiftThr'],
+  eighty80:['cPeriodThr','cDailyThr']
+})){
+  await p.selectOption('#cMode',mode);
+  await p.evaluate(()=>document.getElementById('periodMilestone').open=true);
+  const seen=await p.evaluate(ids=>ids.filter(id=>document.getElementById(id).checkVisibility()),fields);
+  ok(mode+' exposes the applied thresholds and accessible period milestone', seen.join()===expected.join(), seen.join());
+}
+await p.selectOption('#cMode','weekly');
+await p.evaluate(()=>document.getElementById('periodMilestone').open=false);
+ok('period milestone folded by default when not an active period rule', !(await p.isVisible('#cPeriodThr')));
+ok('inactive offset and make-up window are hidden', !(await p.isVisible('#cSkewMins')) && !(await p.isVisible('#cMakeUpWin')));
+await p.selectOption('#cSkewOn','1');
+await p.selectOption('#cMakeUp','1');
+ok('enabling the options reveals their extra settings', await p.isVisible('#cSkewMins') && await p.isVisible('#cMakeUpWin'));
+await p.selectOption('#cSkewOn','0');
+await p.selectOption('#cMakeUp','0');
 
 console.log('\n━━ A folded group still tells you what is inside ━━');
 await p.evaluate(()=>document.querySelectorAll('#cfg .cfgsec').forEach(d=>d.open=false));
@@ -129,7 +154,7 @@ const after=await p.$$eval('#cfg .cfgsec',es=>es.filter(e=>e.open).map(e=>e.id))
 ok('and survives a reload', after.join()==='gOff', after.join()||'(none open)');
 
 console.log('\n━━ Controls still actually save ━━');
-await p.evaluate(()=>document.querySelectorAll('#cfg .cfgsec').forEach(d=>d.open=true));
+await p.evaluate(()=>document.querySelectorAll('#cfg .cfgsec, #cfg .cfgfold').forEach(d=>d.open=true));
 await p.waitForTimeout(300);
 await p.selectOption('#cSkewOn','1'); await p.waitForTimeout(400);
 await p.fill('#cSkewMins','2'); await p.dispatchEvent('#cSkewMins','change'); await p.waitForTimeout(500);

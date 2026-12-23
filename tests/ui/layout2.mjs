@@ -38,7 +38,7 @@ async function boot(ctx, seed, atMs){
   await p.goto('http://localhost:8115/'); await p.waitForTimeout(500); await openAll(p);
   return p;
 }
-const order = p => p.evaluate(()=>[...document.querySelectorAll('.wrap > section.card')]
+const order = p => p.evaluate(()=>[...document.querySelectorAll('.wrap > section.card, #timeTools .time-tool, #totals .earnings-subsection')]
   .filter(s=>!s.classList.contains('hide')).map(s=>s.id));
 const ctx = await b.newContext({viewport:{width:1100,height:2400},timezoneId:'America/New_York',locale:'en-US'});
 
@@ -59,6 +59,10 @@ console.log('\n━━ The section is renamed ━━');
 let h = await p.textContent('#extra h2');
 ok('titled Decimal Time Conversion', h.includes('Decimal Time Conversion'), h.trim());
 ok('and says what it is for', h.includes('OT sheets'), h.trim());
+ok('decimal conversion, scanner and time sheet share one parent',
+   await p.evaluate(()=>['extra','scan','sheet'].every(id=>document.getElementById(id).closest('#timeTools'))));
+ok('the original subsection names remain', (await p.textContent('#scan h2')).includes('Scan a time card')
+   && (await p.textContent('#sheet h2')).includes('Custom data — time sheet'));
 
 console.log('\n━━ The chart is folded away until asked for ━━');
 ok('the chart is hidden on a first visit', !(await p.isVisible('#xChart')));

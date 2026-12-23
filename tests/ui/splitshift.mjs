@@ -1,3 +1,4 @@
+import { openDisclosure } from '../ui-disclosure.mjs';
 /* Different hours on different days, and split shifts.
 
    Modelled on a transit operator's week: 06:45 starts at the weekend, afternoons on a
@@ -155,7 +156,7 @@ console.log('\n━━ 5. Entering and correcting a split shift ━━');
   await p.fill('#eSplitTo', '15:00'); await p.click('#eSave'); await p.waitForTimeout(400);
   const s = await p.evaluate(() => state.sessions[0]);
   ok('saved as entered', s.split.from === at(17, 12) && s.split.to === at(17, 15));
-  await p.click('#pickEdit'); await p.locator('#logBody tr[data-row] td.c-day').first().click(); await p.waitForTimeout(300);
+  await openDisclosure(p, 'logMore'); await p.click('#pickEdit'); await p.locator('#logBody tr[data-row] td.c-day').first().click(); await p.waitForTimeout(300);
   await p.uncheck('#eSplit'); await p.click('#eSave'); await p.waitForTimeout(400);
   ok('and the split can be taken off', (await p.evaluate(() => state.sessions[0].split)) === undefined);
   await ctx.close();

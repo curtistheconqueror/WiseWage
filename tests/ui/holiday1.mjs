@@ -183,14 +183,15 @@ ok('the editor opens on that holiday', (await p.inputValue('#hName'))==="New Yea
    actually regresses. */
 {
   const order = await p.evaluate(() => {
-    const kids = [...document.querySelectorAll('#gOff .cfgbody > *')];
+    const kids = [...document.querySelectorAll('#offHolidays .cfgfoldbody > *')];
     const at = sel => kids.findIndex(k => k.matches(sel) || k.querySelector(sel));
-    return { list: at('#cHolList'), editor: at('#holEdit'), vacList: at('#cVacList') };
+    const vacAfter = !!(document.getElementById('holEdit').compareDocumentPosition(document.getElementById('cVacList')) & Node.DOCUMENT_POSITION_FOLLOWING);
+    return { list: at('#cHolList'), editor: at('#holEdit'), vacAfter };
   });
   ok('the holiday editor sits after its own list', order.editor > order.list,
      JSON.stringify(order));
   ok('and before the vacation section, not three sections past it',
-     order.vacList < 0 || order.editor < order.vacList, JSON.stringify(order));
+     order.vacAfter, JSON.stringify(order));
   // Whatever the scroll does, the button that saves the form has to be reachable.
   const save = await p.evaluate(() => {
     const r = document.getElementById('hSave').getBoundingClientRect();

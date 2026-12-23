@@ -1,3 +1,4 @@
+import { openDisclosure } from '../ui-disclosure.mjs';
 /* The shop clock. The machine at work runs a minute or two behind the phone, and it is the
    machine that prints the card — so with the offset on, every punch the app shows is the
    one the machine stamped, while hours and pay stay exactly where they were. */
@@ -150,7 +151,7 @@ ok('and saving it unchanged puts the same stamp back', trip.back===trip.raw,
    trip.back+' vs '+trip.raw);
 
 console.log('\n━━ A shift edited through the dialog keeps its place ━━');
-await p.click('#pickEdit'); await p.waitForTimeout(300);
+await openDisclosure(p, 'logMore'); await p.click('#pickEdit'); await p.waitForTimeout(300);
 await p.click('#logBody tbody tr[data-row="a"]'); await p.waitForTimeout(400);
 const inShown = await p.inputValue('#eIn');
 ok('the editor opens on the machine time', inShown==='12:13', inShown);

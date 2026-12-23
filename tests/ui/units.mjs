@@ -1,3 +1,4 @@
+import { openDisclosure } from '../ui-disclosure.mjs';
 /* Work that is counted, not clocked.
    A surgeon has no punch to make. The production card replaces the clock entirely — and
    the maths behind it is the one thing that decides whether another case is worth taking:
@@ -125,6 +126,8 @@ ok('and says which pace that is', /At this pace/.test(await txt(p, '#uWhatNote')
    await txt(p, '#uWhatNote'));
 
 console.log('\n━━ What if the rest of the year ran differently ━━');
+ok('the forecast controls start folded while production logging is visible', !(await p.isVisible('#uWhat')) && await p.isVisible('#uAdd'));
+await openDisclosure(p, 'uScenario');
 await p.click('#uWhat button[data-f="1.25"]'); await p.waitForTimeout(500);
 /* 6,020.604 × 1.25 = 7,525.76 → over 2,525.76 × $45 = $113,659.19 + base */
 let w = await txt(p, '#uWhatNote');

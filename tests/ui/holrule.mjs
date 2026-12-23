@@ -58,7 +58,7 @@ console.log('\n━━ 1. Settings saved before are moved to the rule once ━━
   ok('a day-off holiday now pays only if worked', (await p.evaluate(() => state.cfg.holidayOffDayPays)) === 'worked');
   ok('and does not count toward overtime', (await p.evaluate(() => state.cfg.holidays[0].ot)) === false);
   ok('the setting reads that way', (await p.inputValue('#cHolOffDay')) === 'worked');
-  await p.evaluate(() => { document.querySelector('#cfg>details').open = true; document.getElementById('gOff').open = true; });
+  await p.evaluate(() => { document.querySelector('#cfg>details').open = true; document.getElementById('gOff').open = true; document.getElementById('offHolidays').open = true; });
   await p.selectOption('#cHolOffDay', '1'); await p.waitForTimeout(300);
   await p.reload(); await p.waitForTimeout(700);
   ok('and can be set back, for good', (await p.evaluate(() => state.cfg.holidayOffDayPays)) === true);

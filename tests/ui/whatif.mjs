@@ -171,14 +171,16 @@ f = await fig(p);
 ok('rostering Saturday switches it back to edges', f.cells.includes('Early=5.00'), f.cells.join(' '));
 ok('and nothing late', f.cells.includes('Late=0.00'), f.cells.join(' '));
 
-console.log('\n━━ The Now button ━━');
+console.log('\n━━ The Run button ━━');
 await p.close();
 p = await boot(ctx, {...base, ui:{open:{hero:true},wif:true}}, T(8,3,16,42));
-await set(p,'08:00','12:00');
-await p.click('#wNow'); await p.waitForTimeout(400);
-ok('it snaps the clock-in to now', (await p.inputValue('#wIn'))==='16:42', await p.inputValue('#wIn'));
-ok('and the clock-out to your usual finish', (await p.inputValue('#wOut'))==='22:30',
-   await p.inputValue('#wOut'));
+await set(p,'13:00','22:30');
+const punchBefore = await p.evaluate(()=>({active:state.activeStart,shifts:state.sessions.length}));
+await p.click('#wRun'); await p.waitForTimeout(400);
+ok('Run uses the entered clock-in', (await p.inputValue('#wIn'))==='13:00', await p.inputValue('#wIn'));
+ok('and the entered clock-out', (await p.inputValue('#wOut'))==='22:30', await p.inputValue('#wOut'));
+ok('Run calculates the selected interval', (await fig(p)).big==='1.00 h', (await fig(p)).big);
+ok('Run is a projection, not a punch', JSON.stringify(punchBefore)===JSON.stringify(await p.evaluate(()=>({active:state.activeStart,shifts:state.sessions.length}))));
 
 console.log('\n━━ Already on the clock ━━');
 await p.close();

@@ -4,7 +4,7 @@
 architecture.** This file is the current state and the road ahead. `PLAN.md` is the
 professions/multi-job design and has not changed.
 
-Current build: **v102**. 18 guards, 992 engine assertions, 81 UI suites. All three run in CI on every push.
+Current preview candidate: **v103** (not live until approved). 18 guards, 992 engine assertions, 81 UI suites. All three run in CI on every push.
 
 ---
 
@@ -267,6 +267,18 @@ auto time and ended before it; `checkAutoIn` then waits for a yes or no. The "As
 box under auto clock-in (`state.autoAsk`, on by default) turns it off.
 
 ---
+
+## Minimalist workflow (v103 preview)
+
+Clock-first layout, current payday directly below period earnings, calculation-only Run action,
+aligned What If inputs, a compact Shift Log header, one Earnings card with Pay period and
+Pay period progress subsections, and grouped Time Card Tools. Contextual settings hide inactive
+parameters without changing saved values; rarely used inputs live in disclosures. Sheet preview,
+calculator, scanner, YTD and OT outlook prioritize the primary task; extras remain reachable.
+Theme-aware input surfaces and shorter onboarding copy. All financial engine functions remain
+byte-identical with v102; display-only summary fixes align overnight workday ownership, extra
+lunch deductions and the OT badge. Do not publish from main before exact candidate CI is green
+and Curtis approves.
 
 ## Automatic clock controls (v102)
 

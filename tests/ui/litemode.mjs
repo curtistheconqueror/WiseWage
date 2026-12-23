@@ -86,15 +86,19 @@ ok('three fields on screen', fieldCount === 3, String(fieldCount));
 console.log('\n━━ What Lite shows once it is running ━━');
 await p.fill('#sRate','25'); await p.click('#sSave'); await p.waitForTimeout(700);
 ok('setup finishes into the app', await p.isVisible('#hero'));
-for (const id of ['hero','totals','period','progress','log','banks','ytd','calc','cfg']){
+for (const id of ['hero','totals','log','banks','ytd','calc','cfg']){
   ok(`${id} is shown`, await seen(id));
 }
 for (const id of ['salary','units','extra','sheet','ote']){
   ok(`${id} is not`, !(await seen(id)));
 }
+await p.click('#totals > h2');
+ok('both pay-period views still available in Lite', await seen('period') && await seen('progress'));
 /* Named individually by the person this was built for, as things that made the clock card
    look harder than it is. */
 ok('no running monthly total on the clock card', !(await seen('monmoney')));
+ok('payday is visible on the clock in Lite', await seen('clockPayday'));
+ok('clock payday matches period details', (await p.textContent('#payday')).startsWith(await p.textContent('#clockPayday')));
 ok('no note explaining a disagreement nobody has hit yet',
    !(await p.evaluate(() => { const e = document.querySelector('#hero .helpnote');
      return !!(e && e.offsetParent); })));
@@ -132,7 +136,9 @@ await p.evaluate(() => { document.querySelectorAll('#cfg details').forEach(d => 
 await p.waitForTimeout(300);
 ok('the way out of Lite is in Settings', await seen('cfgMode'));
 await p.selectOption('#cfgMode','full'); await p.waitForTimeout(700);
-ok('Full brings the rest back', await seen('extra'));
+ok('Full brings the tools back', await seen('timeTools'));
+await p.click('#timeTools > h2');
+ok('and the conversion tool is still available', await seen('extra'));
 ok('and the clock card extras with it', await seen('wifBtn'));
 const fullFig = await p.evaluate(() => {
   const t = sumRange(jobLedger(null, state.cfg, Date.now()).parts, -Infinity, Infinity);
@@ -146,7 +152,7 @@ ok('and so did the shift', (await p.evaluate(() => state.sessions.length)) === 1
 
 /* Back again, because a one-way door is not a switch. */
 await p.selectOption('#cfgMode','lite'); await p.waitForTimeout(600);
-ok('going back to Lite hides them again', !(await seen('extra')));
+ok('going back to Lite hides them again', !(await seen('timeTools')) && !(await seen('extra')));
 ok('and still has not touched the shift',
    (await p.evaluate(() => state.sessions.length)) === 1);
 
@@ -168,7 +174,9 @@ console.log('\n━━ Full is unchanged for everyone already using it ━━');
     return !!(e && e.offsetParent); }, id);
   ok('no welcome screen for an existing user', !(await p2.isVisible('#welcome')));
   ok('they are treated as Full', await p2.evaluate(() => appMode() === 'full'));
-  ok('with the whole app on screen', await seen2('extra'));
+  ok('with the Time Card Tools section on screen', await seen2('timeTools'));
+  await p2.click('#timeTools > h2');
+  ok('and access to the conversion tool', await seen2('extra'));
   ok('and their overtime rule untouched',
      (await p2.evaluate(() => state.cfg.otMode)) === 'eight40');
   await p2.close();

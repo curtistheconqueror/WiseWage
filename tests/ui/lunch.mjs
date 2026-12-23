@@ -129,6 +129,7 @@ const base=await N('#cumeGross');
 await p.fill('#cLunchExtra','6'); await p.dispatchEvent('#cLunchExtra','change'); await p.waitForTimeout(400);
 near('6 extra lunches deduct $114 more', await N('#cumeGross'), base-114, 0.05);
 ok('and the line says so', (await T('#cumeSub')).includes('extra lunches'), await T('#cumeSub'));
+ok('folded progress equals the adjusted total', (await T('#sum_progress')).startsWith(await T('#cumeGross')), await T('#sum_progress'));
 await p.fill('#cLunchExtra','0'); await p.dispatchEvent('#cLunchExtra','change'); await p.waitForTimeout(300);
 near('back to zero restores', await N('#cumeGross'), base, 0.05);
 

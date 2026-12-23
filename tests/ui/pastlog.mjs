@@ -1,3 +1,4 @@
+import { openDisclosure } from '../ui-disclosure.mjs';
 /* Past pay periods in the shift log.
 
    Pay periods are not records — they are counted off from a start date — so the only thing
@@ -108,11 +109,11 @@ console.log('\n━━ 4. Deleting and editing there ━━');
 {
   const { ctx, p } = await open_(seed(SHIFTS));
   await pick(p, 'Nov 1');
-  await p.click('#pickDelete'); await tapRow(p, 'n1');
+  await openDisclosure(p, 'logMore'); await p.click('#pickDelete'); await tapRow(p, 'n1');
   await p.click('#logBody button[data-del-yes="n1"]'); await p.waitForTimeout(400);
   ok('the tapped shift is gone, nothing else', (await ids(p)) === 'cur,n2,o1,other', await ids(p));
   ok('and the view has not jumped away', (await rows(p)).join() === 'n2', (await rows(p)).join());
-  await p.click('#pickEdit'); await tapRow(p, 'n2');
+  await openDisclosure(p, 'logMore'); await p.click('#pickEdit'); await tapRow(p, 'n2');
   ok('the editor opens on it', (await p.inputValue('#eDate')) === '2026-11-03', await p.inputValue('#eDate'));
   await p.fill('#eOut', '23:45'); await p.click('#eSave'); await p.waitForTimeout(400);
   const end = await p.evaluate(() => state.sessions.find(s => s.id === 'n2').end);
@@ -140,7 +141,7 @@ console.log('\n━━ 6. Clearing a past period ━━');
 {
   const { ctx, p } = await open_(seed(SHIFTS));
   await pick(p, 'Nov 1');
-  await p.click('#clearPeriod'); await p.waitForTimeout(250);
+  await openDisclosure(p, 'logMore'); await p.click('#clearPeriod'); await p.waitForTimeout(250);
   const txt = await p.textContent('#clearTxt');
   ok('it says what will go', /Delete 2 shifts from .*Nov 1 – .*Nov 14/.test(txt), txt);
   await p.click('#clearYes'); await p.waitForTimeout(400);

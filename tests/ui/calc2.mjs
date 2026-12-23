@@ -1,3 +1,4 @@
+import { openDisclosure } from '../ui-disclosure.mjs';
 import { chromium } from 'playwright';
 import http from 'node:http';
 import { readFileSync } from 'node:fs';
@@ -101,10 +102,12 @@ p = await boot(ctx, {...base, sessions:[
   {id:'a',start:D(10,8),end:D(10,18)},        // 10 h
   {id:'b',start:D(11,8),end:D(11,14)}         // 6 h
 ]});
-ok('sync toggle exists near the top', await p.isVisible('#qSync'));
+ok('sync toggle is behind Options', !(await p.isVisible('#qSync')));
+await openDisclosure(p, 'qOptions');
+ok('sync toggle is available when Options opens', await p.isVisible('#qSync'));
 ok('sync is off by default', !(await p.isChecked('#qSync')));
 ok('banked panel hidden while off', !(await p.isVisible('#qBanked')));
-await p.check('#qSync'); await p.waitForTimeout(250);
+await openDisclosure(p, 'qOptions'); await p.check('#qSync'); await p.waitForTimeout(250);
 ok('banked panel appears', await p.isVisible('#qBanked'));
 let bank = await p.textContent('#qBanked');
 ok('banked hours = 16.00 h', bank.includes('16.00 h'), bank);
@@ -126,7 +129,7 @@ console.log('\n━━ Sync: running clock counts, live ━━');
 await p.close();
 // Clocked in at 8am Aug 11 EDT; "now" is 1pm EDT (17:00Z) -> 5 h elapsed today.
 p = await boot(ctx, {...base, sessions:[{id:'a',start:D(10,8),end:D(10,18)}], activeStart:D(11,8)});
-await p.check('#qSync'); await p.waitForTimeout(300);
+await openDisclosure(p, 'qOptions'); await p.check('#qSync'); await p.waitForTimeout(300);
 bank = await p.textContent('#qBanked');
 ok('counts the running shift', bank.includes('Counting the shift running right now'), bank);
 let h1 = parseFloat(bank.match(/([\d.]+) h/)[1]);
@@ -141,7 +144,7 @@ await p.close();
 // Same shift, but auto-stop armed at 10 h/day -> today should count the full 10, not 5.
 p = await boot(ctx, {...base, sessions:[{id:'a',start:D(10,8),end:D(10,18)}],
   activeStart:D(11,8), planOn:true, plannedHours:10});
-await p.check('#qSync'); await p.waitForTimeout(300);
+await openDisclosure(p, 'qOptions'); await p.check('#qSync'); await p.waitForTimeout(300);
 bank = await p.textContent('#qBanked');
 ok('says it is counting out to the auto-stop', bank.includes('auto-stop at'), bank);
 let h3 = parseFloat(bank.match(/([\d.]+) h/)[1]);
@@ -156,7 +159,7 @@ p = await boot(ctx, {...base, sessions:[
   {id:'b',start:D(10,8),end:D(10,20)}, // Mon 12 h
   {id:'c',start:D(11,8),end:D(11,22)}  // Tue 14 h
 ]});
-await p.check('#qSync'); await p.waitForTimeout(300);
+await openDisclosure(p, 'qOptions'); await p.check('#qSync'); await p.waitForTimeout(300);
 bank = await p.textContent('#qBanked');
 ok('38 h banked', bank.includes('38.00 h'), bank);
 ok('says 2 h left before overtime', bank.includes('2.00 h left before overtime'), bank);
@@ -168,7 +171,7 @@ p = await boot(ctx, {...base, sessions:[
   {id:'b',start:D(10,6),end:D(10,22)}, // 16
   {id:'c',start:D(11,6),end:D(11,20)}  // 14  => 46 h
 ]});
-await p.check('#qSync'); await p.waitForTimeout(300);
+await openDisclosure(p, 'qOptions'); await p.check('#qSync'); await p.waitForTimeout(300);
 bank = await p.textContent('#qBanked');
 ok('past 40 h is stated plainly', bank.includes('past 40 h'), bank);
 ok('no negative "hours left" message', !bank.includes('-'), bank);
@@ -177,7 +180,7 @@ console.log('\n━━ Sync survives reload, and unchecking restores the free pay
 await p.reload(); await p.waitForTimeout(450); await openAll(p);
 ok('sync still on after reload', await p.isChecked('#qSync'));
 ok('banked panel still shown', await p.isVisible('#qBanked'));
-await p.uncheck('#qSync'); await p.waitForTimeout(250);
+await openDisclosure(p, 'qOptions'); await p.uncheck('#qSync'); await p.waitForTimeout(250);
 ok('banked panel hidden again', !(await p.isVisible('#qBanked')));
 ok('payday editable again', !(await p.locator('#qPayday').isDisabled()));
 res = await p.textContent('#qResult');
@@ -187,7 +190,7 @@ console.log('\n━━ Mobile ━━');
 await p.close();
 ctx = await b.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,timezoneId:'America/New_York',locale:'en-US'});
 p = await boot(ctx, {...base, sessions:[{id:'a',start:D(10,8),end:D(10,18)}]});
-await p.check('#qSync'); await p.waitForTimeout(300);
+await openDisclosure(p, 'qOptions'); await p.check('#qSync'); await p.waitForTimeout(300);
 const w = await p.evaluate(()=>document.documentElement.scrollWidth);
 ok('no horizontal overflow at 390px', w<=391, `${w}px`);
 await p.click('#qPayMode button[data-p="net"]'); await p.waitForTimeout(250);

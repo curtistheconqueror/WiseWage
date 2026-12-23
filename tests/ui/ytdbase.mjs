@@ -1,3 +1,4 @@
+import { openDisclosure } from '../ui-disclosure.mjs';
 /* Carrying a paystub's year-to-date figure in, and the Dec 31 projection. */
 import { chromium } from 'playwright';
 import http from 'node:http';
@@ -59,7 +60,7 @@ console.log('       YTD ' + tracked.toFixed(2));
 ok('96 paid hours at 37.78', Math.abs(tracked-96*37.78)<0.02, tracked.toFixed(2));
 
 console.log('\n━━ Carrying in a stub that already covers ten of them ━━');
-await p.click('#yBaseBtn'); await p.waitForTimeout(350);
+await openDisclosure(p, 'yProjection'); await p.click('#yBaseBtn'); await p.waitForTimeout(350);
 ok('the editor asks for the date it runs through', await p.isVisible('#yBaseThrough'));
 await p.fill('#yBaseGross','5000');
 await p.fill('#yBaseThrough','2026-07-25');
@@ -74,7 +75,7 @@ ok('and the sum is spelled out', det.includes('carried in') && det.includes('tra
 ok('naming the date it runs through', det.includes('Jul 25'), det);
 
 console.log('\n━━ Without a date it behaves as it always did ━━');
-await p.click('#yBaseBtn'); await p.waitForTimeout(350);
+await openDisclosure(p, 'yProjection'); await p.click('#yBaseBtn'); await p.waitForTimeout(350);
 await p.fill('#yBaseThrough',''); await p.click('#yBaseSave'); await p.waitForTimeout(600);
 const noDate = await num(p,'#yGross');
 console.log('       YTD ' + noDate.toFixed(2));
@@ -110,7 +111,7 @@ await p.close();
 const mob = await b.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,
   deviceScaleFactor:3,timezoneId:'America/Chicago',locale:'en-US'});
 p = await boot(mob, seed(), NOW);
-await p.click('#yBaseBtn'); await p.waitForTimeout(400);
+await openDisclosure(p, 'yProjection'); await p.click('#yBaseBtn'); await p.waitForTimeout(400);
 const m = await p.evaluate(()=>({
   w:document.documentElement.scrollWidth, win:window.innerWidth,
   f:['yBaseGross','yBaseThrough','yBaseHours','yBaseOt'].map(id=>({

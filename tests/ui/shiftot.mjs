@@ -164,7 +164,10 @@ await p.evaluate(()=>document.querySelectorAll('.col').forEach(c=>c.classList.ad
 ok('a 10 h threshold leaves 0.50 h over', (await foot(p)).includes('0.50'), await foot(p));
 ok('and the bar follows it', (await p.textContent('#otLbl')).includes('This shift toward 10'),
    await p.textContent('#otLbl'));
-await p.fill('#cDailyThr','12'); await p.locator('#cDailyThr').blur(); await p.waitForTimeout(500);
+ok('daily threshold is hidden while using per-shift OT', !(await p.isVisible('#cDailyThr')));
+await p.selectOption('#cMode','daily');
+await p.fill('#cDailyThr','12'); await p.locator('#cDailyThr').blur();
+await p.selectOption('#cMode','shift'); await p.waitForTimeout(500);
 await p.evaluate(()=>document.querySelectorAll('.col').forEach(c=>c.classList.add('open')));
 ok('changing the daily one does not touch it', (await foot(p)).includes('0.50'), await foot(p));
 

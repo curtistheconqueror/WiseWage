@@ -1,3 +1,4 @@
+import { openDisclosure } from '../ui-disclosure.mjs';
 /* OT expectancy. Two numbers — expected overtime, and the chance of clearing a yearly
    target — resampled from real history. Below the minimum it refuses to answer, because
    this feature exists to be trusted by someone who is not the user. */
@@ -121,21 +122,21 @@ ok('ninety seconds later it has not flickered', (await txt(p, '#oProb')) === bef
    before + ' vs ' + await txt(p, '#oProb'));
 
 console.log('\n━━ Old paystubs feed it by hand ━━');
-await p.click('#ohAdd'); await p.waitForTimeout(300);
+await openDisclosure(p, 'ohDetails'); await p.click('#ohAdd'); await p.waitForTimeout(300);
 ok('it will not add without a month', /Pick the month/.test(await txt(p, '#toast')),
    await txt(p, '#toast'));
-await p.fill('#ohMonth', '2025-12'); await p.click('#ohAdd'); await p.waitForTimeout(300);
+await openDisclosure(p, 'ohDetails'); await p.fill('#ohMonth', '2025-12'); await openDisclosure(p, 'ohDetails'); await p.click('#ohAdd'); await p.waitForTimeout(300);
 ok('nor without the hours', /How many overtime hours/.test(await txt(p, '#toast')),
    await txt(p, '#toast'));
-await p.fill('#ohHours', '26'); await p.click('#ohAdd'); await p.waitForTimeout(600);
+await openDisclosure(p, 'ohDetails'); await p.fill('#ohHours', '26'); await openDisclosure(p, 'ohDetails'); await p.click('#ohAdd'); await p.waitForTimeout(600);
 ok('a month saves', /2025-12 saved/.test(await txt(p, '#toast')), await txt(p, '#toast'));
 ok('and is listed', (await p.$$eval('#ohList .jobrow', r => r.length)) === 1);
 ok('stamped with its job', (await st(p)).otHist[0].jobId === 'j1');
 ok('the method now credits it', /1 month entered from old stubs/.test(await txt(p, '#oMethod')),
    (await txt(p, '#oMethod')).slice(0,140));
 /* Typing the same month again corrects it rather than doubling it. */
-await p.fill('#ohMonth', '2025-12'); await p.fill('#ohHours', '30');
-await p.click('#ohAdd'); await p.waitForTimeout(600);
+await openDisclosure(p, 'ohDetails'); await p.fill('#ohMonth', '2025-12'); await openDisclosure(p, 'ohDetails'); await p.fill('#ohHours', '30');
+await openDisclosure(p, 'ohDetails'); await p.click('#ohAdd'); await p.waitForTimeout(600);
 ok('re-entering a month replaces it', (await st(p)).otHist.length === 1
    && (await st(p)).otHist[0].otHours === 30, JSON.stringify((await st(p)).otHist));
 await p.click('#ohList button[data-ohdel]'); await p.waitForTimeout(500);
@@ -144,8 +145,8 @@ ok('and it can be removed', (await st(p)).otHist.length === 0);
 console.log('\n━━ The export never says verified ━━');
 await p.evaluate(() => { window.__copied = null;
   navigator.clipboard.writeText = t => { window.__copied = t; return Promise.resolve(); }; });
-await p.fill('#ohMonth', '2025-11'); await p.fill('#ohHours', '20');
-await p.click('#ohAdd'); await p.waitForTimeout(600);
+await openDisclosure(p, 'ohDetails'); await p.fill('#ohMonth', '2025-11'); await openDisclosure(p, 'ohDetails'); await p.fill('#ohHours', '20');
+await openDisclosure(p, 'ohDetails'); await p.click('#ohAdd'); await p.waitForTimeout(600);
 await p.click('#oCopy'); await p.waitForTimeout(500);
 const copied = await p.evaluate(() => window.__copied);
 ok('a summary was copied', !!copied, String(copied).slice(0,60));
@@ -164,16 +165,17 @@ thin.sessions = sess.slice(0, 20);                    // four weeks — two peri
 p = await boot(thin, NOW);
 ok('the notice shows instead of the figures', await seen(p, '#oNeed'));
 ok('and the tiles are hidden', !(await seen(p, '#oReady')));
+ok('history form opens when more history is needed', await seen(p, '#ohMonth'));
 const need = (await txt(p, '#oNeed')).replace(/\s+/g,' ');
 ok('it counts what it has against what it needs', /\d+ of 8/.test(need), need.slice(0,80));
-ok('and says why it will not guess', /lie with a percent sign/.test(need), need.slice(-90));
+ok('and says why it will not guess', /No estimate yet/.test(need), need.slice(-90));
 ok('the folded heading says the same', /of 8 periods/.test(await txt(p, '#sum_ote')),
    await txt(p, '#sum_ote'));
 /* Adding months from old stubs is the way in. */
 for (const [ym, h] of [['2025-09',10],['2025-10',0],['2025-11',18],['2025-12',26],
                        ['2026-01',8],['2026-02',0]]){
-  await p.fill('#ohMonth', ym); await p.fill('#ohHours', String(h));
-  await p.click('#ohAdd'); await p.waitForTimeout(350);
+  await openDisclosure(p, 'ohDetails'); await p.fill('#ohMonth', ym); await openDisclosure(p, 'ohDetails'); await p.fill('#ohHours', String(h));
+  await openDisclosure(p, 'ohDetails'); await p.click('#ohAdd'); await p.waitForTimeout(350);
 }
 ok('enough manual months unlock the figures', await seen(p, '#oReady'));
 ok('and the notice is gone', !(await seen(p, '#oNeed')));
