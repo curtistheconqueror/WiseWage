@@ -166,7 +166,7 @@ console.log('\n━━ Full is unchanged for everyone already using it ━━');
   await p2.addInitScript(() => {
     if (sessionStorage.__s) return; sessionStorage.__s = 1;
     localStorage.setItem('payclock.v1', JSON.stringify({ configured:true,
-      cfg:{ rate:37.78, otMode:'eight40', periodAnchor:'2026-09-06', periodLengthDays:14 },
+      cfg:{ rate:34.40, otMode:'eight40', periodAnchor:'2026-09-06', periodLengthDays:14 },
       sessions:[], activeStart:null, sound:false }));
   });
   await p2.goto('http://localhost:8213/'); await p2.waitForTimeout(800);
@@ -272,7 +272,7 @@ console.log('\n━━ Battery saver is a separate setting and still works ━━
   await p3.clock.install({ time: new Date(2026, 8, 9, 14, 5, 0) });
   await p3.addInitScript(() => { if (sessionStorage.__s) return; sessionStorage.__s = 1;
     localStorage.setItem('payclock.v1', JSON.stringify({ configured:true, mode:'lite',
-      cfg:{ rate:37.78, otMode:'eight40', schedStart:'14:00', schedEnd:'22:30',
+      cfg:{ rate:34.40, otMode:'eight40', schedStart:'14:00', schedEnd:'22:30',
             workDays:[true,true,true,true,true,false,false],
             periodAnchor:'2026-09-06', periodLengthDays:14,
             holidays:[], banks:[], daysOff:[], vacations:[] },

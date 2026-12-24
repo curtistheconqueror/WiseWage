@@ -36,7 +36,7 @@ const T = (d,h) => Date.UTC(2026,7,d,h+5,0);
 const SEED = { configured:true,
   jobs:[{ id:'j1', name:'Pace', profession:'', primary:true,
           activeStart:T(12,14), activeAdj:null,
-          cfg:{ rate:37.78, otMultiplier:1.5, otMode:'shift', weeklyThreshold:40,
+          cfg:{ rate:34.40, otMultiplier:1.5, otMode:'shift', weeklyThreshold:40,
             periodThreshold:80, dailyThreshold:8, shiftThreshold:8, weekStartDay:0,
             periodAnchor:'2026-08-09', periodLengthDays:14, payDateOffsetDays:13,
             schedStart:'14:00', schedEnd:'22:30', lunchMins:0,
@@ -89,9 +89,9 @@ await p.clock.fastForward(60 * 1000); await p.waitForTimeout(600);
 const afterMoney = await money1();
 ok('the clock still ticks in battery saver', afterMoney !== beforeMoney,
    beforeMoney + ' → ' + afterMoney);
-/* A minute at $37.78 is 63 cents — the figures move exactly as they always did. */
+/* A minute at $34.40 is 57 cents — the figures move exactly as they always did. */
 const delta = parseFloat(afterMoney.replace(/[$,]/g,'')) - parseFloat(beforeMoney.replace(/[$,]/g,''));
-ok('by exactly what a minute is worth', Math.abs(delta - 37.78/60) < 0.02, '$' + delta.toFixed(2));
+ok('by exactly what a minute is worth', Math.abs(delta - 34.40/60) < 0.02, '$' + delta.toFixed(2));
 
 console.log('\n━━ Full comes back exactly as it was ━━');
 await openCfg();

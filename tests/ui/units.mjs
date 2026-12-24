@@ -241,7 +241,7 @@ await p.close();
 console.log('\n━━ A job on a clock never sees any of it ━━');
 const clockJob = JSON.parse(JSON.stringify(SEED));
 clockJob.jobs[0].profession = 'transit_operator';
-clockJob.jobs[0].cfg.rate = 37.78;
+clockJob.jobs[0].cfg.rate = 34.40;
 p = await boot(clockJob, NOW);
 ok('the clock is back', await seen(p, '#hero'));
 ok('and the production card is gone', !(await seen(p, '#units')));

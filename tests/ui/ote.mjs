@@ -28,9 +28,9 @@ const ctx = await b.newContext({ viewport:{width:1100,height:2600},
                                  timezoneId:'America/Chicago', locale:'en-US' });
 const T = (d,h,mo=7) => Date.UTC(2026, mo, d, h+5, 0);
 
-/* Curtis's shape: $37.78, Sun–Thu, five 8-hour paid days a week. Ten completed periods of
+/* The shape under test: $34.40, Sun–Thu, five 8-hour paid days a week. Ten completed periods of
    history — five months — with overtime in some of them. */
-const CFG = { rate:37.78, otMultiplier:1.5, otMode:'weekly', weeklyThreshold:40,
+const CFG = { rate:34.40, otMultiplier:1.5, otMode:'weekly', weeklyThreshold:40,
   periodThreshold:80, dailyThreshold:8, shiftThreshold:8, weekStartDay:0,
   periodAnchor:'2026-08-09', periodLengthDays:14, payDateOffsetDays:13,
   schedStart:'14:00', schedEnd:'22:30', lunchMins:0,

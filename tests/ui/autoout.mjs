@@ -37,7 +37,7 @@ const ok = (n, c, x='') => { console.log(`  ${c ? 'ok  ' : 'FAIL'} ${n}${x ? '  
 const b = await chromium.launch({ executablePath: CHROME });
 
 // The shape this was reported from: a Sun–Thu roster, an evening shift, 8-and-40 overtime.
-const CFG = { rate: 37.78, otMode: 'eight40', otMultiplier: 1.5, weeklyThreshold: 40,
+const CFG = { rate: 34.40, otMode: 'eight40', otMultiplier: 1.5, weeklyThreshold: 40,
               schedStart: '14:00', schedEnd: '22:30',
               /* Switched on explicitly: it is OFF by default, because closing at the roster
                  every day is a daily question and the owner's real shifts routinely run

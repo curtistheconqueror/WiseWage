@@ -23,7 +23,7 @@ const ok = (n, c, x='') => { console.log(`  ${c ? 'ok  ' : 'FAIL'} ${n}${x ? '  
 const b = await chromium.launch({ executablePath: process.env.PW_CHROME || undefined });
 
 const at = (d, h, mi = 0) => +new Date(2026, 10, d, h, mi);
-const CFG = { rate: 37.78, otMode: 'eight40', otMultiplier: 1.5, weeklyThreshold: 40,
+const CFG = { rate: 34.40, otMode: 'eight40', otMultiplier: 1.5, weeklyThreshold: 40,
   schedStart: '14:00', schedEnd: '22:30', lunchMins: 30, workDays: [true,true,true,true,true,false,false],
   periodAnchor: '2026-07-26', periodLengthDays: 14, payDateOffsetDays: 11,
   holidays: [], banks: [], daysOff: [], vacations: [] };

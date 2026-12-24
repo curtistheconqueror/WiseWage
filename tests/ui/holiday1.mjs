@@ -286,7 +286,7 @@ console.log('\n━━ The clock card says when today is a paid holiday ━━');
   const U=(d,h,mi=0)=>Date.UTC(2026,8,d,h+5,mi);            // Chicago CDT
   const ctxC=await b.newContext({viewport:{width:430,height:1100},
     timezoneId:'America/Chicago',locale:'en-US'});
-  const cfg={rate:37.78,otMode:'eight40',weeklyThreshold:40,shiftThreshold:8,otMultiplier:1.5,
+  const cfg={rate:34.40,otMode:'eight40',weeklyThreshold:40,shiftThreshold:8,otMultiplier:1.5,
     periodAnchor:'2026-09-06',periodLengthDays:14,payDateOffsetDays:13,weekStartDay:0,
     workDays:[true,true,true,true,true,false,false],schedStart:'14:00',schedEnd:'22:30',
     lunchMins:30,banks:[],daysOff:[]};
@@ -357,7 +357,7 @@ console.log('\n━━ The earnings tiles say which hours arrived and which were 
   const U=(d,h,mi=0)=>Date.UTC(2026,8,d,h+5,mi);            // Chicago CDT
   const ctxT=await b.newContext({viewport:{width:430,height:1200},
     timezoneId:'America/Chicago',locale:'en-US'});
-  const cfg={rate:37.78,otMode:'eight40',weeklyThreshold:40,shiftThreshold:8,otMultiplier:1.5,
+  const cfg={rate:34.40,otMode:'eight40',weeklyThreshold:40,shiftThreshold:8,otMultiplier:1.5,
     periodAnchor:'2026-09-06',periodLengthDays:14,payDateOffsetDays:13,weekStartDay:0,
     workDays:[true,true,true,true,true,false,false],schedStart:'14:00',schedEnd:'22:30',
     lunchMins:30,banks:[],daysOff:[]};
@@ -370,7 +370,7 @@ console.log('\n━━ The earnings tiles say which hours arrived and which were 
   {
     const d=(await t1.innerText('#wDet')).replace(/\s+/g,' ');
     ok('the holiday has a line of its own', /8\.00 h holiday/.test(d), d);
-    ok('at straight time', /8\.00 h holiday @ \$37\.78/.test(d), d);
+    ok('at straight time', /8\.00 h holiday @ \$34\.40/.test(d), d);
     ok('and it is not double-counted into the worked hours',
        /24\.00 h reg/.test(d), d);
     ok('overtime still stands separately', /4\.08 h OT @ \$56\.67/.test(d), d);

@@ -28,7 +28,7 @@ const ctx = await b.newContext({ viewport:{width:1100,height:2600},
                                  timezoneId:'America/Chicago', locale:'en-US' });
 const NOW = Date.UTC(2026, 7, 12, 21, 0);          // Wed 12 Aug 2026 — mid-year, on purpose
 
-const CFG = { rate:37.78, otMultiplier:1.5, otMode:'weekly', weeklyThreshold:40,
+const CFG = { rate:34.40, otMultiplier:1.5, otMode:'weekly', weeklyThreshold:40,
   periodThreshold:80, dailyThreshold:8, shiftThreshold:8, weekStartDay:0,
   periodAnchor:'2026-08-09', periodLengthDays:14, payDateOffsetDays:13,
   schedStart:'14:00', schedEnd:'22:30', lunchMins:30,
@@ -80,7 +80,7 @@ ok('and says so instead of showing blank rows',
    /nothing added/i.test(await txt(p, '#sBankList')), await txt(p, '#sBankList'));
 
 console.log('\n━━ You add what you actually have, and name it ━━');
-await p.fill('#sRate','37.78'); await p.fill('#sAnchor','2026-08-09');
+await p.fill('#sRate','34.40'); await p.fill('#sAnchor','2026-08-09');
 await p.selectOption('#sBankAdd','float'); await p.waitForTimeout(200);
 await p.selectOption('#sBankAdd','sick');  await p.waitForTimeout(200);
 ok('two rows appear', (await p.locator('#sBankList .bankrow').count()) === 2,

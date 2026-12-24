@@ -126,7 +126,7 @@ console.log('\n━━ The refresh button: clears the app, keeps the data ━━'
 
   await p.evaluate(()=>{
     localStorage.setItem('payclock.v1', JSON.stringify({configured:true,
-      cfg:{rate:37.78,periodAnchor:'2026-09-06',periodLengthDays:14,payDateOffsetDays:13,
+      cfg:{rate:34.40,periodAnchor:'2026-09-06',periodLengthDays:14,payDateOffsetDays:13,
            sheet:{name:'A. Worker',init:'AW',dept:'',sect:'',title:'',sig:'data:image/png;base64,AAAA'}},
       sessions:[{id:'s1',start:Date.now()-7200e3,end:Date.now()-3600e3}],
       activeStart:null,sound:false}));
@@ -157,7 +157,7 @@ console.log('\n━━ The refresh button: clears the app, keeps the data ━━'
   ok('the shift is still there', (await p.evaluate(()=>state.sessions.length))===1,
      String(await p.evaluate(()=>state.sessions.length)));
   ok('so is the signature', await p.evaluate(()=>!!(state.cfg.sheet && state.cfg.sheet.sig)));
-  ok('and the rate', (await p.evaluate(()=>state.cfg.rate))===37.78);
+  ok('and the rate', (await p.evaluate(()=>state.cfg.rate))===34.40);
   /* The assertion that makes this safe to recommend at all. */
   ok('another app on the same origin is untouched',
      (await p.evaluate(()=>localStorage.getItem('otherproject.data')))==='DO-NOT-LOSE-ME',

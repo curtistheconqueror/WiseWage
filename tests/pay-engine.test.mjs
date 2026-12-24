@@ -282,7 +282,7 @@ const gross = (sessions, c = cfg) => {
 {
   /* Curtis's roster: Sun–Thu, 2:00 PM to 10:30 PM. The shift that matters runs past
      midnight, which is exactly where a naive "same calendar day" test falls over. */
-  const c = { ...E.DEFAULTS, rate: 37.78, otMultiplier: 1.5, otMode: 'shift',
+  const c = { ...E.DEFAULTS, rate: 34.40, otMultiplier: 1.5, otMode: 'shift',
               shiftThreshold: 8, weekStartDay: 0, lunchMins: 30,
               schedStart: '14:00', schedEnd: '22:30',
               workDays: [true,true,true,true,true,false,false],
@@ -2906,7 +2906,7 @@ group('Robustness');
   /* 2 PM - 10:30 PM with a half-hour lunch, 15 cents an hour after 6 PM. The lunch falls at
      7 PM, so four of the eight paid hours qualify — exactly half, which is what the stub
      this was built from shows. */
-  const c = { ...E.DEFAULTS, rate: 37.78, otMultiplier: 1.5, otMode: 'shift', shiftThreshold: 8,
+  const c = { ...E.DEFAULTS, rate: 34.40, otMultiplier: 1.5, otMode: 'shift', shiftThreshold: 8,
               lunchMins: 30, schedStart: '14:00', schedEnd: '22:30',
               workDays: [true, true, true, true, true, false, false],
               holidays: [], banks: [], daysOff: [], vacations: [],
@@ -2924,7 +2924,7 @@ group('Robustness');
   near('eight paid hours in the shift', r.t.hours, 8);
   near('four of them after six', r.n.hours, 4);
   near('worth sixty cents', r.n.pay, 0.6);
-  near('and the shift is worth base plus that', r.t.gross, 8 * 37.78 + 0.6);
+  near('and the shift is worth base plus that', r.t.gross, 8 * 34.40 + 0.6);
 
   // Eight shifts, the shape of a fortnight.
   const two = [12, 13, 14, 15, 19, 20, 21, 22].map(shift);
@@ -2935,7 +2935,7 @@ group('Robustness');
 
   // Turned off it changes nothing at all.
   near('off, the hours are the same', span(two, off).t.hours, 64);
-  near('and the money is base only',  span(two, off).t.gross, 64 * 37.78);
+  near('and the money is base only',  span(two, off).t.gross, 64 * 34.40);
   near('with no differential to report', span(two, off).n.hours, 0);
 
   // A day shift never touches the window.
@@ -2960,7 +2960,7 @@ group('Robustness');
      last two at time and a half on the higher rate. Not the whole shift at the higher rate:
      the premium only ever touches the hours inside the window. */
   near('the shift totals base outside the window and base-plus inside it',
-       long.t.gross, 4 * 37.78 + 4 * 37.93 + 2 * 37.93 * 1.5);
+       long.t.gross, 4 * 34.40 + 4 * 34.55 + 2 * 34.55 * 1.5);
 
   // Paid leave is not time on the clock.
   const withHol = { ...c, holidays: E.HOLIDAY_DEFAULTS(), holidayNeedsAdjacent: false,
@@ -3004,7 +3004,7 @@ group('Robustness');
 
 /* ---------------- federal tax not withheld while exempt ---------------- */
 {
-  const c = { ...E.DEFAULTS, rate: 37.78, otMultiplier: 1.5, otMode: 'weekly', weeklyThreshold: 40,
+  const c = { ...E.DEFAULTS, rate: 34.40, otMultiplier: 1.5, otMode: 'weekly', weeklyThreshold: 40,
               lunchMins: 30, schedStart: '14:00', schedEnd: '22:30',
               workDays: [false, true, true, true, true, true, false],
               holidays: [], banks: [], daysOff: [], vacations: [],
@@ -3144,15 +3144,15 @@ group('Robustness');
      Math.abs((justOver - justUnder) - (0.12 + 0.22)) < 1e-6,
      '$' + (justOver - justUnder).toFixed(4));
 
-  /* One period of withholding, annualized and brought back. At $37.78 for 80 hours the
-     annual taxable is 26 periods of $3,022.40 less the standard deduction. */
-  const per = E.fedWithholding(3022.40, 26, 'single', 0);
-  const annual = 3022.40 * 26 - 16100;
+  /* One period of withholding, annualized and brought back. At $34.40 for 80 hours the
+     annual taxable is 26 periods of $2,752.00 less the standard deduction. */
+  const per = E.fedWithholding(2752.00, 26, 'single', 0);
+  const annual = 2752.00 * 26 - 16100;
   near('a period of withholding is the annual figure divided back',
        per, E.bracketTax(annual, T.fed.single.brackets) / 26);
   ok('which at that wage is roughly a tenth of the check',
-     per / 3022.40 > 0.09 && per / 3022.40 < 0.14,
-     (100 * per / 3022.40).toFixed(1) + '%');
+     per / 2752.00 > 0.09 && per / 2752.00 < 0.14,
+     (100 * per / 2752.00).toFixed(1) + '%');
 
   /* Effective rate rises with income; marginal rate is the higher number and always
      above it. This is the whole point of the table being progressive. */
@@ -3164,16 +3164,16 @@ group('Robustness');
 
   // Dependents come off the tax, not the income, and never below zero.
   ok('two dependents cut a period more than one does',
-     E.fedWithholding(3022.40, 26, 'single', 2) < E.fedWithholding(3022.40, 26, 'single', 1));
+     E.fedWithholding(2752.00, 26, 'single', 2) < E.fedWithholding(2752.00, 26, 'single', 1));
   near('enough dependents floor it at zero',
-       E.fedWithholding(3022.40, 26, 'single', 20), 0);
+       E.fedWithholding(2752.00, 26, 'single', 20), 0);
   ok('married withholds less than single on the same check',
-     E.fedWithholding(3022.40, 26, 'married', 0) < per);
+     E.fedWithholding(2752.00, 26, 'married', 0) < per);
   ok('head of household sits between the two',
-     E.fedWithholding(3022.40, 26, 'hoh', 0) < per &&
-     E.fedWithholding(3022.40, 26, 'hoh', 0) > E.fedWithholding(3022.40, 26, 'married', 0));
+     E.fedWithholding(2752.00, 26, 'hoh', 0) < per &&
+     E.fedWithholding(2752.00, 26, 'hoh', 0) > E.fedWithholding(2752.00, 26, 'married', 0));
   near('an unknown filing status falls back to single',
-       E.fedWithholding(3022.40, 26, 'nonsense', 0), per);
+       E.fedWithholding(2752.00, 26, 'nonsense', 0), per);
 }
 
 /* ================== ending a shift nobody ended ==================
@@ -3182,7 +3182,7 @@ group('Robustness');
    it. Nothing used that end to stop anything, and the banner that noticed only ever asked
    while the clock kept climbing behind the question. */
 {
-  const c = { rate: 37.78, otMode: 'eight40', otMultiplier: 1.5, weeklyThreshold: 40,
+  const c = { rate: 34.40, otMode: 'eight40', otMultiplier: 1.5, weeklyThreshold: 40,
               schedStart: '14:00', schedEnd: '22:30', autoOut: true,
               workDays: [true,true,true,true,true,false,false],
               holidays: [], banks: [], daysOff: [], vacations: [],

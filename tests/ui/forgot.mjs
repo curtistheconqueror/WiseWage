@@ -30,7 +30,7 @@ const T = (d,h,mi=0) => Date.UTC(2026, 7, d, h+5, mi);      // CDT
 
 /* Curtis's roster: Sun–Thu, 2:00 PM to 10:30 PM, half-hour lunch, per-shift overtime —
    the rule under which a forgotten punch is most expensive. */
-const CFG = { rate:37.78, otMultiplier:1.5, otMode:'shift', weeklyThreshold:40,
+const CFG = { rate:34.40, otMultiplier:1.5, otMode:'shift', weeklyThreshold:40,
   periodThreshold:80, dailyThreshold:8, shiftThreshold:8, weekStartDay:0,
   periodAnchor:'2026-08-09', periodLengthDays:14, payDateOffsetDays:13,
   schedStart:'14:00', schedEnd:'22:30', lunchMins:30,

@@ -26,7 +26,7 @@ const T=(m,d,h=14,mi=0)=>Date.UTC(2026,m,d,h+5,mi);       // America/Chicago, CD
 const ss=[]; let id=0;
 for (const [m,days] of [[5,[1,2,3,4,5,8,9,10,11,12,15,16,17,18,19]],[6,[6,7,8,9,10,13,14,15,16,17,20,21,22,23,24]]])
   for (const d of days) ss.push({id:'s'+(id++),start:T(m,d,14),end:T(m,d,22,30)});
-const seed=(net={})=>({configured:true,cfg:{rate:37.78,otMultiplier:1.5,otMode:'weekly',
+const seed=(net={})=>({configured:true,cfg:{rate:34.40,otMultiplier:1.5,otMode:'weekly',
   weeklyThreshold:40,periodThreshold:80,dailyThreshold:8,shiftThreshold:8,weekStartDay:0,
   periodAnchor:'2026-06-01',periodLengthDays:14,payDateOffsetDays:13,
   schedStart:'14:00',schedEnd:'22:30',lunchMins:30,

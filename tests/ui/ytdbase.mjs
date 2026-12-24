@@ -26,7 +26,7 @@ const T=(m,d,h,mi=0)=>Date.UTC(2026,m,d,h+5,mi);          // America/Chicago, CD
 // Ten shifts in July, all before the stub date; two in August, after it.
 const before=[]; for(let i=0;i<10;i++){const d=13+i; before.push({id:'b'+i,start:T(6,d,14),end:T(6,d,22,30)});}
 const after=[{id:'a1',start:T(7,3,14),end:T(7,3,22,30)},{id:'a2',start:T(7,4,14),end:T(7,4,22,30)}];
-const seed=(over={})=>({configured:true,cfg:{rate:37.78,otMultiplier:1.5,otMode:'shift',
+const seed=(over={})=>({configured:true,cfg:{rate:34.40,otMultiplier:1.5,otMode:'shift',
   weeklyThreshold:40,periodThreshold:80,dailyThreshold:8,shiftThreshold:8,weekStartDay:0,
   periodAnchor:'2026-07-12',periodLengthDays:14,payDateOffsetDays:13,
   schedStart:'14:00',schedEnd:'22:30',lunchMins:30,
@@ -57,7 +57,7 @@ console.log('\n━━ Twelve shifts logged, nothing carried in ━━');
 let p = await boot(ctx, seed(), NOW);
 const tracked = await num(p,'#yGross');
 console.log('       YTD ' + tracked.toFixed(2));
-ok('96 paid hours at 37.78', Math.abs(tracked-96*37.78)<0.02, tracked.toFixed(2));
+ok('96 paid hours at 34.40', Math.abs(tracked-96*34.40)<0.02, tracked.toFixed(2));
 
 console.log('\n━━ Carrying in a stub that already covers ten of them ━━');
 await openDisclosure(p, 'yProjection'); await p.click('#yBaseBtn'); await p.waitForTimeout(350);
@@ -69,8 +69,8 @@ const withBase = await num(p,'#yGross');
 const det = await p.textContent('#yDet');
 console.log('       YTD ' + withBase.toFixed(2) + '   ' + det.replace(/\s+/g,' '));
 ok('the ten July shifts are not counted twice',
-   Math.abs(withBase-(5000+16*37.78))<0.02, withBase.toFixed(2));
-ok('only the two August shifts are added on', det.includes('$604.48'), det);
+   Math.abs(withBase-(5000+16*34.40))<0.02, withBase.toFixed(2));
+ok('only the two August shifts are added on', det.includes('$550.40'), det);
 ok('and the sum is spelled out', det.includes('carried in') && det.includes('tracked'), det);
 ok('naming the date it runs through', det.includes('Jul 25'), det);
 
@@ -79,7 +79,7 @@ await openDisclosure(p, 'yProjection'); await p.click('#yBaseBtn'); await p.wait
 await p.fill('#yBaseThrough',''); await p.click('#yBaseSave'); await p.waitForTimeout(600);
 const noDate = await num(p,'#yGross');
 console.log('       YTD ' + noDate.toFixed(2));
-ok('everything logged is added to the stub', Math.abs(noDate-(5000+96*37.78))<0.02, noDate.toFixed(2));
+ok('everything logged is added to the stub', Math.abs(noDate-(5000+96*34.40))<0.02, noDate.toFixed(2));
 
 console.log('\n━━ The projection holds still while you are on the clock ━━');
 await p.close();

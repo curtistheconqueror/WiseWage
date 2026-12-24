@@ -33,7 +33,7 @@ const ctx=await b.newContext({viewport:{width:390,height:844},timezoneId:'Americ
 const p=await ctx.newPage();
 p.on('pageerror',e=>{console.log('  PAGE ERROR:',e.message);fails++;});
 const SEED={configured:true, mode:'full',
-  cfg:{rate:37.78,otMode:'eight40',schedStart:'14:00',schedEnd:'22:30',
+  cfg:{rate:34.40,otMode:'eight40',schedStart:'14:00',schedEnd:'22:30',
        workDays:[true,true,true,true,true,false,false],
        periodAnchor:'2026-09-06',periodLengthDays:14,payDateOffsetDays:13,
        holidays:[],banks:[],daysOff:[],vacations:[]},

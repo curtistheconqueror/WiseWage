@@ -35,7 +35,7 @@ await p.clock.install({ time: NOW });
 await p.addInitScript(()=>{ if(sessionStorage.__s)return; sessionStorage.__s=1;
   const st=new Date(2026,8,9,14,0,0);
   localStorage.setItem('payclock.v1', JSON.stringify({configured:true, mode:'full',
-    cfg:{rate:37.78,otMode:'eight40',schedStart:'14:00',schedEnd:'22:30',lunchMins:0,
+    cfg:{rate:34.40,otMode:'eight40',schedStart:'14:00',schedEnd:'22:30',lunchMins:0,
          workDays:[true,true,true,true,true,false,false],
          periodAnchor:'2026-09-06',periodLengthDays:14,holidays:[],banks:[],daysOff:[],vacations:[]},
     sessions:[], activeStart:st.getTime(), sound:false, ui:{open:{hero:true}}}));

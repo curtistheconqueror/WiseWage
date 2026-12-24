@@ -25,7 +25,7 @@ const b = await chromium.launch({ executablePath: process.env.PW_CHROME || undef
 
 const at = (mo, d, h, mi = 0) => +new Date(2026, mo - 1, d, h, mi);
 const sh = (id, mo, d, job = 'j1') => ({ id, jobId: job, start: at(mo, d, 14), end: at(mo, d, 22, 30), note: '' });
-const CFG = { rate: 37.78, otMode: 'eight40', otMultiplier: 1.5, weeklyThreshold: 40,
+const CFG = { rate: 34.40, otMode: 'eight40', otMultiplier: 1.5, weeklyThreshold: 40,
   schedStart: '14:00', schedEnd: '22:30', lunchMins: 30,
   workDays: [true, true, true, true, true, false, false],
   periodAnchor: '2026-07-26', periodLengthDays: 14, payDateOffsetDays: 11,

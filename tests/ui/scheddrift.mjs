@@ -33,7 +33,7 @@ const WRONG = { schedStart: '13:18', schedEnd: '01:06' };
 const REAL  = { start: '14:00', end: '22:30' };
 
 const CFG = over => Object.assign({
-  rate: 37.78, otMode: 'eight40', otMultiplier: 1.5, weeklyThreshold: 40, dailyThreshold: 8,
+  rate: 34.40, otMode: 'eight40', otMultiplier: 1.5, weeklyThreshold: 40, dailyThreshold: 8,
   workDays: [true, true, true, true, true, false, false], lunchMins: 30,
   periodAnchor: '2026-11-01', periodLengthDays: 14, payDateOffsetDays: 11,
   holidays: [], banks: [], daysOff: [], vacations: [] }, over);

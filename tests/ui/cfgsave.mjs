@@ -29,7 +29,7 @@ const ok = (n, c, x='') => { console.log(`  ${c ? 'ok  ' : 'FAIL'} ${n}${x ? '  
 const b = await chromium.launch({ executablePath: process.env.PW_CHROME || undefined });
 
 const SEED = { configured: true, mode: 'full',
-  cfg: { rate: 37.78, otMode: 'eight40', otMultiplier: 1.5, weeklyThreshold: 40,
+  cfg: { rate: 34.40, otMode: 'eight40', otMultiplier: 1.5, weeklyThreshold: 40,
          schedStart: '14:00', schedEnd: '22:30', lunchMins: 30,
          workDays: [true, true, true, true, true, false, false],
          periodAnchor: '2026-11-01', periodLengthDays: 14, payDateOffsetDays: 11,

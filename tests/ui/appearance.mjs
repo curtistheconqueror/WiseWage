@@ -19,7 +19,7 @@ const srv=http.createServer((q,r)=>{let p=decodeURIComponent(q.url.split('?')[0]
 let fails=0; const ok=(n,c,x='')=>{console.log(`  ${c?'ok  ':'FAIL'} ${n}${x?'  → '+x:''}`); if(!c)fails++;};
 const b=await chromium.launch({executablePath: CHROME});
 const T=(d,h)=>Date.UTC(2026,7,d,h+5,0);
-const seed={configured:true,cfg:{rate:37.78,otMultiplier:1.5,otMode:'weekly',weeklyThreshold:40,
+const seed={configured:true,cfg:{rate:34.40,otMultiplier:1.5,otMode:'weekly',weeklyThreshold:40,
   periodThreshold:80,dailyThreshold:8,shiftThreshold:8,weekStartDay:0,periodAnchor:'2026-08-09',
   periodLengthDays:14,payDateOffsetDays:13,schedStart:'14:00',schedEnd:'22:30',lunchMins:30,
   workDays:[true,true,true,true,true,false,false]},

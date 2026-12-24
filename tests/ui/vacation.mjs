@@ -219,7 +219,7 @@ console.log('\n━━ A whole period of vacation says so ━━');
   await pv.clock.install({ time: new Date(2026, 9, 3, 12, 0) });     // Sat Oct 3 2026
   await pv.addInitScript(() => { if (sessionStorage.__s) return; sessionStorage.__s = 1;
     localStorage.setItem('payclock.v1', JSON.stringify({ configured:true, mode:'full',
-      cfg:{ rate:37.78, otMode:'eight40', schedStart:'14:00', schedEnd:'22:30', lunchMins:30,
+      cfg:{ rate:34.40, otMode:'eight40', schedStart:'14:00', schedEnd:'22:30', lunchMins:30,
             workDays:[true,true,true,true,true,false,false],        // Sun-Thu
             periodAnchor:'2026-09-06', periodLengthDays:14, payDateOffsetDays:13,
             holidays:[], banks:[], daysOff:[],

@@ -19,7 +19,7 @@ const srv=http.createServer((q,r)=>{let p=decodeURIComponent(q.url.split('?')[0]
 let fails=0; const ok=(n,c,x='')=>{console.log(`  ${c?'ok  ':'FAIL'} ${n}${x?'  → '+x:''}`); if(!c)fails++;};
 const b=await chromium.launch({executablePath: CHROME});
 const T=(d,h)=>Date.UTC(2026,7,d,h+5,0);
-const seed={configured:true,cfg:{rate:37.78,otMultiplier:1.5,otMode:'weekly',weeklyThreshold:40,
+const seed={configured:true,cfg:{rate:34.40,otMultiplier:1.5,otMode:'weekly',weeklyThreshold:40,
   periodThreshold:80,dailyThreshold:8,shiftThreshold:8,weekStartDay:0,periodAnchor:'2026-08-09',
   periodLengthDays:14,payDateOffsetDays:13,schedStart:'14:00',schedEnd:'22:30',lunchMins:30,
   workDays:[true,true,true,true,true,false,false],clock24:false,
@@ -116,7 +116,7 @@ ok('jobs names the job', /\w/.test(S('gJobs')), S('gJobs'));
 ok('every group has a summary',
    Object.keys(sums).every(k=>sums[k].length>0),
    Object.keys(sums).filter(k=>!sums[k]).join(',')||'none empty');
-ok('pay names the rate and the rule', /37\.78/.test(S('gPay')) && /40 h a week/.test(S('gPay')), S('gPay'));
+ok('pay names the rate and the rule', /34\.40/.test(S('gPay')) && /40 h a week/.test(S('gPay')), S('gPay'));
 ok('period names its length and payday',
    /14 days/.test(S('gPeriod')) && /13 days after/.test(S('gPeriod')), S('gPeriod'));
 ok('schedule names hours, days and lunch',
@@ -138,7 +138,7 @@ ok('changing the rate updates its summary', /44\.50/.test(await p.textContent('#
 await p.selectOption('#cMode','eighty80'); await p.waitForTimeout(500);
 ok('and so does changing the rule',
    /8 h a day or 80 h a period/.test(await p.textContent('#sumPay')), await p.textContent('#sumPay'));
-await p.selectOption('#cMode','weekly'); await p.fill('#cRate','37.78');
+await p.selectOption('#cMode','weekly'); await p.fill('#cRate','34.40');
 await p.dispatchEvent('#cRate','change'); await p.waitForTimeout(400);
 
 console.log('\n━━ Which groups are open is remembered ━━');

@@ -249,7 +249,7 @@ console.log('\n━━ The log divides overtime into before and after, like a clo
   const D=(d,h,mi=0)=>Date.UTC(2026,8,d,h+5,mi);
   const ctxC=await b.newContext({viewport:{width:1100,height:2600},
     timezoneId:'America/Chicago',locale:'en-US'});
-  const seed={configured:true,cfg:{rate:37.78,otMode:'eight40',weeklyThreshold:40,shiftThreshold:8,
+  const seed={configured:true,cfg:{rate:34.40,otMode:'eight40',weeklyThreshold:40,shiftThreshold:8,
     otMultiplier:1.5,periodAnchor:'2026-09-06',periodLengthDays:14,payDateOffsetDays:13,
     weekStartDay:0,workDays:[true,true,true,true,true,false,false],
     schedStart:'14:00',schedEnd:'22:30',lunchMins:30,offDayOt:true,holidays:[],banks:[],daysOff:[]},

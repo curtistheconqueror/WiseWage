@@ -20,7 +20,7 @@ let fails=0; const ok=(n,c,x='')=>{console.log(`  ${c?'ok  ':'FAIL'} ${n}${x?'  
 const b=await chromium.launch({executablePath: CHROME});
 const ctx=await b.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,
   deviceScaleFactor:3,timezoneId:'America/Chicago',locale:'en-US'});
-const full={configured:true,cfg:{rate:37.78,otMultiplier:1.5,otMode:'weekly',weeklyThreshold:40,
+const full={configured:true,cfg:{rate:34.40,otMultiplier:1.5,otMode:'weekly',weeklyThreshold:40,
   periodThreshold:80,dailyThreshold:8,shiftThreshold:8,weekStartDay:0,periodAnchor:'2026-08-09',
   periodLengthDays:14,payDateOffsetDays:13,schedStart:'14:00',schedEnd:'22:30',lunchMins:30,
   workDays:[false,true,true,true,true,true,false]},sessions:[],absences:[],activeStart:null,

@@ -23,7 +23,7 @@ let fails=0; const ok=(n,c,x='')=>{console.log(`  ${c?'ok  ':'FAIL'} ${n}${x?'  
 const b=await chromium.launch({executablePath: CHROME});
 const T=(d,h,mi=0)=>Date.UTC(2026,6,d,h+5,mi);          // America/Chicago, CDT
 const shifts=[12,13,14,15,19,20,21,22].map(d=>({id:'s'+d,start:T(d,14),end:T(d,22,30)}));
-const seed=(cfgOver={})=>({configured:true,cfg:{rate:37.78,otMultiplier:1.5,otMode:'shift',
+const seed=(cfgOver={})=>({configured:true,cfg:{rate:34.40,otMultiplier:1.5,otMode:'shift',
   weeklyThreshold:40,periodThreshold:80,dailyThreshold:8,shiftThreshold:8,weekStartDay:0,
   periodAnchor:'2026-07-12',periodLengthDays:14,payDateOffsetDays:13,
   schedStart:'14:00',schedEnd:'22:30',lunchMins:30,
@@ -72,14 +72,14 @@ ok('half the hours qualify', note.includes('32.00 h'), note);
 ok('named with the time it starts', note.includes('6:00 PM'), note);
 ok('and the rate', note.includes('$0.15/h'), note);
 ok('and what it came to', note.includes('$4.80'), note);
-ok('the gross includes it', f[3]==='$2,422.72', f[3]);   // 64 x 37.78 + 4.80
+ok('the gross includes it', f[3]==='$2,206.40', f[3]);   // 64 x 34.40 + 4.80
 
 console.log('\n━━ Turned off, nothing changes but the money ━━');
 await p.close();
 p = await boot(ctx, seed({nightOn:false}), NOW);
 f = await foot(p);
 ok('same hours', f[1]==='64.00', f[1]);
-ok('base pay only', f[3]==='$2,417.92', f[3]);           // 64 x 37.78
+ok('base pay only', f[3]==='$2,201.60', f[3]);           // 64 x 34.40
 ok('and no line to reconcile', !(await p.isVisible('#nightNote')));
 
 console.log('\n━━ The settings say what it means for your own shift ━━');
@@ -97,11 +97,11 @@ ok('with what it is worth a shift', cn.includes('$0.60'), cn);
 console.log('\n━━ Changing it takes effect at once ━━');
 await p.fill('#cNightRate','1.25'); await p.dispatchEvent('#cNightRate','change'); await p.waitForTimeout(600);
 f = await foot(p);
-ok('the gross moves', f[3]==='$2,457.92', f[3]);          // 64 x 37.78 + 32 x 1.25
+ok('the gross moves', f[3]==='$2,241.60', f[3]);          // 64 x 34.40 + 32 x 1.25
 ok('and the line follows', (await p.textContent('#nightNote')).includes('$40.00'),
    await p.textContent('#nightNote'));
 await p.selectOption('#cNightOn','0'); await p.waitForTimeout(500);
-ok('switching it off puts the money back', (await foot(p))[3]==='$2,417.92', (await foot(p))[3]);
+ok('switching it off puts the money back', (await foot(p))[3]==='$2,201.60', (await foot(p))[3]);
 
 console.log('\n━━ A day shift is untouched ━━');
 await p.close();

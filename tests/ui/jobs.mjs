@@ -35,7 +35,7 @@ const T = (d, h) => Date.UTC(2026, 7, d, h + 5, 0);          // America/Chicago,
 
 /* A save written before jobs existed: config at the top level, shifts with no jobId. */
 const OLD = { configured: true,
-  cfg: { rate: 37.78, otMultiplier: 1.5, otMode: 'weekly', weeklyThreshold: 40,
+  cfg: { rate: 34.40, otMultiplier: 1.5, otMode: 'weekly', weeklyThreshold: 40,
          periodThreshold: 80, dailyThreshold: 8, shiftThreshold: 8, weekStartDay: 0,
          periodAnchor: '2026-08-09', periodLengthDays: 14, payDateOffsetDays: 13,
          schedStart: '14:00', schedEnd: '22:30', lunchMins: 30,
@@ -67,7 +67,7 @@ let p = await boot(OLD, T(12, 16));
 let d = await stored(p);
 ok('there is exactly one job', Array.isArray(d.jobs) && d.jobs.length === 1,
    JSON.stringify((d.jobs || []).map(j => j.name)));
-ok('it carries the whole config', d.jobs[0].cfg.rate === 37.78 && d.jobs[0].cfg.lunchMins === 30,
+ok('it carries the whole config', d.jobs[0].cfg.rate === 34.40 && d.jobs[0].cfg.lunchMins === 30,
    '$' + d.jobs[0].cfg.rate + ' / ' + d.jobs[0].cfg.lunchMins + ' min');
 ok('and it is the active one', d.activeJob === d.jobs[0].id, d.activeJob);
 ok('every shift is stamped with it', d.sessions.every(s => s.jobId === d.jobs[0].id),
@@ -84,7 +84,7 @@ const c = await p.evaluate(() => ({
   sameObject: state.cfg === activeJob().cfg,
   enumerable: Object.keys(state).includes('cfg')
 }));
-ok('reading it gives the active job\'s config', c.read === 37.78, String(c.read));
+ok('reading it gives the active job\'s config', c.read === 34.40, String(c.read));
 ok('it IS the job\'s config, not a copy', c.sameObject);
 ok('but it never serialises', !c.enumerable);
 await p.evaluate(() => { state.cfg.rate = 41.5; save(); });
@@ -92,7 +92,7 @@ await p.waitForTimeout(300);
 d = await stored(p);
 ok('writing through it lands on the job', d.jobs[0].cfg.rate === 41.5, String(d.jobs[0].cfg.rate));
 ok('and still nowhere else', d.cfg === undefined);
-await p.evaluate(() => { state.cfg.rate = 37.78; save(); });
+await p.evaluate(() => { state.cfg.rate = 34.40; save(); });
 
 console.log('\n━━ Migration runs once, not every load ━━');
 const before = JSON.stringify((await stored(p)).jobs);
@@ -148,7 +148,7 @@ const backup = await p.evaluate(() => {
 const bk = JSON.parse(backup);
 ok('the backup carries the jobs', Array.isArray(bk.jobs) && bk.jobs.length === 1);
 ok('and the active one', bk.activeJob === bk.jobs[0].id);
-ok('and still writes cfg for older copies of the app', bk.cfg && bk.cfg.rate === 37.78,
+ok('and still writes cfg for older copies of the app', bk.cfg && bk.cfg.rate === 34.40,
    bk.cfg ? '$' + bk.cfg.rate : '(missing)');
 
 const roundTrip = await p.evaluate(txt => {
@@ -156,7 +156,7 @@ const roundTrip = await p.evaluate(txt => {
   return { jobs: state.jobs.length, rate: state.cfg.rate, stamped: state.sessions.every(s => s.jobId) };
 }, backup);
 ok('restoring it gives one job back', roundTrip.jobs === 1, String(roundTrip.jobs));
-ok('with the rate intact', roundTrip.rate === 37.78, String(roundTrip.rate));
+ok('with the rate intact', roundTrip.rate === 34.40, String(roundTrip.rate));
 ok('and every shift stamped', roundTrip.stamped);
 
 // A backup written before jobs existed has to come back as one job.
