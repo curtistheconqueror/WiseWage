@@ -168,6 +168,11 @@ await p.click('#nSave');
 /* The trip up here used to be one-way: this panel is ~10,000px above the calculator that
    links to it, and closing it left you at the top of the app with a long scroll back to
    whatever you were doing. */
+/* Wait to arrive before waiting to be still: a loaded runner can stall mid-scroll for longer
+   than the quiet polls, which read as "stopped 600px short". If it never arrives this gives
+   up and the assertion below still fails. */
+await p.waitForFunction(y0 => Math.abs(window.scrollY - y0) < 200, wasAt, { timeout: 15000, polling: 100 })
+  .catch(() => {});
 await p.evaluate(()=>{ window.__scrollWatch = null; });
 await p.waitForFunction(() => {
   const y = Math.round(window.scrollY);
