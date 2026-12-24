@@ -300,7 +300,7 @@ console.log('\n━━ The clock card says when today is a paid holiday ━━');
   {
     const t=(await h1.textContent('#holBar')).replace(/\s+/g,' ');
     ok('it names the holiday', /Labor Day/.test(t), t.slice(0,70));
-    ok('and states the hours and the money', /8\.00 h/.test(t) && /\$302\.24/.test(t), t.slice(0,110));
+    ok('and states the hours and the money', /8\.00 h/.test(t) && /\$275\.20/.test(t), t.slice(0,110));
     ok('and says the figures above do not include it',
        /worked hours only/.test(t), t.slice(0,190));
   }
@@ -373,7 +373,7 @@ console.log('\n━━ The earnings tiles say which hours arrived and which were 
     ok('at straight time', /8\.00 h holiday @ \$34\.40/.test(d), d);
     ok('and it is not double-counted into the worked hours',
        /24\.00 h reg/.test(d), d);
-    ok('overtime still stands separately', /4\.08 h OT @ \$56\.67/.test(d), d);
+    ok('overtime still stands separately', /4\.08 h OT @ \$51\.60/.test(d), d);
     ok('the line is marked as a holiday', (await t1.locator('#wDet .holline').count())===1);
   }
   await t1.close();

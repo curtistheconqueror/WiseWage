@@ -4,7 +4,7 @@
 architecture.** This file is the current state and the road ahead. `PLAN.md` is the
 professions/multi-job design and has not changed.
 
-Current preview candidate: **v103** (not live until approved). 18 guards, 992 engine assertions, 81 UI suites. All three run in CI on every push.
+Current build: **v104**. 18 guards, 992 engine assertions, 81 UI suites. All three run in CI on every push.
 
 ---
 
@@ -268,7 +268,13 @@ box under auto clock-in (`state.autoAsk`, on by default) turns it off.
 
 ---
 
-## Minimalist workflow (v103 preview)
+## Clock figures (v104)
+
+Each figure on the clock card is named above itself, large: "this shift" and "pay period total".
+The rate-per-minute and live-total line under a running figure was removed as noise; `#liveline`
+now shows only "ready at" when clocked out and the unpaid-lunch pause.
+
+## Minimalist workflow (v103)
 
 Clock-first layout, current payday directly below period earnings, calculation-only Run action,
 aligned What If inputs, a compact Shift Log header, one Earnings card with Pay period and

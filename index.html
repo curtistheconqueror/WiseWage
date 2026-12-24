@@ -1098,7 +1098,12 @@
   #hero .primary-punch .btn{width:100%;min-height:50px;max-width:320px}
   #hero .clock-period-summary{border-top:1px solid var(--border);margin-top:17px;padding-top:4px}
   #hero .clock-period-summary .permoney{font-size:clamp(25px,7vw,34px)}
-  #hero .clock-period-summary .permoneyLbl{letter-spacing:.4px;text-transform:none;margin:0}
+  #hero #moneyLbl,#hero .clock-period-summary .permoneyLbl{color:var(--ink);opacity:.72;
+    font-size:21px;font-weight:800;line-height:1.3;letter-spacing:3px;text-transform:uppercase}
+  #hero #moneyLbl{margin:18px 0 0}
+  #hero #money{margin-top:2px}
+  #hero .clock-period-summary .permoneyLbl{font-size:18px;letter-spacing:2px;margin:14px 0 0}
+  #hero .clock-period-summary .permoney{margin-top:2px}
   #hero .clock-display{padding-bottom:2px}
   #hero .clock-display .seg{margin-top:4px}
   #totals>h2{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,auto);gap:8px}
@@ -1624,12 +1629,11 @@
     <div class="paymode" id="payMode">
       <button data-p="gross" class="on">GROSS</button><button data-p="net">NET</button>
     </div>
-    <div class="money" id="money">$0.00</div>
-    <!-- The one number on this card whose identity was never stated. The three below it all
-         say what they are; this one was left to be inferred from the status line, and it is
-         the figure people look at most. Hidden when clocked out, where the line underneath
-         already says "ready at ... / hr" and there is no shift to label. -->
+    <!-- Says what the big number is, above it, so the figure people look at most is named
+         before it is read. Hidden when clocked out, where the line underneath already says
+         "ready at ... / hr" and there is no shift to label. -->
     <div class="moneylbl hide" id="moneyLbl">this shift</div>
+    <div class="money" id="money">$0.00</div>
     <div class="netline hide" id="netline"></div>
     <div class="liveline" id="liveline"></div>
     <!-- Split shifts: what today's split is doing, and the two taps to move it. -->
@@ -1659,8 +1663,8 @@
       <button class="btn go" id="punch">Clock In</button>
     </div>
     <div class="clock-period-summary">
-      <div class="permoney" id="permoney">$0.00</div>
       <div class="permoneyLbl" id="permoneyLbl">pay period total</div>
+      <div class="permoney" id="permoney">$0.00</div>
       <div class="clock-payday">Payday <span aria-hidden="true">·</span> <b id="clockPayday">—</b></div>
     </div>
     <details class="minimal-disclosure clock-display" id="clockDisplay">
@@ -6613,7 +6617,7 @@ var APP_NAME = 'WiseWage';
 /* Shown in the footer so "am I actually running the new build?" is answerable without
    guessing from whether a feature looks different. Must match CACHE in sw.js; a test
    asserts it, because a version marker that lies is worse than none. */
-var APP_BUILD = 'v103';
+var APP_BUILD = 'v104';
 var APP_ID   = 'wisewage';
 var APP_IDS  = { wisewage: 1, 'pay-clock': 1 };
 
@@ -7789,9 +7793,6 @@ function render(){
   // overtime" is asking about.
   var bucketH = bucketHoursAt(ledger, now, cfg, active ? '__active' : null);
   var inOt = active && bucketH >= ledger.threshold;
-  var rateNow = inOt ? ledger.otRate : cfg.rate;
-  if (active && onSplitAt(now)) rateNow = state.activeSplit.rate != null
-    ? state.activeSplit.rate : cfg.rate * state.activeSplit.pct / 100;
 
   /* ---- hero ---- */
   var hero = document.getElementById('hero');
@@ -7874,8 +7875,6 @@ function render(){
   document.getElementById('permoneyLbl').textContent = netOn ? 'gross pay period total' : 'pay period total';
   el('clockPayday').textContent = fdate(period.payDate);
 
-  var perUnit = state.unit === 'hr' ? rateNow : state.unit === 'min' ? rateNow / 60 : rateNow / 3600;
-  var unitName = state.unit === 'hr' ? 'hour' : state.unit === 'min' ? 'minute' : 'second';
   show('moneyLbl', !!active);
   /* An unexplained number that has stopped moving is its own kind of wrong. When a punch is
      past doubt its figure is frozen at the last hour that could plausibly have been worked,
@@ -7883,17 +7882,17 @@ function render(){
      The banner right below gives the whole story and the one-tap fix. */
   if (active){
     var capped = liveAccrualCap(now) < now;
-    el('moneyLbl').textContent = capped ? 'this shift · paused, see below' : 'this shift';
+    el('moneyLbl').textContent = holeMode ? 'take-home this period'
+      : capped ? 'this shift · paused, see below' : 'this shift';
     el('moneyLbl').style.color = capped ? 'var(--warn, #e8a33d)' : '';
   }
-  document.getElementById('liveline').innerHTML = active
-    ? 'earning <b>' + money(perUnit, state.unit === 'sec' ? 4 : state.unit === 'min' ? 4 : 2) + '</b> / ' + unitName
-      + ' &nbsp;·&nbsp; live <b>' + money(shift.gross, 4) + '</b>'
-    : 'ready at <b>' + money(cfg.rate) + '</b> / hr';
-  if (onLunch){
-    document.getElementById('liveline').innerHTML =
-      'money paused for the ' + cfg.lunchMins + ' min unpaid lunch · resumes ' + ptime(lw.end);
-  }
+  /* Nothing under the running figure: a rate per minute and a second, finer copy of the same
+     money were noise. The line is left for the two things nothing else says — the rate you
+     will start at, and why the money has stopped during lunch. */
+  document.getElementById('liveline').innerHTML = onLunch
+    ? 'money paused for the ' + cfg.lunchMins + ' min unpaid lunch · resumes ' + ptime(lw.end)
+    : active ? '' : 'ready at <b>' + money(cfg.rate) + '</b> / hr';
+  show('liveline', onLunch || !active);
   document.getElementById('seghint').textContent =
     state.unit === 'sec' ? 'stepping every second' :
     state.unit === 'min' ? 'stepping every minute' : 'stepping every hour';

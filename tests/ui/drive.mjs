@@ -123,7 +123,7 @@ await expectPay('MIN truncates to the whole minute', 'min');
 await page.click('#seg button[data-u="hr"]'); await page.waitForTimeout(150);
 ok('HR hint', (await T('#seghint')).includes('every hour'));
 await expectPay('HR truncates to the whole hour', 'hr');
-ok('live figure still shown alongside', (await T('#liveline')).includes('live'), await T('#liveline'));
+ok('no rate or second figure under the running money', !(await page.isVisible('#liveline')), await T('#liveline'));
 await page.click('#seg button[data-u="sec"]'); await page.waitForTimeout(150);
 ok('back to SEC', (await T('#seghint')).includes('every second'));
 await expectPay('SEC reflects every elapsed second', 'sec');
@@ -153,6 +153,18 @@ ok('day total = the banked shift, to the cent',
 ok('log footer totals the period', (await T('#logBody')).includes('Period total'));
 
 /* ---------------------------------------------------------------- */
+console.log('\nEach figure is named above itself');
+await boot('2026-07-27T13:00:00Z', { ...BASE, activeStart: day(27, 9) });
+{
+  const top = async sel => (await page.locator(sel).boundingBox()).y;
+  const size = sel => page.evaluate(s => parseFloat(getComputedStyle(document.querySelector(s)).fontSize), sel);
+  ok('THIS SHIFT sits above the shift money', await top('#moneyLbl') < await top('#money'));
+  ok('and the period label above the period money', await top('#permoneyLbl') < await top('#permoney'));
+  ok('both labels are large', await size('#moneyLbl') >= 20 && await size('#permoneyLbl') >= 17,
+     `${await size('#moneyLbl')} / ${await size('#permoneyLbl')}`);
+}
+
+/* ---------------------------------------------------------------- */
 console.log('\nRefresh mid-shift recovers the right amount');
 await boot('2026-07-27T13:00:00Z', { ...BASE, activeStart: day(27, 9) });
 await ff(3600_000);
@@ -175,13 +187,11 @@ await page.click('#punch'); await page.waitForTimeout(150);
 await ff(1.5 * 3600_000);                             // 39.5 h — still straight time
 ok('at 39.5 h still straight time', !(await T('#statusTxt')).includes('overtime'), await T('#statusTxt'));
 ok('no OT badge yet', (await T('#otBadge')).trim() === '');
-ok('still earning $0.0106/s', (await T('#liveline')).includes('0.0106'), await T('#liveline'));
 
 await ff(1.5 * 3600_000);                             // 41 h — day is 2 reg + 1 OT
 ok('flips into overtime', (await T('#statusTxt')).includes('overtime'), await T('#statusTxt'));
 ok('OT badge appears', (await T('#otBadge')).includes('1.5'), await T('#otBadge'));
 ok('hero switches to the OT treatment', await page.evaluate(() => document.getElementById('hero').classList.contains('ot')));
-ok('rate steps up to $57/hr ($0.0158/s)', (await T('#liveline')).includes('0.0158'), await T('#liveline'));
 ok('today split 2 reg + 1 OT = $133.00', Math.abs(await num('#dGross') - (2 * 38 + 57)) < 0.02, await T('#dGross'));
 ok('week detail breaks out the OT hours', (await T('#wDet')).includes('OT'), await T('#wDet'));
 ok('week gross = 40×38 + 1×57 = $1,577', Math.abs(await num('#wGross') - (40 * 38 + 57)) < 0.02, await T('#wGross'));
