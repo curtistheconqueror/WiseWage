@@ -51,7 +51,7 @@ const E = new Function(m[1] + `
            forgottenShift, FORGOT_FALLBACK_H, shiftShape,
            schedOutAt, autoOutAt, runawayOutAt, shiftCutAt, otAskUntil, RUNAWAY_H,
            schedDrift, SCHED_DRIFT_MIN,
-           timesOn, splitOn, splitSpan, schedHoursOn, schedEndMs, calendarPay,
+           timesOn, splitOn, splitSpan, schedHoursOn, schedEndMs, calendarPay, stubKind, parseStubText, stubPlan,
            pctSplit, itemBasis,
            fedNotWithheld, netBreakdown, periodNetView,
            TAX_YEAR, TAX2026, bracketTax, fedWithholding };
@@ -3375,6 +3375,77 @@ group('Robustness');
   /* 5 x 8 typed = 40, then Friday: holiday pay does not push anything into overtime. */
   r = E.calendarPay([d(20, 8), d(21, 8), d(22, 8), d(23, 8), d(24, 8)], c, 'accrue', 8, real).byDay;
   ok('holiday hours are not overtime hours', Object.values(r).every(x => x.otHours === 0));
+}
+
+/* ================== reading a pay stub ================== */
+{
+  /* An invented cheque: $2,000 gross, health pre-tax, a 4% and a 3% retirement line, two
+     loans, dues and support, federal tax blocked. */
+  const stub = { gross: 2000, filing: 'single', lines: [
+    { name: 'Social Security Tax', amount: 117.80 }, { name: 'Medicare Tax', amount: 27.55 },
+    { name: 'IL State Income Tax', amount: 87.12 },  { name: 'Federal Income Tax', amount: 0 },
+    { name: 'Med Plan Pretx', amount: 100, pretax: true }, { name: 'Union Dues', amount: 30 },
+    { name: '401k Vol', amount: 80, pretax: true },  { name: '401kMand', amount: 60, pretax: true },
+    { name: '401 Loan 1', amount: 150 }, { name: '401LoanB', amount: 45.5 }, { name: 'Court Order', amount: 200 } ] };
+  const nc = { filing: 'single', dependents: 0, state: 'IL', statePct: 4.95, view: 'net', items: [], pcts: [] };
+  const cfg = { rate: 25, periodLengthDays: 14 };
+  const plan = E.stubPlan(stub, nc, cfg);
+  const item = n => plan.patch.items.find(i => i.name === n);
+  const pct = n => plan.patch.pcts.find(i => i.name === n);
+  ok('retirement lines become percentages', pct('401k Vol').rate === 4 && pct('401kMand').rate === 3);
+  ok('taken before income tax only', pct('401k Vol').basis === 'income');
+  ok('a loan against a 401k is a fixed amount, not a percentage',
+     item('401 Loan 1').amount === 150 && item('401LoanB').basis === 'none');
+  ok('pre-tax health comes out before everything', item('Med Plan Pretx').basis === 'all');
+  ok('dues and orders are fixed and after tax', item('Union Dues').basis === 'none' && item('Court Order').basis === 'none');
+  ok('a federal line with nothing taken means exempt', plan.patch.fedExempt === true);
+  ok('the state rate is read back as the listed one', plan.patch.state === 'IL' && plan.patch.statePct === 4.95);
+  ok('the cheque worked both ways agrees', Math.abs(plan.stubTotal - plan.appTotal) < 0.05,
+     plan.stubTotal + ' vs ' + plan.appTotal);
+  ok('nothing is changed by reading it', nc.items.length === 0 && nc.fedExempt === undefined);
+
+  /* More pay: fixed lines hold, the rest move. */
+  const n2 = Object.assign({}, nc, plan.patch);
+  const a = E.netBreakdown(2000, 100, 425.5, n2, 26), b = E.netBreakdown(2600, 100, 425.5, n2, 26);
+  ok('on a bigger cheque the percentages and taxes grow', b.pctTotal > a.pctTotal && b.ss > a.ss && b.state > a.state);
+  ok('and the fixed amounts do not', a.posttax - 0 === b.posttax);
+
+  const fed = E.stubPlan({ gross: 2000, lines: [{ name: 'Federal Income Tax', amount: 400 }] }, nc, cfg);
+  ok('federal far from the estimate is taken from the cheque', fed.patch.fedOverride === 400 && fed.patch.fedExempt === false);
+  const pen = E.stubPlan({ gross: 2000, lines: [{ name: 'Medicare', amount: 29 }, { name: 'TRS Pension', amount: 180 }] }, nc, cfg);
+  ok('Medicare without Social Security is read as the pension case',
+     pen.patch.ssOn === false && pen.patch.pension.rate === 9 && pen.patch.pcts.length === 0);
+  ok('no gross pay is refused', !!E.stubPlan({ lines: [{ name: 'Dues', amount: 5 }] }, nc, cfg).error);
+  ok('no deductions is refused', !!E.stubPlan({ gross: 100, lines: [] }, nc, cfg).error);
+
+  const t = E.parseStubText('Gross Pay $2,000.00\n401k Vol -80.00* 1,234.00\nUnion Dues 30\nFederal Income Tax\n401 Loan 1  -150.00');
+  ok('typed lines: gross', t.gross === 2000);
+  ok('name kept, first figure taken, year to date ignored',
+     t.lines[0].name === '401k Vol' && t.lines[0].amount === 80 && t.lines[0].pretax === true, JSON.stringify(t.lines[0]));
+  ok('whole dollars and blank amounts are read', t.lines[1].amount === 30 && t.lines[2].amount === 0);
+  ok('digits in a name are not the amount', t.lines[3].name === '401 Loan 1' && t.lines[3].amount === 150);
+
+  /* Found in review of v105. */
+  const typed = E.parseStubText('401k 4.5% 90.00\nIL State 4.95 % 99.00\nUnion Dues 30 780\nLoan 1 150\nLoan 2 150 900\n457 200 400\nSection 125 50 650\nDental 12\nLoan 3');
+  ok('percentages and year-to-date columns are not taken for the amount',
+     typed.lines.map(l => l.amount).join() === '90,99,30,150,150,200,50,12,0', typed.lines.map(l => l.amount).join());
+  ok('and the names keep their own numbers',
+     typed.lines.map(l => l.name).join('|') === '401k 4.5%|IL State 4.95 %|Union Dues|Loan 1|Loan 2|457|Section 125|Dental|Loan 3',
+     typed.lines.map(l => l.name).join('|'));
+  ok('a US income tax is federal, not a state', E.stubKind('US Income Tax') === 'fed' && E.stubKind('EE Tax') !== 'state');
+  ok('FICA Med is Medicare', E.stubKind('FICA Med') === 'medicare' && E.stubKind('FICA') === 'ss');
+  ok('a state code typed in small letters is still read',
+     E.stubPlan({ gross: 2000, lines: [{ name: 'ca state tax', amount: 120 }] }, nc, cfg).patch.state === 'CA');
+  const fresh = E.stubPlan({ gross: 2000, lines: [{ name: 'Union Dues', amount: 30 }] },
+                           Object.assign({}, nc, { fedExempt: true, stateExempt: true }), cfg).patch;
+  ok('an old exempt setting does not carry into a new stub', fresh.fedExempt === false && fresh.stateExempt === false);
+  const trs = E.stubPlan({ gross: 2000, lines: [{ name: 'Medicare Tax', amount: 29 },
+    { name: 'TRS Pension', amount: 180 }, { name: '457 Plan', amount: 100 }] }, nc, cfg).patch;
+  ok('a public pension is set as the pension, not as one more percentage',
+     trs.ssOn === false && trs.pension.rate === 9 && trs.pcts.length === 1 && trs.pcts[0].name === '457 Plan',
+     JSON.stringify(trs.pension));
+  const none = E.stubPlan({ gross: 2000, lines: [{ name: 'Medicare Tax', amount: 29 }] }, nc, cfg).patch;
+  ok('and no Social Security always comes with that switch on', none.ssOn === false && none.pension.rate === 0);
 }
 
 /* ------------------------------------------------------------------ */

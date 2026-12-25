@@ -79,7 +79,7 @@ share an id, that the pay engine stays pure and stays ES5, that no external scri
 stylesheet has crept in, and that no API key is committed. Each one is there because
 breaking it has already cost something — see the notes in `tests/guards.mjs`.
 
-**The engine suite** is 992 assertions covering period and week boundaries, all six overtime
+**The engine suite** is 1019 assertions covering period and week boundaries, all six overtime
 rules, mid-shift threshold crossings, overnight and DST-spanning shifts, period rollover,
 auto-stop targets, the SEC/MIN/HR stepping, holidays and banked days off, absences and the
 make-up rule, vacation blocks, the shop-clock offset, the shift differential, the federal
@@ -99,7 +99,7 @@ npm run test:ui -- --shard=2/5         # one slice of five
 npm run test:all                       # guards, engine, then UI
 ```
 
-Eighty-one suites. Each starts its own static server, seeds
+Eighty-two suites. Each starts its own static server, seeds
 `localStorage`, installs a fixed clock and drives the real page — clocking in and out,
 editing shifts, changing settings, reloading, and checking what is actually on screen at
 phone and desktop sizes. A full run takes about seventeen minutes.
