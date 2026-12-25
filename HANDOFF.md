@@ -4,7 +4,7 @@
 architecture.** This file is the current state and the road ahead. `PLAN.md` is the
 professions/multi-job design and has not changed.
 
-Current build: **v105**. 18 guards, 1011 engine assertions, 82 UI suites. All three run in CI on every push.
+Current build: **v105**. 18 guards, 1019 engine assertions, 82 UI suites. All three run in CI on every push.
 
 ---
 

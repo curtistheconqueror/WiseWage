@@ -143,6 +143,46 @@ console.log('\n━━ 5. Scanning a photo ━━');
   await ctx.close();
 }
 
+console.log('\n━━ 6. Nothing jumps when flipping ━━');
+for (const [w, view] of [[320, 'net'], [390, 'net'], [1280, 'net'], [320, 'hole'], [361, 'hole'], [375, 'hole'], [390, 'hole'], [375, 'net']]) {
+  for (const perNet of [true, false]) {
+    const { ctx, p } = await open_(seed({ net: { enabled: false, configured: true, view, perNet, state: 'IL',
+      statePct: 4.95, filing: 'single', items: [{ id: 'a', name: 'Dues', amount: 30, basis: 'none' }], pcts: [] } }));
+    await p.setViewportSize({ width: w, height: 900 }); await p.waitForTimeout(400);
+    const at = () => p.evaluate(() => ['timer', 'permoneyLbl', 'clockDisplay', 'totals']
+      .map(i => Math.round(document.getElementById(i).getBoundingClientRect().top + window.scrollY)));
+    const gross = await at();
+    await p.evaluate(() => setPayMode('net')); await p.waitForTimeout(500);
+    const net = await at();
+    ok(`${w}px ${view} view, net line ${perNet ? 'on' : 'off'}: the screen holds still`,
+       gross.every((v, i) => Math.abs(v - net[i]) <= 1), `${gross} / ${net}`);
+    await ctx.close();
+  }
+}
+
+console.log('\n━━ 7. A public pension survives a save ━━');
+{
+  const { ctx, p } = await open_(seed());
+  await press(p, '#payMode button[data-p="net"]');
+  await press(p, '#stubType');
+  await p.fill('#stubText', 'Gross 2000.00\nMedicare Tax 29.00\nTRS Pension 180.00');
+  await press(p, '#stubRead');
+  ok('a first stub has nothing to replace', !/replaces/.test(await text(p, 'stubCheck')));
+  await press(p, '#stubUse');
+  await p.click('#clockDisplay > summary'); await p.waitForTimeout(200);
+  await press(p, '#dedOpen');
+  ok('the pension box is ticked', await p.isChecked('#nPenOn'));
+  await press(p, '#stubType');
+  await p.fill('#stubText', 'Gross 2000.00\nUnion Dues 30.00');
+  await press(p, '#stubRead');
+  ok('a second stub says what it will replace', /replaces your saved deductions/.test(await text(p, 'stubCheck')));
+  await press(p, '#stubCancel');
+  await press(p, '#nSave');
+  const n = await nc(p);
+  ok('saving with no edits keeps Social Security off', n.ssOn === false && n.pension && n.pension.rate === 9, JSON.stringify(n.pension));
+  await ctx.close();
+}
+
 console.log(`\n${fails === 0 ? '✅' : '❌'}  ${fails === 0 ? 'all passed' : fails + ' failed'}\n`);
 await b.close(); srv.close();
 process.exit(fails ? 1 : 0);

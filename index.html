@@ -1104,6 +1104,10 @@
   #hero #money{margin-top:2px}
   #hero .clock-period-summary .permoneyLbl{font-size:18px;letter-spacing:2px;margin:14px 0 0}
   #hero .clock-period-summary .permoney{margin-top:2px}
+  /* On a small phone the longer labels would wrap in one view and not the other. */
+  @media (max-width:374px){
+    #hero #moneyLbl,#hero .clock-period-summary .permoneyLbl{font-size:14px;letter-spacing:1px}
+  }
   #hero .pernet{font-size:19px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums;margin:0 0 4px}
   #money[role=button]{cursor:pointer}
   .netopts{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-top:12px}
@@ -4221,25 +4225,46 @@ function periodNetView(gross, hours, items, n, cfg, mode, otHours, otPremYtdBefo
      everything else          the same dollars every cheque (loans, dues, premiums) */
 function stubKind(name){
   var n = String(name || '').toLowerCase();
-  if (/medicare|\bmed tax\b/.test(n)) return 'medicare';
+  if (/medicare|\bmed tax\b|\bfica[ \-\/]*med\b|\bmed[ \-\/]*fica\b/.test(n)) return 'medicare';
   if (/social sec|soc\.? ?sec|oasdi|\bfica\b|\bss tax\b/.test(n)) return 'ss';
-  if (/\bfed(eral)?\b.*(tax|w\/?h|withh|income)|\bfit\b|\bfwt\b/.test(n)) return 'fed';
+  if (/\bfed(eral)?\b.*(tax|w\/?h|withh|income)|\bfit\b|\bfwt\b|\bu\.?s\.? (income )?(tax|w\/?h)/.test(n)) return 'fed';
   if (/\b(sdi|sui|pfml)\b|(local|city|county|school dist|paid leave|disability).*tax/.test(n)) return 'othertax';
-  if (/state.*(tax|w\/?h|withh)|\bsit\b|\b[a-z]{2} (state )?(income )?(tax|w\/?h)/.test(n)) return 'state';
+  var st = n.match(/\b([a-z]{2}) (state )?(income )?(tax|w\/?h)/);
+  if (/state.*(tax|w\/?h|withh)|\bsit\b/.test(n) || (st && STATE_TAX[st[1].toUpperCase()])) return 'state';
   if (/loan/.test(n)) return 'fixed';
-  if (/401|403 ?b|457|pension|retire|deferred comp|\btrs\b|\bimrf\b|\bpers\b|\btsp\b|annuity/.test(n)) return 'percent';
+  if (/401|403 ?b|457|pension|retire|deferred comp|\btrs\b|\bimrf\b|\bpers\b|\bsers\b|\btsp\b|annuity/.test(n)) return 'percent';
   return 'fixed';
 }
-/* Lines typed or pasted, one per line: a name, then the amount. A second number on the line
+/* Lines typed or pasted, one per line: a name, then the amount. A second amount on the line
    is the year-to-date column and is ignored. */
 function parseStubText(text){
   var out = { gross: 0, lines: [] };
   String(text || '').split('\n').forEach(function(raw){
     var line = raw.trim();
     if (!line) return;
-    var m = line.match(/-?\$?\d[\d,]*\.\d{1,2}\*?/) || line.match(/-?\$?\d[\d,]*\*?$/);
-    var name = (m ? line.slice(0, m.index) : line).replace(/[\s:$*-]+$/, '');
-    var amt = m ? Math.abs(parseFloat(m[0].replace(/[$,*]/g, ''))) || 0 : 0;
+    var at = -1, token = '';
+    /* With cents, the first figure that is not a percentage is this period's. */
+    var m = line.match(/-?\$?\d[\d,]*\.\d{1,2}(?!\d|\s*%)\*?/);
+    if (m){ at = m.index; token = m[0]; }
+    else {
+      /* Whole dollars: look at the run of numbers that ends the line. */
+      var run = line.match(/(?:(?:^|\s+)-?\$?\d[\d,]*\*?)+$/);
+      if (run){
+        var nums = [], re = /-?\$?\d[\d,]*\*?/g, t;
+        while ((t = re.exec(run[0]))) nums.push({ at: run.index + t.index, token: t[0] });
+        if (nums[0].at === 0) nums.shift();                        // "457 200": the first is the name
+        if (nums.length){
+          var before = line.slice(0, nums[0].at);                  // "Loan 1", "Section 125"
+          if (/(section|local)\s*$/i.test(before) || (/(loan|plan|#)\s*$/i.test(before) && /^\d$/.test(nums[0].token))) nums.shift();
+        }
+        if (nums.length){
+          var pick = nums.length > 2 ? nums[nums.length - 2] : nums[0];
+          at = pick.at; token = pick.token;
+        }
+      }
+    }
+    var name = (at < 0 ? line : line.slice(0, at)).replace(/[\s:$*-]+$/, '');
+    var amt = Math.abs(parseFloat(token.replace(/[$,*]/g, ''))) || 0;
     if (!name) return;
     if (/^gross/i.test(name)){ out.gross = amt; return; }
     out.lines.push({ name: name, amount: amt, pretax: line.indexOf('*') >= 0 });
@@ -4285,10 +4310,20 @@ function stubPlan(stub, nc, cfg){
     rows.push({ name: l.name, amount: l.amount, how: 'same every check' });
   });
 
-  var patch = { items: items, pcts: pcts, pension: null, ficaOn: true, fedOverride: null, stateOverride: null };
+  var patch = { items: items, pcts: pcts, pension: null, ficaOn: true, fedOverride: null, stateOverride: null,
+                fedExempt: false, stateExempt: false };
   if (stub.filing === 'single' || stub.filing === 'married' || stub.filing === 'hoh') patch.filing = stub.filing;
   /* Social Security missing while Medicare is taken is the public-pension case. */
   patch.ssOn = !(tax.medicare && tax.medicare.amount > 0 && !(tax.ss && tax.ss.amount > 0));
+  if (!patch.ssOn){
+    var at = -1;
+    pcts.forEach(function(c, i){
+      if (at < 0 && /pension|retire|annuity|\btrs\b|\bimrf\b|\bs?pers\b|\bsers\b/i.test(c.name)) at = i;
+    });
+    var own = at < 0 ? null : pcts.splice(at, 1)[0];
+    patch.pension = own ? { name: own.name.slice(0, 14), rate: Math.min(30, own.rate), preTax: own.basis !== 'none' }
+                        : { name: 'Pension', rate: 0, preTax: true };
+  }
   if (tax.fed) patch.fedExempt = !(tax.fed.amount > 0);
 
   var preAll = 0, preIncome = 0;
@@ -4296,8 +4331,9 @@ function stubPlan(stub, nc, cfg){
   var split = pctSplit(gross, pcts);
   var taxable = Math.max(0, gross - preAll - preIncome - split.all - split.income);
   if (tax.state){
-    var code = ((tax.state.name.match(/\b[A-Z]{2}\b/g) || []).filter(function(c){ return STATE_TAX[c]; }))[0]
-               || (nc && nc.state) || 'IL';
+    /* Capitals first, so a small word in a typed name is not taken for a state. */
+    var stateIn = function(t){ return (t.match(/\b[A-Z]{2}\b/g) || []).filter(function(c){ return STATE_TAX[c]; })[0]; };
+    var code = stateIn(tax.state.name) || stateIn(tax.state.name.toUpperCase()) || (nc && nc.state) || 'IL';
     patch.state = code;
     patch.stateExempt = !(tax.state.amount > 0);
     if (tax.state.amount > 0 && taxable > 0){
@@ -7979,11 +8015,12 @@ function render(){
   var ytdT = ytdSums(ledger, now);
   var premBefore = Math.max(0, otPremiumOf(ytdT) + ytdBasePremium() - otPremiumOf(per));
   var wagesBefore = wagesYtdBefore(ledger, now, per);
-  if (netOn){
+  /* Once deductions are known the line under the number is worked out in both views and only
+     hidden in gross, so flipping does not move the screen. */
+  if (nc.configured){
     var perView = currentNetView(per.gross, per.hours, null, per.qualOt, premBefore, wagesBefore);
-    if (holeMode){
-      txt = money(perView.net, 2);
-      if (perView.net < 0) mEl.classList.add('inhole');
+    if (nc.view === 'hole'){
+      if (netOn){ txt = money(perView.net, 2); if (perView.net < 0) mEl.classList.add('inhole'); }
       netlineEl.innerHTML = perView.net < 0
         ? '<b>' + money(-perView.net) + '</b> to go until you are in the green'
           + ' &nbsp;·&nbsp; gross ' + money(per.gross)
@@ -7993,7 +8030,7 @@ function render(){
                                    null, Math.max(0, per.qualOt - (shift.qualOt || 0)), premBefore,
                                    wagesBefore);
       var sessionNet = perView.net - without.net;
-      txt = money(active ? sessionNet : 0, active && state.unit === 'sec' ? 4 : 2);
+      if (netOn) txt = money(active ? sessionNet : 0, active && state.unit === 'sec' ? 4 : 2);
       // With the period's net already on its own line below, it is not repeated here.
       netlineEl.innerHTML = active
         ? 'gross this shift <b>' + money(shift.gross, 2) + '</b>'
@@ -8001,7 +8038,8 @@ function render(){
         : 'period net so far <b>' + money(perView.net) + '</b> &nbsp;·&nbsp; gross ' + money(per.gross);
     }
   }
-  show('netline', netOn);
+  show('netline', nc.configured);
+  netlineEl.style.visibility = netOn ? '' : 'hidden';
   renderForgot(active, now);
   renderOtAsk();
   renderHolBar(now);
@@ -8042,7 +8080,7 @@ function render(){
      The banner right below gives the whole story and the one-tap fix. */
   if (active){
     var capped = liveAccrualCap(now) < now;
-    el('moneyLbl').textContent = holeMode ? 'take-home this period'
+    el('moneyLbl').textContent = holeMode ? 'period take-home'
       : capped ? 'this shift · paused, see below' : netOn ? 'this shift · net' : 'this shift';
     el('moneyLbl').style.color = capped ? 'var(--warn, #e8a33d)' : '';
   }
@@ -10544,7 +10582,8 @@ function stubShow(stub){
   }).join('');
   var apart = Math.abs(plan.stubTotal - plan.appTotal);
   el('stubCheck').innerHTML = 'Your stub takes <b>' + money(plan.stubTotal) + '</b>. The app works out <b>'
-    + money(plan.appTotal) + '</b>.' + (apart > 1 ? ' <span style="color:var(--warn)">Check the lines.</span>' : ' ✓');
+    + money(plan.appTotal) + '</b>.' + (apart > 1 ? ' <span style="color:var(--warn)">Check the lines.</span>' : ' ✓')
+    + (nc.configured ? '<br>“Use these” replaces your saved deductions.' : '');
   el('stubPerNet').checked = nc.configured ? !!nc.perNet : true;
   show('stubReview', true);
 }
@@ -14301,7 +14340,7 @@ function scanCallModel(b64, notes, done, fail, opts){
   if (ctl) timer = setTimeout(function(){ try { ctl.abort(); } catch(e){} }, SCAN_TIMEOUT_MS);
   var clear = function(){ if (timer) clearTimeout(timer); };
 
-  var opts = {
+  var reqOpts = {
     method: 'POST',
     headers: {
       'content-type': 'application/json',
@@ -14313,13 +14352,13 @@ function scanCallModel(b64, notes, done, fail, opts){
     },
     body: body
   };
-  if (ctl) opts.signal = ctl.signal;
+  if (ctl) reqOpts.signal = ctl.signal;
 
   /* THREE separate failures, three separate messages. The first version caught all of them
      in one place and called every one of them "never reached the API" — so a reply that
      arrived and could not be parsed was reported as a network fault, and the one piece of
      information worth having was thrown away. */
-  fetch('https://api.anthropic.com/v1/messages', opts)
+  fetch('https://api.anthropic.com/v1/messages', reqOpts)
     .then(function(res){
       clear();
       scanNote('replied ' + res.status + ' after ' + since());

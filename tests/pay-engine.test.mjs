@@ -3413,7 +3413,8 @@ group('Robustness');
   const fed = E.stubPlan({ gross: 2000, lines: [{ name: 'Federal Income Tax', amount: 400 }] }, nc, cfg);
   ok('federal far from the estimate is taken from the cheque', fed.patch.fedOverride === 400 && fed.patch.fedExempt === false);
   const pen = E.stubPlan({ gross: 2000, lines: [{ name: 'Medicare', amount: 29 }, { name: 'TRS Pension', amount: 180 }] }, nc, cfg);
-  ok('Medicare without Social Security is read as the pension case', pen.patch.ssOn === false && pen.patch.pcts[0].rate === 9);
+  ok('Medicare without Social Security is read as the pension case',
+     pen.patch.ssOn === false && pen.patch.pension.rate === 9 && pen.patch.pcts.length === 0);
   ok('no gross pay is refused', !!E.stubPlan({ lines: [{ name: 'Dues', amount: 5 }] }, nc, cfg).error);
   ok('no deductions is refused', !!E.stubPlan({ gross: 100, lines: [] }, nc, cfg).error);
 
@@ -3423,6 +3424,28 @@ group('Robustness');
      t.lines[0].name === '401k Vol' && t.lines[0].amount === 80 && t.lines[0].pretax === true, JSON.stringify(t.lines[0]));
   ok('whole dollars and blank amounts are read', t.lines[1].amount === 30 && t.lines[2].amount === 0);
   ok('digits in a name are not the amount', t.lines[3].name === '401 Loan 1' && t.lines[3].amount === 150);
+
+  /* Found in review of v105. */
+  const typed = E.parseStubText('401k 4.5% 90.00\nIL State 4.95 % 99.00\nUnion Dues 30 780\nLoan 1 150\nLoan 2 150 900\n457 200 400\nSection 125 50 650\nDental 12\nLoan 3');
+  ok('percentages and year-to-date columns are not taken for the amount',
+     typed.lines.map(l => l.amount).join() === '90,99,30,150,150,200,50,12,0', typed.lines.map(l => l.amount).join());
+  ok('and the names keep their own numbers',
+     typed.lines.map(l => l.name).join('|') === '401k 4.5%|IL State 4.95 %|Union Dues|Loan 1|Loan 2|457|Section 125|Dental|Loan 3',
+     typed.lines.map(l => l.name).join('|'));
+  ok('a US income tax is federal, not a state', E.stubKind('US Income Tax') === 'fed' && E.stubKind('EE Tax') !== 'state');
+  ok('FICA Med is Medicare', E.stubKind('FICA Med') === 'medicare' && E.stubKind('FICA') === 'ss');
+  ok('a state code typed in small letters is still read',
+     E.stubPlan({ gross: 2000, lines: [{ name: 'ca state tax', amount: 120 }] }, nc, cfg).patch.state === 'CA');
+  const fresh = E.stubPlan({ gross: 2000, lines: [{ name: 'Union Dues', amount: 30 }] },
+                           Object.assign({}, nc, { fedExempt: true, stateExempt: true }), cfg).patch;
+  ok('an old exempt setting does not carry into a new stub', fresh.fedExempt === false && fresh.stateExempt === false);
+  const trs = E.stubPlan({ gross: 2000, lines: [{ name: 'Medicare Tax', amount: 29 },
+    { name: 'TRS Pension', amount: 180 }, { name: '457 Plan', amount: 100 }] }, nc, cfg).patch;
+  ok('a public pension is set as the pension, not as one more percentage',
+     trs.ssOn === false && trs.pension.rate === 9 && trs.pcts.length === 1 && trs.pcts[0].name === '457 Plan',
+     JSON.stringify(trs.pension));
+  const none = E.stubPlan({ gross: 2000, lines: [{ name: 'Medicare Tax', amount: 29 }] }, nc, cfg).patch;
+  ok('and no Social Security always comes with that switch on', none.ssOn === false && none.pension.rate === 0);
 }
 
 /* ------------------------------------------------------------------ */
