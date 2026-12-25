@@ -1104,6 +1104,18 @@
   #hero #money{margin-top:2px}
   #hero .clock-period-summary .permoneyLbl{font-size:18px;letter-spacing:2px;margin:14px 0 0}
   #hero .clock-period-summary .permoney{margin-top:2px}
+  #hero .pernet{font-size:19px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums;margin:0 0 4px}
+  #money[role=button]{cursor:pointer}
+  .netopts{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-top:12px}
+  .stubbox{margin:0 0 14px;padding-bottom:12px;border-bottom:1px solid var(--border)}
+  .stubrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .stubbox .note{margin-top:8px;color:var(--muted);font-size:12.5px;line-height:1.45}
+  .stubbox #stubCheck b{color:var(--ink)}
+  .stubbox textarea{width:100%;box-sizing:border-box;margin:10px 0 8px}
+  .strow{display:grid;grid-template-columns:1fr auto;column-gap:10px;padding:6px 0;border-bottom:1px solid var(--border);font-size:14px}
+  .strow .a{font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
+  .strow .h{grid-column:1/-1;color:var(--muted);font-size:11.5px}
+  #stubReview .swrap{margin:10px 0}
   #hero .clock-display{padding-bottom:2px}
   #hero .clock-display .seg{margin-top:4px}
   #totals>h2{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,auto);gap:8px}
@@ -1665,6 +1677,7 @@
     <div class="clock-period-summary">
       <div class="permoneyLbl" id="permoneyLbl">pay period total</div>
       <div class="permoney" id="permoney">$0.00</div>
+      <div class="pernet hide" id="pernet"></div>
       <div class="clock-payday">Payday <span aria-hidden="true">·</span> <b id="clockPayday">—</b></div>
     </div>
     <details class="minimal-disclosure clock-display" id="clockDisplay">
@@ -1673,6 +1686,10 @@
         <button data-u="sec">SEC</button><button data-u="min">MIN</button><button data-u="hr">HR</button>
       </div>
       <div class="seghint" id="seghint"></div>
+      <div class="netopts">
+        <label class="swrap"><input type="checkbox" id="perNetChk"> Show net under pay period total</label>
+        <button class="mini" id="dedOpen">My deductions</button>
+      </div>
     </details>
     <!-- Leaving on FMLA is a clock-out plus a record of the hours you did not work, and
          doing it in one tap is the difference between it getting logged and not. Offered off
@@ -1844,8 +1861,32 @@
   <!-- ================= NET SETUP ================= -->
   <section class="card hide" id="netsetup">
     <h2>Your deductions</h2>
-    <p class="slead">Use a recent paystub. Overrides replace estimated withholding; data stays on this device.</p>
+    <p class="slead">Start from a recent pay stub. Your figures are saved on this device.</p>
     <div class="note" id="taxYearNote" style="margin-bottom:14px"></div>
+
+    <!-- The quick way in: one period's stub, scanned or typed, checked, used. -->
+    <div class="stubbox" id="stubBox">
+      <div class="stubrow">
+        <button class="btn go" id="stubScan">📷 Scan pay stub</button>
+        <button class="mini" id="stubType">Type it in</button>
+      </div>
+      <input type="file" id="stubFile" accept="image/*" class="hide">
+      <div class="note">Cover your name and account numbers first. Scanning sends the photo to Anthropic with your key.</div>
+      <div class="hide" id="stubTextWrap">
+        <textarea id="stubText" rows="7" aria-label="Pay stub lines, one per line" placeholder="Gross 2500.00&#10;Union dues 30.00&#10;401k 100.00"></textarea>
+        <button class="mini" id="stubRead">Read these lines</button>
+      </div>
+      <div class="eerr hide" id="stubErr"></div>
+      <div class="hide" id="stubReview">
+        <div id="stubRows"></div>
+        <div class="note" id="stubCheck"></div>
+        <label class="swrap"><input type="checkbox" id="stubPerNet" checked> Show net under pay period total</label>
+        <div class="stubrow">
+          <button class="btn go" id="stubUse">Use these</button>
+          <button class="mini" id="stubCancel">Cancel</button>
+        </div>
+      </div>
+    </div>
 
     <div class="ngroup"><b>Federal income tax</b>
       <div class="cfgrid">
@@ -4169,6 +4210,113 @@ function periodNetView(gross, hours, items, n, cfg, mode, otHours, otPremYtdBefo
   bd.fixedApplied = (pre + post + incomeOnly) * frac;
   bd.stdHours = stdHours;
   return bd;
+}
+
+/* ---- reading a pay stub ----
+   A stub is one period's gross and a list of lines. What makes it useful is telling apart the
+   lines that stay the same whatever you earn from the ones that move with it, because a
+   percentage typed as dollars is wrong by the next cheque:
+     taxes                    worked out from pay (FICA, federal brackets, state rate)
+     retirement contributions a percentage of gross
+     everything else          the same dollars every cheque (loans, dues, premiums) */
+function stubKind(name){
+  var n = String(name || '').toLowerCase();
+  if (/medicare|\bmed tax\b/.test(n)) return 'medicare';
+  if (/social sec|soc\.? ?sec|oasdi|\bfica\b|\bss tax\b/.test(n)) return 'ss';
+  if (/\bfed(eral)?\b.*(tax|w\/?h|withh|income)|\bfit\b|\bfwt\b/.test(n)) return 'fed';
+  if (/\b(sdi|sui|pfml)\b|(local|city|county|school dist|paid leave|disability).*tax/.test(n)) return 'othertax';
+  if (/state.*(tax|w\/?h|withh)|\bsit\b|\b[a-z]{2} (state )?(income )?(tax|w\/?h)/.test(n)) return 'state';
+  if (/loan/.test(n)) return 'fixed';
+  if (/401|403 ?b|457|pension|retire|deferred comp|\btrs\b|\bimrf\b|\bpers\b|\btsp\b|annuity/.test(n)) return 'percent';
+  return 'fixed';
+}
+/* Lines typed or pasted, one per line: a name, then the amount. A second number on the line
+   is the year-to-date column and is ignored. */
+function parseStubText(text){
+  var out = { gross: 0, lines: [] };
+  String(text || '').split('\n').forEach(function(raw){
+    var line = raw.trim();
+    if (!line) return;
+    var m = line.match(/-?\$?\d[\d,]*\.\d{1,2}\*?/) || line.match(/-?\$?\d[\d,]*\*?$/);
+    var name = (m ? line.slice(0, m.index) : line).replace(/[\s:$*-]+$/, '');
+    var amt = m ? Math.abs(parseFloat(m[0].replace(/[$,*]/g, ''))) || 0 : 0;
+    if (!name) return;
+    if (/^gross/i.test(name)){ out.gross = amt; return; }
+    out.lines.push({ name: name, amount: amt, pretax: line.indexOf('*') >= 0 });
+  });
+  return out;
+}
+/* Turns a stub into the app's own net settings, without touching anything. `rows` is what to
+   show for checking; `patch` is what to copy onto the net config if it is accepted; `stubTotal`
+   against `appTotal` is the proof — the same cheque, worked both ways. */
+function stubPlan(stub, nc, cfg){
+  var gross = +(stub && stub.gross) || 0;
+  if (!(gross > 0)) return { error: 'No gross pay was found. It is needed to tell a percentage from a fixed amount.' };
+  var lines = ((stub && stub.lines) || []).map(function(l){
+    var name = String((l && l.name) || '').trim().slice(0, 40);
+    return { name: name, amount: Math.abs(+(l && l.amount) || 0), kind: stubKind(name),
+             pretax: !!(l && l.pretax) || /pre-?t(a)?x/i.test(name) };
+  }).filter(function(l){ return l.name; });
+  if (!lines.some(function(l){ return l.amount > 0; })) return { error: 'No deductions were found.' };
+
+  var marked = lines.some(function(l){ return l.pretax; });
+  var items = [], pcts = [], rows = [], tax = { ss: null, medicare: null, fed: null, state: null };
+  var round2 = function(v){ return Math.round(v * 100) / 100; };
+  lines.forEach(function(l, i){
+    if (tax.hasOwnProperty(l.kind)){
+      tax[l.kind] = { amount: (tax[l.kind] ? tax[l.kind].amount : 0) + l.amount, name: l.name };
+      rows.push({ name: l.name, amount: l.amount, how: l.amount > 0 ? 'follows pay' : 'none taken' });
+      return;
+    }
+    if (!(l.amount > 0)) return;
+    if (l.kind === 'percent' || l.kind === 'othertax'){
+      var rate = l.amount / gross * 100, quarter = Math.round(rate * 4) / 4;
+      rate = Math.abs(rate - quarter) < 0.01 ? quarter : round2(rate);
+      var pBasis = l.kind === 'othertax' || /roth|after.?tax|post.?tax/i.test(l.name) ? 'none' : 'income';
+      pcts.push({ id: 'stub' + i, name: l.name, rate: rate, basis: pBasis });
+      rows.push({ name: l.name, amount: l.amount, how: rate + '% of pay' });
+      return;
+    }
+    var health = /\bmed\b|medical|health|dental|vision|\bfsa\b|\bhsa\b|flex|125/i.test(l.name);
+    var basis = /loan/i.test(l.name) || /after.?tax|post.?tax/i.test(l.name) ? 'none'
+              : health ? (l.pretax || !marked ? 'all' : 'none')
+              : l.pretax ? 'income' : 'none';
+    items.push({ id: 'stub' + i, name: l.name, amount: round2(l.amount), basis: basis, pretax: basis === 'all' });
+    rows.push({ name: l.name, amount: l.amount, how: 'same every check' });
+  });
+
+  var patch = { items: items, pcts: pcts, pension: null, ficaOn: true, fedOverride: null, stateOverride: null };
+  if (stub.filing === 'single' || stub.filing === 'married' || stub.filing === 'hoh') patch.filing = stub.filing;
+  /* Social Security missing while Medicare is taken is the public-pension case. */
+  patch.ssOn = !(tax.medicare && tax.medicare.amount > 0 && !(tax.ss && tax.ss.amount > 0));
+  if (tax.fed) patch.fedExempt = !(tax.fed.amount > 0);
+
+  var preAll = 0, preIncome = 0;
+  items.forEach(function(it){ if (it.basis === 'all') preAll += it.amount; else if (it.basis === 'income') preIncome += it.amount; });
+  var split = pctSplit(gross, pcts);
+  var taxable = Math.max(0, gross - preAll - preIncome - split.all - split.income);
+  if (tax.state){
+    var code = ((tax.state.name.match(/\b[A-Z]{2}\b/g) || []).filter(function(c){ return STATE_TAX[c]; }))[0]
+               || (nc && nc.state) || 'IL';
+    patch.state = code;
+    patch.stateExempt = !(tax.state.amount > 0);
+    if (tax.state.amount > 0 && taxable > 0){
+      var eff = tax.state.amount / taxable * 100, listed = STATE_TAX[code] ? STATE_TAX[code][1] : null;
+      patch.statePct = listed != null && Math.abs(eff - listed) < 0.03 ? listed : round2(eff);
+    }
+  }
+
+  var trial = Object.assign({}, nc || {}, patch);
+  var hours = Math.max(1, Math.round((cfg.periodLengthDays || 14) / 7) * 40);
+  var run = function(){ return periodNetView(gross, hours, items, trial, cfg, 'hole', 0); };
+  /* Federal tax estimated from the brackets moves with pay, which is what is wanted. If the
+     estimate is far from what this cheque took, the cheque's figure is the better one. */
+  if (tax.fed && tax.fed.amount > 0 && Math.abs(run().fed - tax.fed.amount) > Math.max(5, tax.fed.amount * 0.1)){
+    patch.fedOverride = trial.fedOverride = round2(tax.fed.amount);
+  }
+  var stubTotal = lines.reduce(function(a, l){ return a + l.amount; }, 0);
+  var appTotal = run().deductions;
+  return { gross: gross, rows: rows, patch: patch, stubTotal: round2(stubTotal), appTotal: round2(appTotal) };
 }
 
 /* ---- going exempt from federal withholding ----
@@ -6617,7 +6765,7 @@ var APP_NAME = 'WiseWage';
 /* Shown in the footer so "am I actually running the new build?" is answerable without
    guessing from whether a feature looks different. Must match CACHE in sw.js; a test
    asserts it, because a version marker that lies is worse than none. */
-var APP_BUILD = 'v104';
+var APP_BUILD = 'v105';
 var APP_ID   = 'wisewage';
 var APP_IDS  = { wisewage: 1, 'pay-clock': 1 };
 
@@ -7846,8 +7994,10 @@ function render(){
                                    wagesBefore);
       var sessionNet = perView.net - without.net;
       txt = money(active ? sessionNet : 0, active && state.unit === 'sec' ? 4 : 2);
+      // With the period's net already on its own line below, it is not repeated here.
       netlineEl.innerHTML = active
-        ? 'gross this shift <b>' + money(shift.gross, 2) + '</b> &nbsp;·&nbsp; period net ' + money(perView.net)
+        ? 'gross this shift <b>' + money(shift.gross, 2) + '</b>'
+          + (nc.perNet ? '' : ' &nbsp;·&nbsp; period net ' + money(perView.net))
         : 'period net so far <b>' + money(perView.net) + '</b> &nbsp;·&nbsp; gross ' + money(per.gross);
     }
   }
@@ -7863,16 +8013,26 @@ function render(){
 
   /* Pay-period total under the session clock — same quantized stepping so the two
      numbers always agree on what "now" means. */
-  var perShown = per.gross;
+  var perShown = per.gross, perHours = per.hours;
   if (active){
     var perQ = cachedLedger('perQ', dataVer + '|' + state.activeJob + '|' + qEnd, function(){
       return jobLedger([liveSession('__pq', Math.max(active, qEnd))], cfg);
     });
-    perShown = sumRange(perQ.parts, period.startMs, period.endMs).gross;
+    var perT = sumRange(perQ.parts, period.startMs, period.endMs);
+    perShown = perT.gross; perHours = perT.hours;
   }
   document.getElementById('permoney').textContent = money(perShown, dp);
   // In net mode the hero's big number is take-home, so say plainly that this line is gross.
-  document.getElementById('permoneyLbl').textContent = netOn ? 'gross pay period total' : 'pay period total';
+  var perNetOn = nc.configured && !!nc.perNet;
+  document.getElementById('permoneyLbl').textContent = netOn && !perNetOn ? 'gross pay period total' : 'pay period total';
+  show('pernet', perNetOn);
+  if (perNetOn) el('pernet').textContent = 'net '
+    + money(currentNetView(perShown, perHours, null, per.qualOt, premBefore, wagesBefore).net, 2);
+  el('perNetChk').checked = perNetOn;
+  // The big number flips between gross and net when tapped, once deductions are known.
+  if (nc.configured){ mEl.setAttribute('role', 'button'); mEl.setAttribute('tabindex', '0');
+                      mEl.setAttribute('aria-label', netOn ? 'Net. Tap for gross.' : 'Gross. Tap for net.'); }
+  else { mEl.removeAttribute('role'); mEl.removeAttribute('tabindex'); mEl.removeAttribute('aria-label'); }
   el('clockPayday').textContent = fdate(period.payDate);
 
   show('moneyLbl', !!active);
@@ -7883,7 +8043,7 @@ function render(){
   if (active){
     var capped = liveAccrualCap(now) < now;
     el('moneyLbl').textContent = holeMode ? 'take-home this period'
-      : capped ? 'this shift · paused, see below' : 'this shift';
+      : capped ? 'this shift · paused, see below' : netOn ? 'this shift · net' : 'this shift';
     el('moneyLbl').style.color = capped ? 'var(--warn, #e8a33d)' : '';
   }
   /* Nothing under the running figure: a rate per minute and a second, finer copy of the same
@@ -9383,7 +9543,7 @@ function netCfg(){
     enabled: false, configured: false, view: 'net',
     filing: 'single', dependents: 0, fedExempt: false, fedOverride: null,
     state: 'IL', statePct: 4.95, stateExempt: false, stateOverride: null, ficaOn: true,
-    ssOn: true, pension: null, pcts: [],
+    ssOn: true, pension: null, pcts: [], perNet: false,
     items: [ { id: 'health', name: 'Healthcare', amount: 0, pretax: true },
              { id: 'dues',   name: 'Union dues', amount: 0, pretax: false } ]
   };
@@ -10353,6 +10513,7 @@ function openNetSetup(){
   catch(e){ el('netsetup').scrollIntoView(); }
 }
 function closeNetSetup(){
+  stubReset();
   show('netsetup', false);
   /* The trip up here is a one-way one otherwise: the calculator that links to this panel is
      about ten thousand pixels below it, and closing the panel used to leave you at the top
@@ -10364,6 +10525,46 @@ function closeNetSetup(){
     try { window.scrollTo({ top: back, behavior: 'smooth' }); }
     catch(e){ window.scrollTo(0, back); }
   }
+}
+
+/* ---- the pay stub ---- */
+var stubDraft = null;
+function stubReset(){
+  stubDraft = null; show('stubReview', false); show('stubErr', false); show('stubTextWrap', false);
+  el('stubText').value = '';
+}
+function stubFail(msg){ el('stubErr').textContent = msg; show('stubErr', true); show('stubReview', false); }
+function stubShow(stub){
+  var nc = netCfg(), plan = stubPlan(stub, nc, state.cfg);
+  if (plan.error){ stubFail(plan.error); return; }
+  stubDraft = plan; show('stubErr', false);
+  el('stubRows').innerHTML = plan.rows.map(function(r){
+    return '<div class="strow"><span class="n">' + esc(r.name) + '</span><span class="a">' + money(r.amount)
+         + '</span><span class="h">' + esc(r.how) + '</span></div>';
+  }).join('');
+  var apart = Math.abs(plan.stubTotal - plan.appTotal);
+  el('stubCheck').innerHTML = 'Your stub takes <b>' + money(plan.stubTotal) + '</b>. The app works out <b>'
+    + money(plan.appTotal) + '</b>.' + (apart > 1 ? ' <span style="color:var(--warn)">Check the lines.</span>' : ' ✓');
+  el('stubPerNet').checked = nc.configured ? !!nc.perNet : true;
+  show('stubReview', true);
+}
+function stubPhoto(file){
+  var btn = el('stubScan');
+  var finish = function(){ btn.disabled = false; btn.textContent = '📷 Scan pay stub'; };
+  var fail = function(msg){ finish(); show('stubTextWrap', true); stubFail(msg); };
+  btn.disabled = true; btn.textContent = 'Reading…'; show('stubErr', false); show('stubReview', false);
+  scanDownscale(file, function(b64){
+    scanCallModel(b64, null, function(data){ finish(); stubShow(data); }, fail, { prompt: STUB_PROMPT });
+  }, fail);
+}
+function stubApply(){
+  if (!stubDraft) return;
+  var nc = netCfg();
+  Object.assign(nc, stubDraft.patch);
+  nc.configured = true; nc.enabled = true; nc.perNet = el('stubPerNet').checked;
+  stubReset();
+  save(); closeNetSetup(); setPayMode('net'); renderCalc();
+  toast('Deductions saved. Tap the big number to switch gross and net.');
 }
 
 function setPayMode(mode){
@@ -11577,6 +11778,37 @@ document.getElementById('hstrip').addEventListener('click', function(e){
   toggleCol('hero');
 });
 document.getElementById('punchMini').onclick = function(){ state.activeStart ? clockOutChecked() : clockIn(); };
+
+el('stubScan').onclick = function(){
+  if (!scanKey()){
+    show('stubTextWrap', true);
+    stubFail('Reading a photo needs your Anthropic key (Settings, time card scanning). Or type the lines below.');
+    return;
+  }
+  el('stubFile').click();
+};
+el('stubFile').onchange = function(e){
+  var f = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if (f) stubPhoto(f);
+};
+el('stubType').onclick = function(){ show('stubErr', false); show('stubTextWrap', el('stubTextWrap').classList.contains('hide')); };
+el('stubRead').onclick = function(){ stubShow(parseStubText(el('stubText').value)); };
+el('stubUse').onclick = stubApply;
+el('stubCancel').onclick = stubReset;
+function flipPayMode(){
+  var nc = netCfg();
+  if (nc.configured) setPayMode(nc.enabled ? 'gross' : 'net');
+}
+el('money').onclick = flipPayMode;
+el('money').onkeydown = function(e){ if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); flipPayMode(); } };
+el('perNetChk').onchange = function(e){
+  var nc = netCfg();
+  nc.perNet = e.target.checked;
+  save(); lastMoney = ''; lastHeavySig = ''; render();
+  if (nc.perNet && !nc.configured) openNetSetup();
+};
+el('dedOpen').onclick = function(){ openNetSetup(); };
 
 document.getElementById('payMode').addEventListener('click', function(e){
   var b = e.target.closest('button'); if (!b) return;
@@ -14034,7 +14266,16 @@ function scanNote(line){
    spinner that means nothing. */
 var SCAN_TIMEOUT_MS = 75000;
 
-function scanCallModel(b64, notes, done, fail){
+var STUB_PROMPT = 'This is a photo of a pay stub. Reply with JSON only, in this shape: '
+  + '{"gross": <gross pay this period>, "filing": "single" | "married" | "hoh" | null, '
+  + '"lines": [{"name": "<deduction label as printed>", "amount": <this period, positive, 0 if blank>, '
+  + '"pretax": <true if the amount is marked with * or labelled pre-tax>}]}. '
+  + 'Include every line in the deductions section, taxes included. Use the this-period column, '
+  + 'never year-to-date. Do not include earnings lines, net pay, names of people, addresses, '
+  + 'ID numbers or account numbers.';
+/* `opts`, when given, reads something other than a time card: its own prompt, and the parsed
+   reply handed straight back. */
+function scanCallModel(b64, notes, done, fail, opts){
   var key = scanKey();
   if (!key){ fail('NOKEY'); return; }
 
@@ -14045,7 +14286,7 @@ function scanCallModel(b64, notes, done, fail){
     max_tokens: 4000,
     messages: [{ role: 'user', content: [
       { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: b64 } },
-      { type: 'text', text: scanPrompt(notes) }
+      { type: 'text', text: opts ? opts.prompt : scanPrompt(notes) }
     ]}]
   });
 
@@ -14146,10 +14387,11 @@ function scanCallModel(b64, notes, done, fail){
         return;
       }
       var m = out.match(/\{[\s\S]*\}/);
-      if (!m){ scanNote('no JSON in the model reply'); fail('The card was read, but no punches came back in a readable form.'); return; }
+      if (!m){ scanNote('no JSON in the model reply'); fail(opts ? 'The photo was read, but nothing usable came back.' : 'The card was read, but no punches came back in a readable form.'); return; }
       var data;
       try { data = JSON.parse(m[0]); }
-      catch(e){ scanNote('punch JSON would not parse'); fail('The punches came back malformed.'); return; }
+      catch(e){ scanNote('punch JSON would not parse'); fail(opts ? 'The reply came back malformed. Try again.' : 'The punches came back malformed.'); return; }
+      if (opts){ scanNote('read in ' + since()); done(data); return; }
       if (!data || !data.punches || !data.punches.length){
         scanNote('zero punches returned');
         fail('No punches were found on that photo. If the card is at an angle or in shadow, a straighter shot usually fixes it.');

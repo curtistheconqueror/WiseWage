@@ -4,7 +4,7 @@
 architecture.** This file is the current state and the road ahead. `PLAN.md` is the
 professions/multi-job design and has not changed.
 
-Current build: **v104**. 18 guards, 992 engine assertions, 81 UI suites. All three run in CI on every push.
+Current build: **v105**. 18 guards, 1011 engine assertions, 82 UI suites. All three run in CI on every push.
 
 ---
 
@@ -267,6 +267,19 @@ auto time and ended before it; `checkAutoIn` then waits for a yes or no. The "As
 box under auto clock-in (`state.autoAsk`, on by default) turns it off.
 
 ---
+
+## Net pay from a pay stub (v105)
+
+`stubPlan` (engine) turns one period's gross and deduction lines into the net settings:
+taxes are computed (FICA, state rate read back from the cheque, federal from brackets unless
+the cheque differs widely; a blank federal line means exempt), retirement lines become
+percentages of gross, everything else is the same dollars every cheque. Loans against a 401k
+are fixed. It changes nothing until "Use these", and shows the cheque's total against the
+app's. Input is a photo (`scanCallModel` with `STUB_PROMPT`, needs the user's key; the photo
+is not stored) or typed lines (`parseStubText`). No real stub figures belong in this repo.
+
+`net.perNet` puts "net $X" under the pay period total. Tapping the big number flips gross and
+net once deductions are configured.
 
 ## Clock figures (v104)
 
