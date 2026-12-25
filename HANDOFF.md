@@ -268,6 +268,11 @@ box under auto clock-in (`state.autoAsk`, on by default) turns it off.
 
 ---
 
+## OT badge (v105)
+
+A small "OT" pill (`#otPill`) sits beside "On the clock" whenever the running shift is in
+overtime, in the open card and the folded strip.
+
 ## Net pay from a pay stub (v105)
 
 `stubPlan` (engine) turns one period's gross and deduction lines into the net settings:

@@ -185,11 +185,11 @@ ok('week total = 38 × $38 = $1,444', Math.abs(await num('#wGross') - 1444) < 0.
 
 await page.click('#punch'); await page.waitForTimeout(150);
 await ff(1.5 * 3600_000);                             // 39.5 h — still straight time
-ok('at 39.5 h still straight time', !(await T('#statusTxt')).includes('overtime'), await T('#statusTxt'));
+ok('at 39.5 h still straight time, so no OT badge', !(await page.isVisible('#otPill')), await T('#status'));
 ok('no OT badge yet', (await T('#otBadge')).trim() === '');
 
 await ff(1.5 * 3600_000);                             // 41 h — day is 2 reg + 1 OT
-ok('flips into overtime', (await T('#statusTxt')).includes('overtime'), await T('#statusTxt'));
+ok('flips into overtime and the OT badge shows', await page.isVisible('#otPill'), await T('#status'));
 ok('OT badge appears', (await T('#otBadge')).includes('1.5'), await T('#otBadge'));
 ok('hero switches to the OT treatment', await page.evaluate(() => document.getElementById('hero').classList.contains('ot')));
 ok('today split 2 reg + 1 OT = $133.00', Math.abs(await num('#dGross') - (2 * 38 + 57)) < 0.02, await T('#dGross'));

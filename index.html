@@ -311,6 +311,8 @@
   @keyframes scan{0%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
   .status{font-size:11.4px;letter-spacing:2.6px;text-transform:uppercase;font-weight:800;color:var(--muted)}
   .status.on{color:var(--ok)}
+  .otpill{display:inline-block;margin-left:8px;padding:2px 7px;border-radius:999px;background:var(--warn);
+    color:#141000;font-size:10.5px;font-weight:900;letter-spacing:1px;line-height:1.35;vertical-align:1px}
   .status .blip{display:inline-block;width:8px;height:8px;border-radius:50%;background:currentColor;margin-right:7px;vertical-align:1px}
   .status.on .blip{animation:pulse 1.4s ease-in-out infinite}
   @keyframes pulse{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(81,224,138,.7)}50%{opacity:.55;box-shadow:0 0 0 7px rgba(81,224,138,0)}}
@@ -1621,7 +1623,7 @@
 
   <section class="card col" id="hero">
     <div class="hstrip" id="hstrip">
-      <div class="status" id="status"><span class="blip"></span><span id="statusTxt">Clocked out</span></div>
+      <div class="status" id="status"><span class="blip"></span><span id="statusTxt">Clocked out</span><span class="otpill hide" id="otPill" role="img" aria-label="overtime">OT</span></div>
       <span class="hmoney" id="hmoney">$0.00</span>
       <button class="btn go hpunch" id="punchMini">▶</button>
       <button class="hchev" id="heroChev" aria-label="expand">▾</button>
@@ -7992,7 +7994,8 @@ function render(){
   var onLunch = lw && now >= lw.start && now < lw.end && !((cfg.lunchMins||0) === 0);
   document.getElementById('statusTxt').textContent =
     active && onSplitAt(now) ? 'On split · ' + splitPays(state.activeSplit) :
-    active ? (onLunch ? 'On lunch — unpaid' : (inOt ? 'On the clock · overtime' : 'On the clock')) : 'Clocked out';
+    active ? (onLunch ? 'On lunch — unpaid' : 'On the clock') : 'Clocked out';
+  show('otPill', !!inOt);
 
   var elapsed = active ? now - active : 0;
   var shift = active ? sumSession(ledger.parts, '__active') : { gross: 0, hours: 0, otHours: 0 };
