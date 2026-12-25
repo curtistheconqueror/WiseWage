@@ -1104,6 +1104,10 @@
   #hero #money{margin-top:2px}
   #hero .clock-period-summary .permoneyLbl{font-size:18px;letter-spacing:2px;margin:14px 0 0}
   #hero .clock-period-summary .permoney{margin-top:2px}
+  /* Narrower phones: tighter letters, same size, so the labels have room on wider fonts. */
+  @media (max-width:400px){
+    #hero #moneyLbl{letter-spacing:1px}
+  }
   /* On a small phone the longer labels would wrap in one view and not the other. */
   @media (max-width:374px){
     #hero #moneyLbl,#hero .clock-period-summary .permoneyLbl{font-size:14px;letter-spacing:1px}
