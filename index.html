@@ -8062,7 +8062,7 @@ function render(){
   document.getElementById('permoney').textContent = money(perShown, dp);
   // In net mode the hero's big number is take-home, so say plainly that this line is gross.
   var perNetOn = nc.configured && !!nc.perNet;
-  document.getElementById('permoneyLbl').textContent = netOn && !perNetOn ? 'gross pay period total' : 'pay period total';
+  document.getElementById('permoneyLbl').textContent = netOn && !perNetOn ? 'gross period total' : 'pay period total';
   show('pernet', perNetOn);
   if (perNetOn) el('pernet').textContent = 'net '
     + money(currentNetView(perShown, perHours, null, per.qualOt, premBefore, wagesBefore).net, 2);

@@ -156,6 +156,14 @@ for (const [w, view] of [[320, 'net'], [390, 'net'], [1280, 'net'], [320, 'hole'
     const net = await at();
     ok(`${w}px ${view} view, net line ${perNet ? 'on' : 'off'}: the screen holds still`,
        gross.every((v, i) => Math.abs(v - net[i]) <= 1), `${gross} / ${net}`);
+    /* Fonts differ from one machine to the next, so a label that only just fits here wraps there. */
+    const room = await p.evaluate(() => ['moneyLbl', 'permoneyLbl'].map(i => {
+      const e = document.getElementById(i), r = document.createRange();
+      e.style.whiteSpace = 'nowrap'; r.selectNodeContents(e);
+      const used = r.getBoundingClientRect().width / e.clientWidth; e.style.whiteSpace = '';
+      return Math.round(used * 100); }));
+    ok(`${w}px ${view} view, net line ${perNet ? 'on' : 'off'}: labels have room to spare`,
+       room.every(v => v <= 90), room.join('% / ') + '%');
     await ctx.close();
   }
 }
