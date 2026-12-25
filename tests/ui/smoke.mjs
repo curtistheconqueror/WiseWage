@@ -141,9 +141,9 @@ ok('78 h banked', (await T('#p80Num'))==='78.00 / 80 h', await T('#p80Num'));
 ok('says 2 h to OT', (await T('#p80Note')).includes('2.00 h'), await T('#p80Note'));
 await page.click('#punch'); await page.waitForTimeout(200);
 await ff(2*3600_000 - 60_000);
-ok('at 79.98 h still straight', !(await T('#statusTxt')).includes('overtime'), await T('#statusTxt'));
+ok('at 79.98 h still straight, so no OT badge', !(await page.isVisible('#otPill')), await T('#status'));
 await ff(120_000);                                   // tip over 80
-ok('flips to overtime', (await T('#statusTxt')).includes('overtime'), await T('#statusTxt'));
+ok('flips to overtime and the OT badge shows', await page.isVisible('#otPill'), await T('#status'));
 await ff(2*3600_000);
 const [H5,M5,S5]=(await T('#timer')).split(':').map(Number);
 const el5=H5+M5/60+S5/3600, reg5=Math.min(2,el5), ot5=el5-reg5;
