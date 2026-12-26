@@ -1114,9 +1114,8 @@
   @media (max-width:374px){
     #hero #moneyLbl,#hero .clock-period-summary .permoneyLbl{font-size:14px;letter-spacing:1px}
   }
-  #hero .pernet{font-size:19px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums;margin:0 0 4px}
   #money[role=button]{cursor:pointer}
-  .netopts{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-top:12px}
+  .netopts{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;margin-top:12px}
   .stubbox{margin:0 0 14px;padding-bottom:12px;border-bottom:1px solid var(--border)}
   .stubrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
   .stubbox .note{margin-top:8px;color:var(--muted);font-size:12.5px;line-height:1.45}
@@ -1147,6 +1146,8 @@
     align-items:center;gap:8px;font-size:14px;text-transform:none;letter-spacing:0;min-height:48px;margin:0;padding:10px 0}
   #totals .earnings-subsection>h2 .colsum{max-width:130px;white-space:normal;overflow:visible;text-overflow:clip;text-align:right}
   #totals .earnings-subsection>.colbody{padding:5px 0 12px}
+  /* A badge that wraps under its heading needs air above it. */
+  #totals .earnings-subsection>h2 .badge{margin-top:6px}
   #period .pmeta{grid-template-columns:1fr;gap:0;margin-top:8px}
   #period .pm{display:flex;justify-content:space-between;align-items:baseline;gap:8px;background:none;border:0;border-bottom:1px solid var(--border);
     border-radius:0;padding:8px 0}
@@ -1687,7 +1688,7 @@
     <div class="clock-period-summary">
       <div class="permoneyLbl" id="permoneyLbl">pay period total</div>
       <div class="permoney" id="permoney">$0.00</div>
-      <div class="pernet hide" id="pernet"></div>
+      <div class="netline hide" id="pergross"></div>
       <div class="clock-payday">Payday <span aria-hidden="true">·</span> <b id="clockPayday">—</b></div>
     </div>
     <details class="minimal-disclosure clock-display" id="clockDisplay">
@@ -1697,7 +1698,6 @@
       </div>
       <div class="seghint" id="seghint"></div>
       <div class="netopts">
-        <label class="swrap"><input type="checkbox" id="perNetChk"> Show net under pay period total</label>
         <button class="mini" id="dedOpen">My deductions</button>
       </div>
     </details>
@@ -1890,7 +1890,6 @@
       <div class="hide" id="stubReview">
         <div id="stubRows"></div>
         <div class="note" id="stubCheck"></div>
-        <label class="swrap"><input type="checkbox" id="stubPerNet" checked> Show net under pay period total</label>
         <div class="stubrow">
           <button class="btn go" id="stubUse">Use these</button>
           <button class="mini" id="stubCancel">Cancel</button>
@@ -6807,7 +6806,7 @@ var APP_NAME = 'WiseWage';
 /* Shown in the footer so "am I actually running the new build?" is answerable without
    guessing from whether a feature looks different. Must match CACHE in sw.js; a test
    asserts it, because a version marker that lies is worse than none. */
-var APP_BUILD = 'v105';
+var APP_BUILD = 'v106';
 var APP_ID   = 'wisewage';
 var APP_IDS  = { wisewage: 1, 'pay-clock': 1 };
 
@@ -8038,11 +8037,8 @@ function render(){
                                    wagesBefore);
       var sessionNet = perView.net - without.net;
       if (netOn) txt = money(active ? sessionNet : 0, active && state.unit === 'sec' ? 4 : 2);
-      // With the period's net already on its own line below, it is not repeated here.
-      netlineEl.innerHTML = active
-        ? 'gross this shift <b>' + money(shift.gross, 2) + '</b>'
-          + (nc.perNet ? '' : ' &nbsp;·&nbsp; period net ' + money(perView.net))
-        : 'period net so far <b>' + money(perView.net) + '</b> &nbsp;·&nbsp; gross ' + money(per.gross);
+      /* The period's figures have their own place below, so off the clock this says nothing. */
+      netlineEl.innerHTML = active ? 'gross this shift <b>' + money(shift.gross, 2) + '</b>' : '&nbsp;';
     }
   }
   show('netline', nc.configured);
@@ -8066,14 +8062,15 @@ function render(){
     var perT = sumRange(perQ.parts, period.startMs, period.endMs);
     perShown = perT.gross; perHours = perT.hours;
   }
-  document.getElementById('permoney').textContent = money(perShown, dp);
-  // In net mode the hero's big number is take-home, so say plainly that this line is gross.
-  var perNetOn = nc.configured && !!nc.perNet;
-  document.getElementById('permoneyLbl').textContent = netOn && !perNetOn ? 'gross period total' : 'pay period total';
-  show('pernet', perNetOn);
-  if (perNetOn) el('pernet').textContent = 'net '
-    + money(currentNetView(perShown, perHours, null, per.qualOt, premBefore, wagesBefore).net, 2);
-  el('perNetChk').checked = perNetOn;
+  /* The period total follows the switch the same way the figure above it does: in NET the
+     big number is take-home with gross beneath, in GROSS there is only gross. The line keeps
+     its room in gross view so flipping does not move the screen. */
+  document.getElementById('permoney').textContent = money(netOn
+    ? currentNetView(perShown, perHours, null, per.qualOt, premBefore, wagesBefore).net : perShown, dp);
+  document.getElementById('permoneyLbl').textContent = netOn ? 'pay period · net' : 'pay period total';
+  show('pergross', nc.configured);
+  el('pergross').style.visibility = netOn ? '' : 'hidden';
+  el('pergross').innerHTML = 'gross this period <b>' + money(perShown, 2) + '</b>';
   // The big number flips between gross and net when tapped, once deductions are known.
   if (nc.configured){ mEl.setAttribute('role', 'button'); mEl.setAttribute('tabindex', '0');
                       mEl.setAttribute('aria-label', netOn ? 'Net. Tap for gross.' : 'Gross. Tap for net.'); }
@@ -8154,9 +8151,9 @@ function render(){
      itself is never something you have to go looking for an explanation of. */
   /* The tax tables are only worth warning about if net pay is actually being shown. */
   var stale = taxYearsStale(now);
-  var netOn = netCfg().enabled || netCfg().configured;
-  show('taxStale', stale > 0 && netOn);
-  if (stale > 0 && netOn) el('taxStaleTxt').innerHTML = taxYearNote(now);
+  var taxShown = netCfg().enabled || netCfg().configured;
+  show('taxStale', stale > 0 && taxShown);
+  if (stale > 0 && taxShown) el('taxStaleTxt').innerHTML = taxYearNote(now);
 
   renderSplitBar(active, now);
   show('autoAskWrap', !!state.autoOn);
@@ -9588,7 +9585,7 @@ function netCfg(){
     enabled: false, configured: false, view: 'net',
     filing: 'single', dependents: 0, fedExempt: false, fedOverride: null,
     state: 'IL', statePct: 4.95, stateExempt: false, stateOverride: null, ficaOn: true,
-    ssOn: true, pension: null, pcts: [], perNet: false,
+    ssOn: true, pension: null, pcts: [],
     items: [ { id: 'health', name: 'Healthcare', amount: 0, pretax: true },
              { id: 'dues',   name: 'Union dues', amount: 0, pretax: false } ]
   };
@@ -10591,7 +10588,6 @@ function stubShow(stub){
   el('stubCheck').innerHTML = 'Your stub takes <b>' + money(plan.stubTotal) + '</b>. The app works out <b>'
     + money(plan.appTotal) + '</b>.' + (apart > 1 ? ' <span style="color:var(--warn)">Check the lines.</span>' : ' ✓')
     + (nc.configured ? '<br>“Use these” replaces your saved deductions.' : '');
-  el('stubPerNet').checked = nc.configured ? !!nc.perNet : true;
   show('stubReview', true);
 }
 function stubPhoto(file){
@@ -10607,7 +10603,7 @@ function stubApply(){
   if (!stubDraft) return;
   var nc = netCfg();
   Object.assign(nc, stubDraft.patch);
-  nc.configured = true; nc.enabled = true; nc.perNet = el('stubPerNet').checked;
+  nc.configured = true; nc.enabled = true;
   stubReset();
   save(); closeNetSetup(); setPayMode('net'); renderCalc();
   toast('Deductions saved. Tap the big number to switch gross and net.');
@@ -11848,12 +11844,6 @@ function flipPayMode(){
 }
 el('money').onclick = flipPayMode;
 el('money').onkeydown = function(e){ if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); flipPayMode(); } };
-el('perNetChk').onchange = function(e){
-  var nc = netCfg();
-  nc.perNet = e.target.checked;
-  save(); lastMoney = ''; lastHeavySig = ''; render();
-  if (nc.perNet && !nc.configured) openNetSetup();
-};
 el('dedOpen').onclick = function(){ openNetSetup(); };
 
 document.getElementById('payMode').addEventListener('click', function(e){

@@ -97,7 +97,8 @@ ok('period progress big number is NET', Math.abs(shown-expNet)<0.75, `shown $${s
 ok('label says Kept', (await T('#progress .cumelbl')).includes('Kept'), await T('#progress .cumelbl'));
 ok('sub-line shows gross', (await T('#cumeSub')).includes('380.00'), await T('#cumeSub'));
 ok('sub-line shows deductions', (await T('#cumeSub')).toLowerCase().includes('deductions'));
-ok('hero netline visible when clocked out', await p.isVisible('#netline'));
+ok('clocked out, the period figures are not repeated under the number', (await T('#netline')).trim()==='', await T('#netline'));
+ok('they sit under the period total instead', await p.isVisible('#pergross') && /gross this period \$380\.00/.test(await T('#pergross')), await T('#pergross'));
 await p.screenshot({path:join(TMP, '30-net-default.png'), fullPage:true});
 
 console.log('\n━━ Live session counts in net ━━');

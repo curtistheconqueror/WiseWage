@@ -4,7 +4,7 @@
 architecture.** This file is the current state and the road ahead. `PLAN.md` is the
 professions/multi-job design and has not changed.
 
-Current build: **v105**. 18 guards, 1019 engine assertions, 82 UI suites. All three run in CI on every push.
+Current build: **v106**. 18 guards, 1019 engine assertions, 82 UI suites. All three run in CI on every push.
 
 ---
 
@@ -283,8 +283,9 @@ are fixed. It changes nothing until "Use these", and shows the cheque's total ag
 app's. Input is a photo (`scanCallModel` with `STUB_PROMPT`, needs the user's key; the photo
 is not stored) or typed lines (`parseStubText`). No real stub figures belong in this repo.
 
-`net.perNet` puts "net $X" under the pay period total. Tapping the big number flips gross and
-net once deductions are configured.
+Tapping the big number flips gross and net once deductions are configured. Since v106 the pay
+period total follows the same switch: net with "gross this period" beneath, or gross alone.
+There is no separate option for it.
 
 ## Clock figures (v104)
 
