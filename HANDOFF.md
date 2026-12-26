@@ -4,7 +4,7 @@
 architecture.** This file is the current state and the road ahead. `PLAN.md` is the
 professions/multi-job design and has not changed.
 
-Current build: **v107**. 18 guards, 1038 engine assertions, 83 UI suites. All three run in CI on every push.
+Current build: **v108**. 18 guards, 1038 engine assertions, 83 UI suites. All three run in CI on every push.
 
 ---
 
@@ -306,8 +306,8 @@ period so far. NET is the **paycheck the period is on course for**, with "expect
 beneath: `restOfPeriod()` (engine) adds the standard hours still to come to the real log, so it
 starts at 80 h and every fixed deduction comes off in full. A rostered day that has ended is
 judged on the log; booked paid leave and holidays fill their own day; anything recorded as an
-absence ("Call off or schedule off?", or FMLA) comes off ahead of time.
-"Call off or schedule off?" lists the leave balances first (sick elective, floater, with what is left),
+absence ("Call or Schedule off?", or FMLA) comes off ahead of time.
+"Call or Schedule off?" lists the leave balances first (sick elective, floater, with what is left),
 then unexcused and excused absence; a balance books a paid day through the same
 `dayOffProblem()` rule as the Paid days off card. A sick elective is straight and earns no
 overtime credit; a floater does. Stored balances still named "Sick day" or "Floating holiday"

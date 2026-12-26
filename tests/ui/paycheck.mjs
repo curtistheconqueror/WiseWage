@@ -71,7 +71,7 @@ console.log('\n━━ 1. NET is the cheque this period is on course for ━━')
   console.log('\n━━ 2. A day you will miss ━━');
   await press(p, '#missBtn');
   ok('asks date, kind and how many days', await p.isVisible('#mDate') && await p.isVisible('#mKind') && await p.inputValue('#mDays') === '1');
-  ok('the button says what it does', await text(p, 'missBtn') === 'Call off or schedule off?');
+  ok('the button says what it does', await text(p, 'missBtn') === 'Call or Schedule off?');
   await p.fill('#mDate', '2026-11-16');
   await press(p, '#mSave');
   ok('a past day is refused', /today or a later/.test(await text(p, 'mErr')) && (await p.evaluate(() => (state.absences || []).length)) === 0);
