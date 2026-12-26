@@ -96,8 +96,8 @@ await row(1).locator('[data-bus]').fill('3');
 await p.waitForTimeout(400);
 const preview = (await txt(p, '#sPreview')).replace(/\s+/g,' ');
 ok('the preview shows what is left, not what the contract gives',
-   /3 floating holidays \(1 left\)/.test(preview), preview.slice(-160));
-ok('for sick days too', /5 sick days \(2 left\)/.test(preview), preview.slice(-160));
+   /3 floaters \(1 left\)/.test(preview), preview.slice(-160));
+ok('for sick days too', /5 sick electives \(2 left\)/.test(preview), preview.slice(-160));
 await p.click('#sSave'); await p.waitForTimeout(800);
 
 console.log('\n━━ The card opens already telling the truth ━━');
@@ -184,12 +184,12 @@ ok('the add control offers real kinds', kinds.includes('float') && kinds.include
    && kinds.includes('vrd'), kinds.join(','));
 await p.selectOption('#cBankAdd', 'float'); await p.waitForTimeout(700);
 const after = await st(p);
-ok('a floating holiday can be added', after.jobs[0].cfg.banks.some(x => x.name === 'Floating holiday'),
+ok('a floating holiday can be added', after.jobs[0].cfg.banks.some(x => x.name === 'Floater'),
    after.jobs[0].cfg.banks.map(x => x.name).join(','));
 ok('it counts toward overtime, the way a floater does',
-   after.jobs[0].cfg.banks.find(x => x.name === 'Floating holiday').ot === true);
+   after.jobs[0].cfg.banks.find(x => x.name === 'Floater').ot === true);
 ok('it arrives with nothing pre-spent',
-   after.jobs[0].cfg.banks.find(x => x.name === 'Floating holiday').usedBefore === 0);
+   after.jobs[0].cfg.banks.find(x => x.name === 'Floater').usedBefore === 0);
 ok('and the picker resets so it cannot be added twice by accident',
    (await p.inputValue('#cBankAdd')) === '', await p.inputValue('#cBankAdd'));
 ok('the toast points at the two numbers that matter',

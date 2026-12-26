@@ -25,7 +25,8 @@ const seed = (extra = {}) => Object.assign({ configured: true, mode: 'full', hol
   cfg: { rate: 25, otMode: 'eight40', weeklyThreshold: 40, lunchMins: 30, periodAnchor: '2026-11-15',
          periodLengthDays: 14, payDateOffsetDays: 11, schedStart: '14:00', schedEnd: '22:30',
          workDays: [true, true, true, true, true, false, false], holidays: [],
-         banks: [{ id: 'v', name: 'Vacation', hours: 8, perYear: 10 }], daysOff: [] },
+         banks: [{ id: 'v', name: 'Floating holiday', hours: 8, count: 2, ot: true, slots: ['MLK Day', 'Birthday'] },
+                 { id: 'sick', name: 'Sick day', hours: 8, count: 5, ot: false }], daysOff: [] },
   net: { configured: true, enabled: true, view: 'net', filing: 'single', dependents: 0, fedExempt: true,
          state: 'IL', statePct: 4.95, stateExempt: false, ficaOn: true, ssOn: true, pension: null, pcts: [],
          items: [{ id: 'a', name: 'Dues', amount: 300, basis: 'none' }] },
@@ -69,30 +70,73 @@ console.log('\n━━ 1. NET is the cheque this period is on course for ━━')
 
   console.log('\n━━ 2. A day you will miss ━━');
   await press(p, '#missBtn');
-  ok('asks date and kind', await p.isVisible('#mDate') && await p.isVisible('#mKind'));
+  ok('asks date, kind and how many days', await p.isVisible('#mDate') && await p.isVisible('#mKind') && await p.inputValue('#mDays') === '1');
+  ok('the button says what it does', await text(p, 'missBtn') === 'Call off or schedule off?');
   await p.fill('#mDate', '2026-11-16');
   await press(p, '#mSave');
   ok('a past day is refused', /today or a later/.test(await text(p, 'mErr')) && (await p.evaluate(() => (state.absences || []).length)) === 0);
+  const kinds = () => p.$$eval('#mKind option', o => o.map(x => x.textContent));
+  ok('sick elective, floater, then the absences', JSON.stringify(await kinds()) === JSON.stringify(
+     ['Sick elective · 5 of 5 left', 'Floater · 2 of 2 left', 'Unexcused absence', 'Excused absence']), JSON.stringify(await kinds()));
   await p.fill('#mDate', '2026-11-20');
   await press(p, '#mSave');
   ok('a day off the roster is refused', /not scheduled/.test(await text(p, 'mErr')) && near(await num(p, 'pergross'), 2000));
   await p.fill('#mDate', '2026-11-19');
   await p.dispatchEvent('#mDate', 'change');
-  ok('the hours are that day’s rostered hours', await p.inputValue('#mHours') === '8', await p.inputValue('#mHours'));
   await p.selectOption('#mKind', 'calloff');
+  ok('the hours are that day’s rostered hours', await p.inputValue('#mHours') === '8', await p.inputValue('#mHours'));
   await press(p, '#mSave');
   ok('the cheque drops by that day', near(await num(p, 'pergross'), 1800) && near(await num(p, 'permoney'), takeHome(1800)),
      await text(p, 'pergross'));
-  ok('and it is listed', /8\.0 h · Called off/.test(await text(p, 'mList')), await text(p, 'mList'));
+  ok('and it is listed', /8\.0 h · Unexcused absence/.test(await text(p, 'mList')), await text(p, 'mList'));
+  await p.selectOption('#mKind', 'bank:sick');
+  await press(p, '#mSave');
+  ok('one day is marked once', /already marked/.test(await text(p, 'mErr')));
   await press(p, '#mList [data-miss]');
   ok('removing it puts the day back', near(await num(p, 'pergross'), 2000) && await text(p, 'mList') === '');
   await p.fill('#mDate', '2026-11-19');
-  await p.selectOption('#mKind', 'paid');
-  ok('a paid day needs no hours here', !(await p.isVisible('#mHours')));
+  await p.selectOption('#mKind', 'bank:sick');
   await press(p, '#mSave');
-  ok('it opens the leave booking on that date', await p.isVisible('#offEdit') && await p.inputValue('#oDate') === '2026-11-19');
-  await press(p, '#oSave');
-  ok('booked paid leave leaves the cheque whole', near(await num(p, 'pergross'), 2000), await text(p, 'pergross'));
+  ok('a sick elective is booked from here', near(await num(p, 'pergross'), 2000) && /8\.0 h · Sick elective/.test(await text(p, 'mList')),
+     await text(p, 'mList'));
+  ok('and comes off the balance', (await kinds())[0] === 'Sick elective · 4 of 5 left', (await kinds())[0]);
+  await press(p, '#mList [data-miss]');
+  ok('removing it gives the day back', (await kinds())[0] === 'Sick elective · 5 of 5 left' && await p.evaluate(() => state.cfg.daysOff.length) === 0);
+  await p.selectOption('#mKind', 'bank:v');
+  ok('a floater with named days asks which', await p.isVisible('#mSlot'));
+  await p.fill('#mDate', '2026-11-19');
+  await press(p, '#mSave');
+  ok('and is listed by both names', /Floater \(MLK Day\)/.test(await text(p, 'mList')), await text(p, 'mList'));
+  await press(p, '#mList [data-miss]');
+  // Two for one: a sick elective for one day, excused and unpaid for the next.
+  await p.selectOption('#mKind', 'bank:sick');
+  await p.fill('#mDate', '2026-11-19');
+  await press(p, '#mSave');
+  await p.selectOption('#mKind', 'unpaid');
+  await p.fill('#mDate', '2026-11-22');
+  await p.dispatchEvent('#mDate', 'change');
+  await press(p, '#mSave');
+  ok('one paid and one unpaid take one day off the cheque', near(await num(p, 'pergross'), 1800), await text(p, 'mList'));
+  for (let i = 0; i < 2; i++) await press(p, '#mList [data-miss]');
+  await p.selectOption('#mKind', 'unpaid');
+  await p.fill('#mDate', '2026-11-19');
+  await p.fill('#mDays', '2');
+  await press(p, '#mSave');
+  ok('two days are the next two scheduled ones, over the days off', /Nov 19/.test(await text(p, 'mList')) && /Sun Nov 22/.test(await text(p, 'mList'))
+     && near(await num(p, 'pergross'), 1600) && await p.inputValue('#mDays') === '1', await text(p, 'mList'));
+  for (let i = 0; i < 2; i++) await press(p, '#mList [data-miss]');
+  await p.selectOption('#mKind', 'bank:sick');
+  await p.fill('#mDays', '6');
+  await press(p, '#mSave');
+  ok('more days than are left books none', /All 5 sick electives/.test(await text(p, 'mErr')) && await p.evaluate(() => state.cfg.daysOff.length) === 0,
+     await text(p, 'mErr'));
+  await p.fill('#mDays', '1');
+  await p.evaluate(() => { state.cfg.banks.find(b => b.id === 'sick').usedBefore = 5; state.cfg.banks.find(b => b.id === 'sick').usedYear = 2026; save(); });
+  await press(p, '#mClose'); await press(p, '#missBtn');
+  await p.fill('#mDate', '2026-11-19');
+  await p.selectOption('#mKind', 'bank:sick');
+  await press(p, '#mSave');
+  ok('the maximum holds, days spent before the app included', /All 5 sick electives/.test(await text(p, 'mErr')), await text(p, 'mErr'));
   await ctx.close();
 }
 

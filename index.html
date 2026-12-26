@@ -1692,14 +1692,14 @@
       <div class="permoney" id="permoney">$0.00</div>
       <div class="netline hide" id="pergross"></div>
       <div class="clock-payday">Payday <span aria-hidden="true">·</span> <b id="clockPayday">—</b></div>
-      <div class="missrow hide" id="missRow"><button class="mini" id="missBtn" aria-expanded="false">Missing a day?</button></div>
+      <div class="missrow hide" id="missRow"><button class="mini" id="missBtn" aria-expanded="false">Call off or schedule off?</button></div>
       <div class="editor hide" id="missEdit">
         <div class="egrid">
           <div class="f"><label for="mDate">Date</label><input type="date" id="mDate"></div>
-          <div class="f"><label for="mKind">How</label><select id="mKind">
-            <option value="unpaid">Unpaid, excused</option>
-            <option value="calloff">Unpaid, unexcused</option>
-            <option value="paid">Paid day off</option></select></div>
+          <div class="f"><label for="mKind">How</label><select id="mKind"></select></div>
+          <div class="f hide" id="mSlotF"><label for="mSlot">Which one</label><select id="mSlot"></select></div>
+          <div class="f"><label for="mDays">Days</label>
+            <input type="number" id="mDays" min="1" max="14" step="1" value="1"></div>
           <div class="f" id="mHoursF"><label for="mHours">Hours</label>
             <input type="number" id="mHours" min="0.5" max="24" step="0.5" value="8"></div>
         </div>
@@ -3234,9 +3234,9 @@ function BANK_DEFAULTS(){ return []; }
    Counts are 0 so that adding an allowance never tells you how many you have. The app does
    not know, and a number it guesses is one you have to catch. */
 var BANK_KINDS = {
-  sick:     { name: 'Sick day',                count: 0, ot: false, makeUp: true  },
+  sick:     { name: 'Sick elective',           count: 0, ot: false, makeUp: true  },
   personal: { name: 'Personal day',            count: 0, ot: false, makeUp: false },
-  float:    { name: 'Floating holiday',        count: 0, ot: true,  makeUp: false },
+  float:    { name: 'Floater',                 count: 0, ot: true,  makeUp: false },
   vacation: { name: 'Vacation day',            count: 0, ot: false, makeUp: false },
   vrd:      { name: 'Vacation random day',     count: 0, ot: false, makeUp: false },
   bereave:  { name: 'Bereavement day',         count: 0, ot: false, makeUp: false },
@@ -4808,9 +4808,9 @@ function daysOffOutlook(cfg, year){
 function ABSENCE_KINDS(){
   return [
     { id: 'fmla',    name: 'FMLA' },
-    { id: 'calloff', name: 'Called off' },
+    { id: 'calloff', name: 'Unexcused absence' },
     { id: 'noshow',  name: 'No call, no show' },
-    { id: 'unpaid',  name: 'Unpaid leave' },
+    { id: 'unpaid',  name: 'Excused absence' },
     { id: 'other',   name: 'Other absence' }
   ];
 }
@@ -7059,6 +7059,13 @@ function migrateJobs(base){
                    cfg: Object.assign({}, DEFAULTS, base.cfg || {}) }];
   }
   base.jobs.forEach(function(j){ j.cfg = Object.assign({}, DEFAULTS, j.cfg || {}); });
+  // The two balances were renamed. Only the old stock names move; a name somebody typed stays.
+  base.jobs.forEach(function(j){
+    (j.cfg.banks || []).forEach(function(b){
+      if (b.name === 'Sick day') b.name = 'Sick elective';
+      else if (b.name === 'Floating holiday') b.name = 'Floater';
+    });
+  });
   var first = base.jobs[0].id;
   if (!base.activeJob || !base.jobs.some(function(j){ return j.id === base.activeJob; })){
     base.activeJob = first;
@@ -7516,6 +7523,19 @@ function openOffEditor(id){
   show('offEdit', true);
   el('offEdit').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
+/* Why this day cannot be booked, or ''. The allowance is the point of the feature, so it is
+   enforced rather than warned about, days spent before the app counting too. Editing an
+   existing day does not count against itself. */
+function dayOffProblem(cfg, b, date, slot, editing){
+  var y = +date.slice(0, 4), named = !!(b.slots && b.slots.length);
+  if (named && !(slot >= 0)) return 'Every ' + b.name.toLowerCase() + ' for ' + y + ' is already used.';
+  var used = daysOffUsed(cfg, b.id, y).filter(function(d){ return d.id !== editing; });
+  if (used.length + bankUsedBefore(b, y) >= (b.count || 0))
+    return 'All ' + (b.count || 0) + ' ' + b.name.toLowerCase() + 's for ' + y
+      + ' are already used. Give one back first, or raise the allowance in Settings.';
+  if (named && used.some(function(d){ return d.slot === slot; })) return 'That one is already used this year.';
+  return '';
+}
 function saveDayOff(){
   var cfg = state.cfg, b = bankById(cfg, el('oBank').value);
   var date = el('oDate').value, hours = parseFloat(el('oHours').value);
@@ -7525,18 +7545,8 @@ function saveDayOff(){
   var y = +date.slice(0, 4);
   var hasSlots = !!(b.slots && b.slots.length);
   var slot = hasSlots ? parseInt(el('oSlot').value, 10) : null;
-  if (hasSlots && !(slot >= 0)){ el('oErr').textContent = 'Every ' + b.name.toLowerCase() + ' for ' + y + ' is already used.'; show('oErr', true); return; }
-  /* The allowance is the point of the feature, so it is enforced rather than warned about.
-     Editing an existing day does not count against itself. */
-  var used = daysOffUsed(cfg, b.id, y).filter(function(d){ return d.id !== offEditing; });
-  if (used.length >= (b.count || 0)){
-    el('oErr').textContent = 'All ' + (b.count || 0) + ' ' + b.name.toLowerCase() + 's for ' + y
-      + ' are already booked. Give one back first, or raise the allowance in Settings.';
-    show('oErr', true); return;
-  }
-  if (hasSlots && used.some(function(d){ return d.slot === slot; })){
-    el('oErr').textContent = 'That one is already used this year.'; show('oErr', true); return;
-  }
+  var no = dayOffProblem(cfg, b, date, slot, offEditing);
+  if (no){ el('oErr').textContent = no; show('oErr', true); return; }
   cfg.daysOff = cfg.daysOff || [];
   if (offEditing){
     cfg.daysOff = cfg.daysOff.map(function(d){
@@ -12047,61 +12057,128 @@ el('dedEditBtn').onclick = function(){ netFromView = true; setDedMode(true); };
 
 /* ---- a day you will miss ---- */
 function paintMissList(){
-  var today = dateValue(Date.now());
-  var mine = jobAbsences().filter(function(a){ return a.date >= today; })
-                          .sort(function(a, b){ return a.date < b.date ? -1 : 1; });
-  el('mList').innerHTML = mine.map(function(a){
-    return '<div class="missitem"><span>' + fdate(ymd(a.date)) + ' · ' + (+a.hours).toFixed(1) + ' h · '
-         + esc(absenceKindName(a.kind)) + '</span><button class="mini" data-miss="' + esc(a.id)
+  var today = dateValue(Date.now()), cfg = state.cfg;
+  var rows = jobAbsences().map(function(a){
+    return { date: a.date, hours: +a.hours, name: absenceKindName(a.kind), key: 'a:' + a.id };
+  }).concat((cfg.daysOff || []).map(function(d){
+    var b = bankById(cfg, d.bank) || {}, name = dayOffName(cfg, d);
+    return { date: d.date, hours: +(d.hours != null ? d.hours : b.hours == null ? 8 : b.hours),
+             name: b.name && b.name !== name ? b.name + ' (' + name + ')' : name, key: 'd:' + d.id };
+  })).filter(function(r){ return r.date >= today; }).sort(function(a, b){ return a.date < b.date ? -1 : 1; });
+  el('mList').innerHTML = rows.map(function(r){
+    return '<div class="missitem"><span>' + fdate(ymd(r.date)) + ' · ' + r.hours.toFixed(1) + ' h · '
+         + esc(r.name) + '</span><button class="mini" data-miss="' + esc(r.key)
          + '" aria-label="remove">✕</button></div>';
   }).join('');
+}
+/* The leave balance picked in the list, or null for an absence. */
+function missBank(){
+  var v = el('mKind').value;
+  return v.indexOf('bank:') === 0 ? bankById(state.cfg, v.slice(5)) : null;
+}
+function missYear(){ return +(el('mDate').value || '').slice(0, 4) || new Date().getFullYear(); }
+/* Sick electives first, then floaters, then any other balance with what is left of it;
+   the absences last, the rarest at the bottom. */
+function fillMissKinds(){
+  var cfg = state.cfg, y = missYear(), was = el('mKind').value;
+  var rank = function(b){ return /sick/i.test(b.name) ? 0 : /float/i.test(b.name) ? 1 : 2; };
+  var banks = (cfg.banks || []).filter(function(b){ return b.count > 0; })
+                               .sort(function(a, b){ return rank(a) - rank(b); });
+  el('mKind').innerHTML = (banks.length ? banks.map(function(b){
+    return '<option value="bank:' + esc(b.id) + '">' + esc(b.name) + ' · ' + bankLeft(cfg, b.id, y)
+         + ' of ' + b.count + ' left</option>';
+  }).join('') : '<option value="paid">Paid day off</option>')
+    + '<option value="calloff">Unexcused absence</option><option value="unpaid">Excused absence</option>';
+  if (was && el('mKind').querySelector('option[value="' + was + '"]')) el('mKind').value = was;
+}
+/* A balance brings its own hours, and its own named days if it has them. An absence is the
+   hours that day is rostered for, so a ten-hour day comes off as ten. */
+function syncMissKind(){
+  var cfg = state.cfg, b = missBank(), d = el('mDate').value;
+  var named = !!(b && b.slots && b.slots.length);
+  show('mSlotF', named);
+  if (named) el('mSlot').innerHTML = bankSlots(cfg, b.id, missYear()).filter(function(sl){ return !sl.used; })
+    .map(function(sl){ return '<option value="' + sl.index + '">' + esc(sl.name) + '</option>'; }).join('');
+  var h = b ? (b.hours == null ? 8 : b.hours)
+        : /^\d{4}-\d{2}-\d{2}$/.test(d) ? schedHoursOn(cfg, +ymd(d)) : 0;
+  el('mHours').value = h > 0 ? +(+h).toFixed(2) : 8;
 }
 function openMiss(open){
   show('missEdit', open); el('missBtn').setAttribute('aria-expanded', String(open)); show('mErr', false);
   if (!open) return;
-  el('mDate').value = el('mDate').min = dateValue(Date.now()); el('mKind').value = 'unpaid'; show('mHoursF', true);
-  fillMissHours();
-  paintMissList();
+  el('mDate').value = el('mDate').min = dateValue(Date.now());
+  el('mDays').value = 1;
+  el('mKind').innerHTML = '';
+  fillMissKinds(); syncMissKind(); paintMissList();
 }
-/* The hours that day is rostered for, so a ten-hour day comes off as ten. */
-function fillMissHours(){
-  var d = el('mDate').value;
-  var h = /^\d{4}-\d{2}-\d{2}$/.test(d) ? schedHoursOn(state.cfg, +ymd(d)) : 0;
-  el('mHours').value = h > 0 ? +h.toFixed(2) : 8;
-}
-el('mDate').onchange = fillMissHours;
+el('mDate').onchange = function(){ fillMissKinds(); syncMissKind(); };
+el('mKind').onchange = syncMissKind;
 el('missBtn').onclick = function(){ openMiss(el('missEdit').classList.contains('hide')); };
 el('mClose').onclick = function(){ openMiss(false); };
-el('mKind').onchange = function(){ show('mHoursF', el('mKind').value !== 'paid'); };
+function missChanged(){
+  save(); lastMoney = ''; lastHeavySig = ''; _ledCache = {};
+  renderBanks(); drawCal(true); render();
+  fillMissKinds(); syncMissKind(); paintMissList();
+}
 el('mSave').onclick = function(){
-  var d = el('mDate').value, kind = el('mKind').value, h = parseFloat(el('mHours').value);
+  var cfg = state.cfg, d = el('mDate').value, h = parseFloat(el('mHours').value);
+  var b = missBank(), kind = el('mKind').value;
   var fail = function(msg){ el('mErr').textContent = msg; show('mErr', true); };
   show('mErr', false);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return fail('Pick the date.');
   // A past day is judged on the log, and this list only shows what is still to come.
   if (d < dateValue(Date.now())) return fail('Pick today or a later day.');
-  if (!isWorkDay(state.cfg, ymd(d).getDay())) return fail('You are not scheduled that day.');
-  if (kind === 'paid'){
-    // Paid leave comes out of a balance, so it is booked where the balances are.
-    if (!(state.cfg.banks || []).length) return fail('Add a leave balance first: Settings, Time off.');
-    openMiss(false);
-    setCard('banks', true);
-    openOffEditor(null);
-    el('oDate').value = d; syncOffForm(); paintOffPreview();
+  if (!isWorkDay(cfg, ymd(d).getDay())) return fail('You are not scheduled that day.');
+  if (kind === 'paid') return fail('Add a leave balance first: Settings, Time off.');
+  if (!isFinite(h) || h <= 0 || h > 24) return fail('Hours has to be between 0 and 24.');
+  var n = Math.round(parseFloat(el('mDays').value));
+  if (!(n >= 1 && n <= 14)) return fail('Days has to be between 1 and 14.');
+  h = Math.round(h * 100) / 100;
+  // Several days are scheduled days: the days you are off anyway are stepped over.
+  var days = [], cur = ymd(d);
+  while (days.length < n){
+    if (isWorkDay(cfg, cur.getDay())) days.push(dateValue(+cur));
+    cur = addDays(cur, 1);
+  }
+  var marked = (cfg.daysOff || []).concat(jobAbsences()).map(function(x){ return x.date; });
+  var clash = days.filter(function(x){ return marked.indexOf(x) > -1; })[0];
+  if (clash) return fail(fdate(ymd(clash)) + ' is already marked. Remove it below first.');
+  var what = days.length > 1 ? days.length + ' days from ' + fdate(ymd(d)) : fdate(ymd(d));
+  if (b){
+    // All of them or none: each is checked with the ones before it already counted.
+    var trial = { banks: cfg.banks, daysOff: (cfg.daysOff || []).slice() };
+    for (var i = 0; i < days.length; i++){
+      var slot = null;
+      if (b.slots && b.slots.length){
+        var free = bankSlots(trial, b.id, +days[i].slice(0, 4)).filter(function(sl){ return !sl.used; })[0];
+        slot = i === 0 ? parseInt(el('mSlot').value, 10) : free ? free.index : null;
+      }
+      var no = dayOffProblem(trial, b, days[i], slot, null);
+      if (no) return fail(no);
+      trial.daysOff.push({ id: uid(), bank: b.id, slot: slot, date: days[i], hours: h });
+    }
+    cfg.daysOff = trial.daysOff;
+    el('mDays').value = 1;
+    missChanged();
+    toast(b.name + ' booked: ' + what + '.');
     return;
   }
-  if (!isFinite(h) || h <= 0 || h > 24) return fail('Hours missed has to be between 0 and 24.');
   if (!state.absences) state.absences = [];
-  state.absences.push({ id: uid(), jobId: state.activeJob, date: d, kind: kind,
-                        hours: Math.round(h * 100) / 100, note: '' });
-  save(); lastMoney = ''; lastHeavySig = ''; _ledCache = {}; render(); paintMissList();
-  toast(fdate(ymd(d)) + ' marked as missed.');
+  days.forEach(function(x){
+    state.absences.push({ id: uid(), jobId: state.activeJob, date: x, kind: kind, hours: h, note: '' });
+  });
+  el('mDays').value = 1;
+  missChanged();
+  toast('Marked off: ' + what + '.');
 };
 el('mList').addEventListener('click', function(e){
-  var b = e.target.closest('[data-miss]');
-  if (!b) return;
-  state.absences = (state.absences || []).filter(function(a){ return a.id !== b.dataset.miss; });
-  save(); lastMoney = ''; lastHeavySig = ''; _ledCache = {}; render(); paintMissList();
+  var btn = e.target.closest('[data-miss]');
+  if (!btn) return;
+  var kind = btn.dataset.miss.slice(0, 1), id = btn.dataset.miss.slice(2);
+  var keep = function(x){ return x.id !== id; };
+  if (kind === 'd') state.cfg.daysOff = (state.cfg.daysOff || []).filter(keep);
+  else state.absences = (state.absences || []).filter(keep);
+  missChanged();
 });
 
 document.getElementById('payMode').addEventListener('click', function(e){
