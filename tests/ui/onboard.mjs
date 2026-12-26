@@ -379,6 +379,63 @@ console.log('\n━━ Asking for take-home pay opens the deductions ━━');
   await n.close();
 }
 
+console.log('\n━━ A detour through Full does not follow into Lite ━━');
+{
+  const c = await b.newContext({viewport:{width:390,height:844},timezoneId:'America/New_York',locale:'en-US'});
+  const q = await fresh(c, NOW);
+  await q.selectOption('#sProf','surgeon'); await q.click('#wzBack'); await q.waitForTimeout(200);
+  await q.click('#wPick button[data-mode="lite"]'); await q.waitForTimeout(200);
+  await q.fill('#sRate','30'); await go(q,'#sSave'); await q.click('#sSave'); await q.waitForTimeout(700);
+  const prof = await q.evaluate(() => activeJob().profession);
+  ok('no profession is stored from the detour', prof === '', JSON.stringify(prof));
+  ok('and the clock is there', await q.isVisible('#hero'));
+  await c.close();
+}
+
+console.log('\n━━ The narrowest phone can still read the counts ━━');
+for (const width of [320, 360, 381, 390]){
+  const c = await b.newContext({viewport:{width,height:640},isMobile:true,hasTouch:true,
+    timezoneId:'America/New_York',locale:'en-US'});
+  const q = await fresh(c, NOW);
+  await q.fill('#sRate','30'); await go(q,'#sBankList');
+  await q.click('#sBankList [data-kind="sick"]'); await q.waitForTimeout(150);
+  const r = await q.evaluate(() => ({
+    boxes: [...document.querySelectorAll('#sBankList .stepper input')].map(x => Math.round(x.getBoundingClientRect().width)),
+    over: document.documentElement.scrollWidth - window.innerWidth }));
+  ok(`both numbers are readable at ${width} px`, r.boxes.every(w => w >= 36) && r.over <= 1, JSON.stringify(r));
+  await c.close();
+}
+
+console.log('\n━━ Saying you are not sure does not move the buttons ━━');
+{
+  const c = await b.newContext({viewport:{width:320,height:844},timezoneId:'America/New_York',locale:'en-US'});
+  const q = await fresh(c, NOW);
+  await q.fill('#sRate','30'); await go(q,'#sMode');
+  const navAt = () => q.evaluate(() => document.querySelector('.wznav').offsetTop);
+  const before = await navAt();
+  await q.click('#sModeUnsure'); await q.waitForTimeout(200);
+  ok('the note shows', await q.isVisible('#sUnsureNote'));
+  ok('and Back and Next stay put', Math.abs((await navAt()) - before) < 1, `${before} → ${await navAt()}`);
+  await c.close();
+}
+
+console.log('\n━━ Erasing and starting again shows what is really chosen ━━');
+{
+  const c = await b.newContext({viewport:{width:390,height:844},timezoneId:'America/New_York',locale:'en-US'});
+  const q = await fresh(c, NOW);
+  await q.fill('#sRate','30'); await go(q,'#sNet'); await q.click('#sNet [data-net="1"]');
+  await go(q,'#sSave'); await q.click('#sSave'); await q.waitForTimeout(700);
+  await q.click('#appHead [data-look="light"]'); await q.waitForTimeout(200);
+  await q.evaluate(() => document.getElementById('wipeYes').click()); await q.waitForTimeout(500);
+  ok('back to the welcome screen', await q.isVisible('#welcome'));
+  ok('in black again, with the moon lit', await q.evaluate(() =>
+    !document.body.classList.contains('lightlook')
+    && document.querySelector('#welcome .lightdark button.on').dataset.look === 'dark'));
+  ok('and take-home back to Not now', await q.evaluate(() =>
+    document.querySelector('#sNet button.on').dataset.net === '0'));
+  await c.close();
+}
+
 console.log(`\n${fails===0?'✅':'❌'}  ${fails===0?'all passed':fails+' failed'}`);
 await b.close(); srv.close();
 process.exit(fails===0?0:1);

@@ -686,6 +686,9 @@
   #setup .schoice button b{display:block;font-size:19px;line-height:1.25;margin:0}
   #setup .schoice button .t span{display:block;color:var(--muted);font-size:14.5px;font-weight:500;line-height:1.4;margin-top:3px}
   #setup .wzunsure{margin-top:12px;min-height:48px;font-size:17px}
+  /* Its room is held while it is out of sight, so Back and Next do not jump when it shows. */
+  #setup .wzunseen{visibility:hidden}
+  #sUnsureNote{margin:8px 0 0}
   #setup .holpick{grid-template-columns:1fr;gap:8px;margin-top:12px}
   #setup .holtick{min-height:58px;padding:8px 15px;border-radius:16px;border-width:2px;gap:2px 14px}
   #setup .holtick.on{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 13%,transparent)}
@@ -708,6 +711,9 @@
     border-radius:12px;-moz-appearance:textfield;appearance:textfield}
   #setup .stepper input::-webkit-inner-spin-button{-webkit-appearance:none}
   #setup #sBankAdd{margin-top:9px}
+  @media(max-width:380px){
+    #setup .bankrow{grid-template-columns:30px 1fr;grid-template-areas:'chk nm' 'ct ct' 'us us'}
+  }
   .wznothing{color:var(--muted);font-size:15px;line-height:1.45}
   #setup .epreview{font-size:18px;line-height:1.75}
   #setup .eerr{font-size:17px;margin-top:14px}
@@ -1548,7 +1554,7 @@
         <button type="button" data-m="eighty80"><span class="t"><b>After 8 in a day <i>or</i> 80 in the period</b><span>Hospitals/residential care by advance agreement only; no double-counting.</span></span></button>
       </div>
       <button type="button" class="mini wzunsure" id="sModeUnsure">I&rsquo;m not sure</button>
-      <p class="wzsub hide" id="sUnsureNote">We&rsquo;ll start with 40 hours a week. Change it any time in Settings.</p>
+      <p class="wzsub wzunseen" id="sUnsureNote">We&rsquo;ll start with 40 hours a week. Change it any time in Settings.</p>
       <!-- Only for the two day-based rules: under a weekly or pay-period threshold a missed
            day already costs you, since you simply never reach forty. -->
       <div class="f hide wzgap" id="sMakeUpWrap">
@@ -9664,6 +9670,11 @@ function paintSetupBanks(){
 /* ---- the walkthrough itself ---- */
 var WZ_STEPS = ['rate', 'period', 'days', 'shift', 'ot', 'hol', 'off', 'net', 'done'];
 var wzAt = 0, setupNet = false;
+function paintSetupNet(){
+  [].forEach.call(document.querySelectorAll('#sNet button'), function(x){
+    x.classList.toggle('on', (x.dataset.net === '1') === setupNet);
+  });
+}
 function wzList(){
   return appMode() !== 'lite' ? WZ_STEPS
     : WZ_STEPS.filter(function(s){ return s !== 'hol' && s !== 'off'; });
@@ -9749,15 +9760,18 @@ function saveSetup(){
   Object.assign(state.cfg, r);
   /* Stored on the job rather than in its config: it describes the work, not the terms. */
   var j = activeJob();
+  /* Lite is not asked, so it takes none, even one picked on a trip through Full: some kinds
+     of work replace the clock, and Lite has no way to reach the setting that brings it back. */
+  var prof = appMode() === 'lite' ? '' : setupProf;
   if (j){
-    j.profession = setupProf || '';
-    if (setupProf && (!j.name || j.name === 'My job')){
-      j.name = (PROFESSIONS[setupProf] || {}).role || j.name;
+    j.profession = prof || '';
+    if (prof && (!j.name || j.name === 'My job')){
+      j.name = (PROFESSIONS[prof] || {}).role || j.name;
     }
   }
   state.configured = true;
   var wantNet = setupNet;
-  wzAt = 0; setupNet = false;
+  wzAt = 0; setupNet = false; paintSetupNet();
   save(); syncControls(); applyStage(); applyProfession(); render();
   toast('All set — ' + money(state.cfg.rate) + '/hr. ' + (wantNet ? 'Now your deductions.' : 'Clock in whenever you like.'));
   if (wantNet) openNetSetup();
@@ -12681,7 +12695,11 @@ document.getElementById('presets').addEventListener('click', function(e){
   // A preset is a fresh start: drop per-colour overrides so it actually looks like itself.
   /* A colour preset replaces the palette, not the machine underneath it. Losing the
      battery profile because you tapped a colour would be a silent, unrelated change. */
-  state.theme = { preset: b.dataset.preset, perf: theme().perf || '' };
+  var was = theme(), picked = { preset: b.dataset.preset, perf: was.perf || '' };
+  /* The look remembered for the other side of the sun and moon survives, as long as it is
+     still the other side. */
+  if (was.other && isLight(was.other) !== isLight(picked)) picked.other = was.other;
+  state.theme = picked;
   save(); applyTheme(); renderThemeControls();
   toast(PRESETS[b.dataset.preset].name + ' applied.');
 });
@@ -13225,20 +13243,20 @@ document.getElementById('sMode').addEventListener('click', function(e){
   var b = e.target.closest('button'); if (!b) return;
   setupMode = b.dataset.m;
   [].forEach.call(document.querySelectorAll('#sMode button'), function(x){ x.classList.toggle('on', x === b); });
-  show('sUnsureNote', false);
+  el('sUnsureNote').classList.add('wzunseen');
   paintSetupMakeUp();
   previewSetup();
 });
 document.getElementById('sModeUnsure').onclick = function(){
   document.querySelector('#sMode button[data-m="weekly"]').click();
-  show('sUnsureNote', true);
+  el('sUnsureNote').classList.remove('wzunseen');
 };
 document.getElementById('wzNext').onclick = wzNext;
 document.getElementById('wzBack').onclick = wzBack;
 document.getElementById('sNet').addEventListener('click', function(e){
   var b = e.target.closest('button'); if (!b) return;
   setupNet = b.dataset.net === '1';
-  [].forEach.call(document.querySelectorAll('#sNet button'), function(x){ x.classList.toggle('on', x === b); });
+  paintSetupNet();
 });
 document.getElementById('sMakeUp').addEventListener('click', function(e){
   var b = e.target.closest('button'); if (!b) return;
@@ -13465,7 +13483,7 @@ document.getElementById('wipe').onclick = function(){ show('wipeConfirm', true);
 document.getElementById('wipeNo').onclick = function(){ show('wipeConfirm', false); };
 document.getElementById('wipeYes').onclick = function(){
   show('wipeConfirm', false);
-  localStorage.removeItem(KEY); state = load(); syncControls(); applyStage(); render();
+  localStorage.removeItem(KEY); state = load(); applyTheme(); renderThemeControls(); syncControls(); applyStage(); render();
   toast('All data erased.');
 };
 

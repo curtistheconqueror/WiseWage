@@ -147,6 +147,14 @@ console.log('\n━━ Light or dark, one tap ━━');
     cfg:{ rate:25, periodAnchor:'2026-09-06' }, sessions:[] })); });
   await q.reload(); await q.waitForTimeout(500);
   ok('set up before and never chose: still Midnight', (await look()).preset === 'midnight');
+  await q.evaluate(() => { localStorage.setItem('payclock.v1', JSON.stringify({ configured:true,
+    cfg:{ rate:25, periodAnchor:'2026-09-06' }, sessions:[], theme:{ preset:'money' } })); });
+  await q.reload(); await q.waitForTimeout(500);
+  await q.click('#appHead [data-look="light"]'); await q.waitForTimeout(200);
+  await q.evaluate(() => { document.querySelector('.preset[data-preset="paper"]').click(); });
+  await q.click('#appHead [data-look="dark"]'); await q.waitForTimeout(200);
+  ok('picking a preset does not forget the other side', (await look()).preset === 'money',
+     JSON.stringify(await look()));
   await c2.close();
 }
 
