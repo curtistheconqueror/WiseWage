@@ -3426,6 +3426,15 @@ group('Robustness');
   ok('last night does not cancel tonight', near(run(night17, at(18, 12), nights).hours, 76), run(night17, at(18, 12), nights).hours);
   // Friday 20th worked on a day off, the first week missed: 8 h of it plus the 40 still to come.
   ok('an extra shift on a day off is on top, not instead', near(run([shift(20)], at(20, 23)).hours, 48), run([shift(20)], at(20, 23)).hours);
+  /* A sick elective is straight and adds nothing toward overtime; a floater is scheduled, so
+     it does. Sunday to Wednesday worked, Thursday off, then Friday and Saturday picked up. */
+  const offBank = bank => Object.assign({}, c, { banks: [{ id: 'b', name: 'B', count: 5, hours: 8, ot: bank }],
+                                             daysOff: [{ id: 'd', bank: 'b', date: '2026-11-19', hours: 8 }] });
+  const six = [15,16,17,18,20,21].map(d => shift(d));
+  const wk = bank => { const l = E.buildLedger(six, offBank(bank));
+    return E.sumRange(l.parts, per.startMs, at(22, 0)); };
+  ok('after a sick elective, two extra days before overtime pays', near(wk(false).hours, 56) && near(wk(false).otHours, 8), [wk(false).hours, wk(false).otHours]);
+  ok('after a floater, the first extra day is overtime', near(wk(true).hours, 56) && near(wk(true).otHours, 16), [wk(true).hours, wk(true).otHours]);
   ok('no roster, nothing invented', E.restOfPeriod([], Object.assign({}, c, { workDays: [false,false,false,false,false,false,false] }), [], per, at(15, 8)).length === 0);
 }
 

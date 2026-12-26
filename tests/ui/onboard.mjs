@@ -133,7 +133,7 @@ ok('the preview states the shift', prev.includes('7:00 AM') && prev.includes('3:
 ok('says all time is paid', prev.includes('all time paid'), prev);
 ok('names the days off', prev.includes('Sun') && prev.includes('Sat'), prev);
 ok('says there are no paid holidays', prev.includes('No paid holidays'), prev);
-ok('and lists the allowances', prev.includes('2 floating holidays') && prev.includes('10 sick days'),
+ok('and lists the allowances', prev.includes('2 floaters') && prev.includes('10 sick electives'),
    prev);
 
 console.log('\n━━ Starting tracking ━━');
@@ -223,8 +223,8 @@ await p.selectOption('#cBankAdd','float'); await p.waitForTimeout(500);
 ok('a third appears', (await p.locator('#cBankList .bankcfg').count())===3,
    String(await p.locator('#cBankList .bankcfg').count()));
 ok('and it is the kind that was picked',
-   (await p.textContent('#cBankList')).includes('Floating holiday')
-   || (await p.inputValue('#cBankList input[data-bf="name"] >> nth=2'))==='Floating holiday',
+   (await p.textContent('#cBankList')).includes('Floater')
+   || (await p.inputValue('#cBankList input[data-bf="name"] >> nth=2'))==='Floater',
    await p.inputValue('#cBankList input[data-bf="name"] >> nth=2'));
 ok('and shows in the balances', (await p.locator('#bankBody .bank').count())===3);
 await p.locator('#cBankList button[data-bdel]').last().click(); await p.waitForTimeout(500);

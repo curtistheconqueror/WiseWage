@@ -4,7 +4,7 @@
 architecture.** This file is the current state and the road ahead. `PLAN.md` is the
 professions/multi-job design and has not changed.
 
-Current build: **v106**. 18 guards, 1036 engine assertions, 83 UI suites. All three run in CI on every push.
+Current build: **v106**. 18 guards, 1038 engine assertions, 83 UI suites. All three run in CI on every push.
 
 ---
 
@@ -292,7 +292,13 @@ period so far. NET is the **paycheck the period is on course for**, with "expect
 beneath: `restOfPeriod()` (engine) adds the standard hours still to come to the real log, so it
 starts at 80 h and every fixed deduction comes off in full. A rostered day that has ended is
 judged on the log; booked paid leave and holidays fill their own day; anything recorded as an
-absence ("Missing a day?", or FMLA) comes off ahead of time. The "Out of the hole" view still
+absence ("Call off or schedule off?", or FMLA) comes off ahead of time.
+"Call off or schedule off?" lists the leave balances first (sick elective, floater, with what is left),
+then unexcused and excused absence; a balance books a paid day through the same
+`dayOffProblem()` rule as the Paid days off card. A sick elective is straight and earns no
+overtime credit; a floater does. Stored balances still named "Sick day" or "Floating holiday"
+are renamed on load. Days counts scheduled days, so days off are stepped over; a
+balance books all of them or none. The "Out of the hole" view still
 counts from what is earned. There is no separate option for any of this.
 
 "Your deductions" (`#netsetup`) is a folding card near Paid days off. It opens as a read-only
