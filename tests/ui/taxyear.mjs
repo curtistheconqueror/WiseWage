@@ -78,7 +78,7 @@ ok('it says why that matters', t.includes('take-home here will be off'), t);
 ok('and what to do instead', t.includes('override'), t);
 ok('with a way to get there', await p.isVisible('#taxStaleGo'));
 await p.click('#taxStaleGo'); await p.waitForTimeout(500);
-ok('which opens the deductions screen', await p.isVisible('#netsetup'));
+ok('which opens the deductions screen', await p.isVisible('#nSave'));
 ok('carrying the same warning', (await p.textContent('#taxYearNote')).includes('out of date'),
    await p.textContent('#taxYearNote'));
 

@@ -51,7 +51,7 @@ const E = new Function(m[1] + `
            forgottenShift, FORGOT_FALLBACK_H, shiftShape,
            schedOutAt, autoOutAt, runawayOutAt, shiftCutAt, otAskUntil, RUNAWAY_H,
            schedDrift, SCHED_DRIFT_MIN,
-           timesOn, splitOn, splitSpan, schedHoursOn, schedEndMs, calendarPay, stubKind, parseStubText, stubPlan,
+           timesOn, splitOn, splitSpan, schedHoursOn, schedEndMs, calendarPay, stubKind, parseStubText, stubPlan, restOfPeriod,
            pctSplit, itemBasis,
            fedNotWithheld, netBreakdown, periodNetView,
            TAX_YEAR, TAX2026, bracketTax, fedWithholding };
@@ -3375,6 +3375,58 @@ group('Robustness');
   /* 5 x 8 typed = 40, then Friday: holiday pay does not push anything into overtime. */
   r = E.calendarPay([d(20, 8), d(21, 8), d(22, 8), d(23, 8), d(24, 8)], c, 'accrue', 8, real).byDay;
   ok('holiday hours are not overtime hours', Object.values(r).every(x => x.otHours === 0));
+}
+
+/* ================== the cheque this period is on course for ================== */
+{
+  const c = { ...E.DEFAULTS, rate: 25, otMultiplier: 1.5, otMode: 'eight40', weeklyThreshold: 40, lunchMins: 30, periodLengthDays: 14,
+              periodAnchor: '2026-11-15', workDays: [true, true, true, true, true, false, false],
+              schedStart: '14:00', schedEnd: '22:30', holidays: [], banks: [], daysOff: [], vacations: [] };
+  const at = (day, h, m = 0) => +new Date(2026, 10, day, h, m);
+  const per = { startMs: at(15, 0), endMs: at(29, 0) };
+  const shift = (day, from = 14, to = 22.5) => ({ id: 's' + day, start: at(day, from), end: at(day, 0) + to * 3600e3 });
+  const run = (sessions, now, cfg = c, abs = []) => {
+    const rest = E.restOfPeriod(sessions, cfg, abs, per, now);
+    const l = E.buildLedger(sessions.concat(rest), cfg);
+    return E.sumRange(l.parts, per.startMs, per.endMs);
+  };
+  const near = (a, b) => Math.abs(a - b) < 0.01;
+  ok('before the first shift it is the full eighty', near(run([], at(15, 8)).hours, 80) && near(run([], at(15, 8)).gross, 2000),
+     JSON.stringify(run([], at(15, 8))));
+  ok('worked days leave it at eighty', near(run([shift(15), shift(16)], at(17, 8)).hours, 80));
+  ok('a shift in progress leaves it at eighty', near(run([{ id: 'live', start: at(17, 14), end: at(17, 17) }, shift(15), shift(16)], at(17, 17)).hours, 80));
+  ok('a rostered day with nothing logged takes eight off', near(run([shift(15)], at(17, 8)).hours, 72));
+  ok('overtime adds to it', near(run([shift(15, 14, 24.5)], at(16, 8)).gross, 2000 + 2 * 37.5), run([shift(15, 14, 24.5)], at(16, 8)).gross);
+  ok('leaving early takes off what was missed', near(run([shift(15, 14, 18.5)], at(16, 8)).hours, 76.5), run([shift(15, 14, 18.5)], at(16, 8)).hours);
+  const off = [{ date: '2026-11-19', hours: 8, kind: 'calloff' }];
+  ok('a day marked ahead as missed comes off now', near(run([], at(15, 8), c, off).hours, 72));
+  const paid = Object.assign({}, c, { banks: [{ id: 'v', name: 'Vacation', hours: 8, perYear: 10 }],
+                                      daysOff: [{ id: 'd', bank: 'v', date: '2026-11-19', hours: 8 }] });
+  ok('a paid day off changes nothing', near(run([], at(15, 8), paid).hours, 80) && near(run([], at(15, 8), paid).gross, 2000),
+     run([], at(15, 8), paid).hours);
+  const long = Object.assign({}, c, { schedStart: '13:00', schedEnd: '01:00' });
+  ok('a long rostered day still counts as its share of eighty', near(run([], at(15, 8), long).hours, 80));
+  const thx = Object.assign({}, c, { holidays: E.holidaysFromCatalog(['thanks']) });
+  ok('a paid holiday takes the place of that day, not adds to it', near(run([], at(15, 8), thx).hours, 80) && near(run([], at(15, 8), thx).gross, 2000),
+     [run([], at(15, 8), thx).hours, run([], at(15, 8), thx).gross]);
+  const split = Object.assign({}, c, { splitOn: true, splitBy: 'rate', splitRate: 10, lunchMins: 0, schedStart: '08:00', schedEnd: '19:00',
+                                       daySplit: { 0: { from: '12:00', to: '15:00' } } });
+  ok('a paid split still to come is on the cheque', near(run([], at(15, 6), split).gross, 2000 + 2 * 3 * 10), run([], at(15, 6), split).gross);
+  const tueSat = Object.assign({}, c, { workDays: [false, false, true, true, true, true, true] });
+  const nine = [17,18,19,20,21,24,25,26,27].map(d => shift(d));
+  ok('late on the last day of the period it is still eighty', near(run(nine, at(28, 18), tueSat).hours, 80) && near(run(nine, at(28, 22), tueSat).hours, 80),
+     [run(nine, at(28, 18), tueSat).hours, run(nine, at(28, 22), tueSat).hours]);
+  const week1 = [15,16].map(d => shift(d));
+  ok('late mid-week invents no overtime', near(run(week1, at(17, 22)).gross, 2000), run(week1, at(17, 22)).gross);
+  const nights = Object.assign({}, tueSat, { schedStart: '20:00', schedEnd: '04:30' });
+  const before = [17,18,19,20,21,24,25,26,27].map(d => ({ id: 'n' + d, start: at(d, 20), end: at(d + 1, 4, 30) }));
+  ok('a rostered night over the boundary leaves the rest for the next cheque', near(run(before, at(28, 8), nights).hours, 76),
+     run(before, at(28, 8), nights).hours);
+  const night17 = [{ id: 'n17', start: at(17, 20), end: at(18, 4, 30) }];
+  ok('last night does not cancel tonight', near(run(night17, at(18, 12), nights).hours, 76), run(night17, at(18, 12), nights).hours);
+  // Friday 20th worked on a day off, the first week missed: 8 h of it plus the 40 still to come.
+  ok('an extra shift on a day off is on top, not instead', near(run([shift(20)], at(20, 23)).hours, 48), run([shift(20)], at(20, 23)).hours);
+  ok('no roster, nothing invented', E.restOfPeriod([], Object.assign({}, c, { workDays: [false,false,false,false,false,false,false] }), [], per, at(15, 8)).length === 0);
 }
 
 /* ================== reading a pay stub ================== */

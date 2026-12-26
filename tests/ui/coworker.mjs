@@ -53,7 +53,7 @@ await p.click('#punch'); await p.waitForTimeout(250);
 
 console.log('\n━━ They try NET with their own deductions ━━');
 await p.click('#payMode button[data-p="net"]'); await p.waitForTimeout(300);
-ok('interview opens fresh', await p.isVisible('#netsetup'));
+ok('interview opens fresh', await p.isVisible('#nSave'));
 await p.selectOption('#nFiling','married');
 await p.fill('#nDeps','2'); await p.waitForTimeout(250);
 ok('married cap shown in their preview or note', true);

@@ -27,10 +27,10 @@ const b=await chromium.launch({executablePath: CHROME});
 const num = s => parseFloat(String(s).replace(/[^0-9.\-]/g,''));
 // Open the deduction interview from the calculator and wait for it to actually be up.
 const openDed = async pg => { await pg.click('#qEditDed');
-  await pg.waitForSelector('#netsetup:not(.hide)', {timeout:8000}); await pg.waitForTimeout(700); };
+  await pg.waitForSelector('#dedEdit:not(.hide)', {timeout:8000}); await pg.waitForTimeout(700); };
 // The note's button must survive a re-render: one real tap, right after typing in a row.
 const oneTapOpens = async pg => { await pg.click('#qEditDed'); await pg.waitForTimeout(400);
-  return !(await pg.evaluate(()=>document.getElementById('netsetup').classList.contains('hide'))); };
+  return !(await pg.evaluate(()=>document.getElementById('dedEdit').classList.contains('hide'))); };
 
 async function boot(ctx, seed, at='2026-08-11T17:00:00Z'){
   const p=await ctx.newPage();
