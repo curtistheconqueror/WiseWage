@@ -4,6 +4,7 @@ import http from 'node:http';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { go } from '../walk.mjs';
 // The app under test sits two directories up from tests/ui/.
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..') + '/';
 // Set PW_CHROME to point at a specific build; otherwise Playwright finds its own.
@@ -64,16 +65,16 @@ if (await page.isVisible('#welcome')){ await page.click('#wPick button[data-mode
   await page.waitForTimeout(400); }
 ok('opens on setup, not a broken screen', await page.isVisible('#setup'));
 ok('clock hidden until configured', !(await page.isVisible('#hero')));
-ok('refuses to start with no rate', await (async()=>{await page.click('#sSave');await page.waitForTimeout(200);
+ok('refuses to start with no rate', await (async()=>{await page.click('#wzNext');await page.waitForTimeout(200);
   return await page.isVisible('#setup');})());
 ok('says why', (await T('#sErr')).length>0, await T('#sErr'));
-await page.fill('#sRate','38'); await page.fill('#sAnchor','2026-07-26');
-await page.selectOption('#sLen','14'); await page.selectOption('#sPay','13');
-await page.click('#sMode button[data-m="period"]'); await page.waitForTimeout(250);
+await go(page,'#sRate'); await page.fill('#sRate','38'); await go(page,'#sAnchor'); await page.fill('#sAnchor','2026-07-26');
+await go(page,'#sLen'); await page.selectOption('#sLen','14'); await go(page,'#sPay'); await page.selectOption('#sPay','13');
+await go(page,'#sMode button[data-m="period"]'); await page.click('#sMode button[data-m="period"]'); await page.waitForTimeout(250);
 ok('previews the real period', (await T('#sPreview')).includes('Jul 26') && (await T('#sPreview')).includes('Aug 8'), await T('#sPreview'));
 ok('previews payday Aug 21', (await T('#sPreview')).includes('Aug 21'));
 ok('previews OT at $57', (await T('#sPreview')).includes('$57.00'));
-await page.click('#sSave'); await page.waitForTimeout(400);
+await go(page,'#sSave'); await page.click('#sSave'); await page.waitForTimeout(400);
 ok('setup completes', !(await page.isVisible('#setup')) && await page.isVisible('#hero'));
 
 console.log('\n━━ 2. A real shift, clocked live ━━');

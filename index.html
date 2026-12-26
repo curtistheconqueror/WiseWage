@@ -62,6 +62,21 @@
   header{margin-bottom:18px}
   .headrow{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
   button.apprefresh{flex:none;min-height:44px}
+  /* Light or dark, one tap, always in the same place. The finer choices stay in Settings. */
+  .headbtns{display:flex;align-items:center;gap:8px}
+  .lightdark{display:inline-flex;gap:2px;padding:2px;border:1px solid var(--border);border-radius:999px}
+  .lightdark button{min-width:44px;min-height:44px;border:0;border-radius:999px;background:transparent;
+    font-size:18px;line-height:1;cursor:pointer;opacity:.45;padding:0}
+  .lightdark button.on{opacity:1;background:color-mix(in srgb,var(--ok) 28%,transparent)}
+  .lightdark.onwelcome{margin-bottom:16px}
+  /* The iPhone's clock and battery are drawn in white over a home-screen app, so a light
+     look keeps a dark strip behind them. The strip has no height where there is no notch. */
+  body.lightlook::after{content:'';position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);
+    background:#111;z-index:60;pointer-events:none}
+  /* Panels drawn as dark glass would put dark writing on a dark box in a light look. */
+  body.lightlook .jobchip,body.lightlook .jobtax,body.lightlook .scandiag,body.lightlook .editor,
+  body.lightlook .toast{background:var(--card-solid,var(--bg0))}
+  body.lightlook .toast{box-shadow:0 10px 40px rgba(0,0,0,.18)}
   button.apprefresh small{opacity:.65;font-weight:600;margin-left:3px}
   .dayrow{border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin-top:9px}
   .dayrow b{display:block;font-size:13.6px;margin-bottom:6px}
@@ -483,7 +498,7 @@
      button in the app on purpose: this is the one decision a newcomer has to make, and it
      should read at arm's length without anybody leaning in. */
   .wpick button{cursor:pointer;font-family:inherit;text-align:left;padding:19px 20px;border-radius:16px;
-    border:1px solid var(--line);background:rgba(10,16,32,.5);color:var(--fg);min-height:44px}
+    border:1px solid var(--border);background:var(--card-solid,var(--bg0));color:var(--ink);min-height:44px}
   .wpick button b{display:block;font-size:23px;font-weight:800;letter-spacing:-.2px;margin-bottom:4px}
   .wpick button span{display:block;color:var(--muted);font-size:15px;line-height:1.45}
   .wpick button.rec{border-color:var(--ok);
@@ -501,7 +516,7 @@
   /* .confirm is red by default because it normally guards something destructive. Restoring
      a backup is the opposite — it is the good path for someone moving phones — and a red
      box on the first screen reads as an error before it is read as an offer. */
-  #setupRestore{border-color:var(--line);background:rgba(10,16,32,.5)}
+  #setupRestore{border:0;background:none;padding:0}
   .bankdot.carried{opacity:.55;border-style:dashed}
   .forgot{margin:12px 0 4px;padding:12px 14px;border-radius:14px;
     background:color-mix(in srgb,var(--warn,#e8a33d) 14%,transparent);
@@ -643,8 +658,64 @@
   .qline.tot b{color:var(--ok);font-weight:800}
   .qline.ot b{color:var(--warn)}
   .cumesub .ded{color:var(--bad)}
-  /* ---- first run ---- */
-  #setup{--ca:var(--ok)}
+  /* ---- first run: one question a screen ---- */
+  #setup{--ca:var(--ok);max-width:520px;margin-left:auto;margin-right:auto;overflow:visible}
+  .wzbar{display:flex;gap:5px}
+  .wzbar i{flex:1;height:6px;border-radius:3px;background:var(--border)}
+  .wzbar i.on{background:var(--ok)}
+  .wzcount{color:var(--muted);font-size:15px;margin:10px 0 18px}
+  #setup .wzq{font-size:28px;line-height:1.18;font-weight:800;letter-spacing:-.3px;margin:0 0 8px;color:var(--ink)}
+  .wzsub{color:var(--muted);font-size:17px;line-height:1.4;margin:0 0 18px}
+  .wzgap{margin-top:18px}
+  #setup .f label{font-size:16px;text-transform:none;letter-spacing:0;display:block;margin-bottom:7px}
+  #setup .wzstep input[type=number],#setup .wzstep input[type=date],#setup .wzstep input[type=time],
+  #setup .wzstep select{width:100%;min-width:0;box-sizing:border-box;min-height:58px;font-size:21px;
+    padding:10px 14px;border-radius:14px}
+  #setup .prefixed span{display:flex;align-items:center;font-size:24px;padding:0 4px 0 16px;border-radius:14px 0 0 14px}
+  #setup .prefixed input[type=number]{border-radius:0 14px 14px 0}
+  #setup .wzopts{display:flex;flex-direction:column;gap:9px}
+  #setup .wzopts button,#setup .wzopt{display:flex;align-items:center;gap:14px;width:100%;min-height:58px;
+    padding:11px 15px;border-radius:16px;border:2px solid var(--border);background:var(--card-solid,var(--bg0));
+    color:var(--ink);font-family:inherit;font-size:20px;font-weight:700;text-align:left;cursor:pointer}
+  #setup .wzopts button::before,#setup .wzopt::before,#setup .wzcheck{content:'';flex:none;box-sizing:border-box;
+    width:30px;height:30px;border-radius:9px;border:2px solid var(--muted);display:flex;align-items:center;
+    justify-content:center;font-size:19px;font-weight:900;padding:0;cursor:pointer}
+  #setup .wzopts button.on{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 13%,var(--card-solid,var(--bg0)))}
+  #setup .wzopts button.on::before,#setup .wzcheck{content:'\2713';background:var(--ok);border-color:var(--ok);color:#05140b}
+  #setup .schoice button .t{display:block;color:var(--ink);font-size:inherit}
+  #setup .schoice button b{display:block;font-size:19px;line-height:1.25;margin:0}
+  #setup .schoice button .t span{display:block;color:var(--muted);font-size:14.5px;font-weight:500;line-height:1.4;margin-top:3px}
+  #setup .wzunsure{margin-top:12px;min-height:48px;font-size:17px}
+  #setup .holpick{grid-template-columns:1fr;gap:8px;margin-top:12px}
+  #setup .holtick{min-height:58px;padding:8px 15px;border-radius:16px;border-width:2px;gap:2px 14px}
+  #setup .holtick.on{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 13%,transparent)}
+  #setup .holtick input{width:28px;height:28px;accent-color:var(--ok)}
+  #setup .holtick .htname{font-size:19px}
+  #setup .holtick .htwhen{font-size:14px}
+  #setup #sBankList{display:flex;flex-direction:column;gap:9px}
+  #setup .bankrow{display:grid;grid-template-columns:30px 1fr 1fr;grid-template-areas:'chk nm nm' 'ct ct us' 'ct ct us';
+    gap:10px 12px;align-items:center;margin:0;padding:11px 15px;border-radius:16px;border:2px solid var(--ok);
+    background:color-mix(in srgb,var(--ok) 13%,var(--card-solid,var(--bg0)))}
+  #setup .bankrow .wzcheck{grid-area:chk}
+  #setup .bankrow .bnm{grid-area:nm;width:100%;box-sizing:border-box;font-size:19px;min-height:44px}
+  #setup .bankrow .bqty.ct{grid-area:ct}
+  #setup .bankrow .bqty.us{grid-area:us}
+  #setup .bankrow .bqty span{font-size:14px}
+  #setup .stepper{display:flex;align-items:center;gap:4px}
+  #setup .stepper button{flex:none;width:38px;height:46px;border-radius:12px;border:1px solid var(--border);
+    background:var(--card-solid,var(--bg0));color:var(--ink);font-size:24px;font-family:inherit;cursor:pointer}
+  #setup .stepper input[type=number]{width:46px;min-height:46px;padding:4px 0;font-size:20px;text-align:center;
+    border-radius:12px;-moz-appearance:textfield;appearance:textfield}
+  #setup .stepper input::-webkit-inner-spin-button{-webkit-appearance:none}
+  #setup #sBankAdd{margin-top:9px}
+  .wznothing{color:var(--muted);font-size:15px;line-height:1.45}
+  #setup .epreview{font-size:18px;line-height:1.75}
+  #setup .eerr{font-size:17px;margin-top:14px}
+  .wznav{position:sticky;bottom:0;z-index:3;display:flex;gap:12px;margin-top:18px;
+    padding:12px 0 calc(8px + env(safe-area-inset-bottom));background:var(--card-solid,var(--bg0))}
+  .wznav button{min-height:60px;font-size:20px;font-weight:800;border-radius:16px;font-family:inherit;cursor:pointer}
+  .wznav .wzback{width:108px;border:2px solid var(--border);background:transparent;color:var(--muted)}
+  .wznav .btn{flex:1;justify-content:center}
   .slead{color:var(--muted);font-size:14px;line-height:1.65;margin:0 0 18px}
   .sgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:15px}
   .prefixed{display:flex;align-items:stretch;gap:0;min-width:0}
@@ -832,18 +903,6 @@
   .holtick input{width:17px;height:17px;accent-color:var(--acc);cursor:pointer;grid-row:span 2}
   .holtick .htname{font-weight:700;color:var(--ink);font-size:13.2px}
   .holtick .htwhen{color:var(--muted);font-size:11.8px;grid-column:2}
-  /* an allowance being named and counted during setup */
-  .bankrow{display:grid;grid-template-columns:1fr auto auto auto;gap:8px;align-items:end;
-    padding:9px 0;border-top:1px solid var(--border)}
-  .bankrow .bnm{min-width:0;font-weight:700}
-  .bankrow .bqty{display:flex;flex-direction:column;gap:3px}
-  .bankrow .bqty span{color:var(--muted);font-size:11.4px}
-  .bankrow .bqty input{width:66px;text-align:center}
-  @media(max-width:430px){
-    .bankrow{grid-template-columns:1fr auto auto;grid-template-areas:'nm nm del' 'ct us .'}
-    .bankrow .bnm{grid-area:nm}
-    .bankrow [data-bdel]{grid-area:del}
-  }
   /* the editable holiday list */
   .holrow{display:grid;grid-template-columns:auto 1fr auto auto auto;gap:9px;align-items:center;
     padding:9px 0;border-top:1px solid var(--border);font-size:13.2px}
@@ -1164,10 +1223,6 @@
   #progress .wk .v{grid-column:2;grid-row:1;font-size:17px;margin:0;text-align:right}
   #progress .wk .h{grid-column:2;grid-row:2;text-align:right}
   #progress .wk .n i{font-size:9px;letter-spacing:0}
-  #setup #sMode{grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:6px}
-  #setup #sMode button{padding:9px}
-  #setup #sMode button b{margin-bottom:3px}
-  #setup #sMode button span{font-size:11.5px}
   /* ---- log / settings ---- */
   #log,#cfg{--ca:var(--muted)}
   table{width:100%;border-collapse:collapse;font-size:13.2px;font-variant-numeric:tabular-nums}
@@ -1356,7 +1411,10 @@
          its own. The build number sits on it: that is how you can see an update arrived. -->
     <div class="headrow">
       <h1>WiseWage</h1>
-      <button class="mini apprefresh" id="appRefresh" type="button" aria-label="Refresh and check for a new version">&#8635; <small id="appBuild"></small></button>
+      <div class="headbtns">
+        <div class="lightdark" role="group" aria-label="Light or dark"><button type="button" data-look="light" aria-label="Light">&#9728;&#65039;</button><button type="button" data-look="dark" aria-label="Dark">&#127769;</button></div>
+        <button class="mini apprefresh" id="appRefresh" type="button" aria-label="Refresh and check for a new version">&#8635; <small id="appBuild"></small></button>
+      </div>
     </div>
     <!-- Hidden until setup is done. It is a description of the app for somebody already
          using it; on the setup screen it is two lines of prose above the first question. -->
@@ -1374,6 +1432,7 @@
        The choice is not permanent and says so — the most common reason people bounce off a
        setup screen is fear of picking wrong. -->
   <section class="card hide" id="welcome">
+    <div class="lightdark onwelcome" role="group" aria-label="Light or dark"><button type="button" data-look="light" aria-label="Light">&#9728;&#65039;</button><button type="button" data-look="dark" aria-label="Dark">&#127769;</button></div>
     <!-- The same drawing as the home-screen icon, inlined rather than fetched: this screen
          is the one most likely to be seen before the icons are cached, and a broken image
          where the logo goes is a bad first frame. Kept in sync by tools/icon.mjs. -->
@@ -1388,11 +1447,11 @@
       <button data-mode="lite" class="rec">
         <span class="wtag">Start here</span>
         <b>Lite</b>
-        <span>Three questions.</span>
+        <span>6 quick questions.</span>
       </button>
       <button data-mode="full">
         <b>Full</b>
-        <span>Everything, more setup.</span>
+        <span>8 quick questions.</span>
       </button>
     </div>
     <div class="wrestore">
@@ -1415,32 +1474,31 @@
     </details>
   </section>
 
+  <!-- First run is a walkthrough: one question a screen, large type, check marks. Every
+       answer is held in these controls until Start tracking, and every one is in Settings
+       afterwards. Steps marked fullonly are the ones Lite skips. -->
   <section class="card hide" id="setup">
-    <h2>Set up your clock</h2>
-    <p class="slead" id="setupLead">Two minutes, then it runs itself.</p>
-    <!-- Somebody arriving with a backup is not setting up, they are moving in. Because everything
-         lives in this browser, changing phone or address looks exactly like a first run, and the
-         restore button lives in settings, which is hidden until setup is finished. Without this
-         they would have to answer a page of questions the restore then overwrites — and anyone
-         who did not know that would sit and retype a year of history by hand. -->
-    <!-- A second chance at restore, for somebody who picked a mode and only then remembered
-         they have a backup. The welcome screen already made the offer in words; repeating
-         them here is a sentence between a newcomer and the first field. -->
-    <div class="confirm" id="setupRestore" style="margin-bottom:14px;justify-content:flex-start">
-      <button class="mini" id="sRestore">Restore from a backup</button>
-    </div>
-    <div class="sgrid">
-      <!-- Asked first because it sets sensible answers to several questions below. Optional:
-           skipping it leaves every default exactly as it was. -->
-      <div class="f fullonly"><label for="sProf">Profession (optional)</label>
+    <div class="wzbar" id="wzBar" aria-hidden="true"></div>
+    <div class="wzcount" id="wzCount" aria-live="polite"></div>
+
+    <div class="wzstep" data-wz="rate">
+      <h3 class="wzq">What do you make an hour?</h3>
+      <p class="wzsub">Your base rate, before overtime.</p>
+      <div class="prefixed"><span>$</span><input type="number" id="sRate" min="0" step="0.01" placeholder="0.00" inputmode="decimal" aria-label="Hourly rate"></div>
+      <div class="f fullonly wzgap"><label for="sProf">What kind of work? (optional)</label>
         <select id="sProf"></select></div>
-      <div class="f"><label for="sRate">Hourly rate</label>
-        <div class="prefixed"><span>$</span><input type="number" id="sRate" min="0" step="0.01" placeholder="0.00" inputmode="decimal"></div></div>
-      <div class="f"><label for="sAnchor">Pay period start</label>
-        <input type="date" id="sAnchor"></div>
-      <div class="f"><label for="sLen">Pay period length</label>
+      <div class="confirm" id="setupRestore" style="margin-top:22px;justify-content:center">
+        <button class="mini" id="sRestore">Restore from a backup</button>
+      </div>
+    </div>
+
+    <div class="wzstep hide" data-wz="period">
+      <h3 class="wzq">When did your pay period start?</h3>
+      <p class="wzsub">The first day of the one you are in now.</p>
+      <input type="date" id="sAnchor" aria-label="Pay period start">
+      <div class="f wzgap"><label for="sLen">How long is it?</label>
         <select id="sLen"><option value="14">2 weeks</option><option value="7">1 week</option></select></div>
-      <div class="f fullonly"><label for="sPay">Payday</label>
+      <div class="f wzgap"><label for="sPay">When is payday?</label>
         <select id="sPay">
           <option value="6">The Friday right after</option>
           <option value="13" selected>A week after it ends</option>
@@ -1448,49 +1506,29 @@
           <option value="0">Same day it ends</option>
         </select></div>
     </div>
-    <!-- Full only. Lite takes the first of these — after 40 hours a week, what US payroll
-         normally does — and it is the first thing in Settings if that is not your rule.
-         Six overtime regimes is the correct answer to "how is overtime counted" and the
-         wrong first question to ask someone who has not used the app yet. -->
-    <div class="f fullonly" style="margin-top:15px">
-      <label>When does overtime start?</label>
-      <div class="schoice" id="sMode">
-        <button data-m="weekly" class="on"><b>After 40 hours a week</b><span>Resets weekly (usual U.S. rule).</span></button>
-        <button data-m="period"><b>After 80 hours a pay period</b><span>Resets each pay period.</span></button>
-        <button data-m="shift"><b>After 8 hours in a shift</b><span>Includes overnight shifts.</span></button>
-        <button data-m="daily"><b>After 8 hours in a day</b><span>Resets at midnight.</span></button>
-        <button data-m="eight40"><b>After 8 in a shift <i>or</i> 40 in the week</b><span>Counts both; no double-counting. Whichever pays more.</span></button>
-        <button data-m="eighty80"><b>After 8 in a day <i>or</i> 80 in the period</b><span>Hospitals/residential care by advance agreement only; no double-counting.</span></button>
+
+    <div class="wzstep hide" data-wz="days">
+      <h3 class="wzq">Which days do you work?</h3>
+      <p class="wzsub">Check every day on your regular schedule.</p>
+      <div class="wzopts" id="sWorkDays">
+      <button type="button" data-w="0">Sunday</button>
+      <button type="button" data-w="1">Monday</button>
+      <button type="button" data-w="2">Tuesday</button>
+      <button type="button" data-w="3">Wednesday</button>
+      <button type="button" data-w="4">Thursday</button>
+      <button type="button" data-w="5">Friday</button>
+      <button type="button" data-w="6">Saturday</button>
       </div>
     </div>
 
-    <!-- Only ever shown to the two day-based rules, because it is only ever a question for
-         them: under a weekly or pay-period threshold a missed day already costs you, since
-         you simply never reach forty. -->
-    <div class="f hide fullonly" id="sMakeUpWrap" style="margin-top:15px">
-      <label>Make up missed scheduled hours?</label>
-      <div class="schoice" id="sMakeUp">
-        <button data-mu="1" class="on"><b>Yes — make up the hours first</b>
-          <span>Make up missed hours before OT.</span></button>
-        <button data-mu="0"><b>No — every day stands on its own</b>
-          <span>Daily threshold applies regardless of missed days (e.g. California).</span></button>
-      </div>
-    </div>
-
-    <div class="f fullonly" style="margin-top:18px"><label>Workdays</label>
-      <div class="note">Unscheduled shifts count as extra time.</div>
-    </div>
-    <div class="autodays fullonly" id="sWorkDays" style="justify-content:flex-start">
-      <button data-w="0">Sun</button><button data-w="1">Mon</button><button data-w="2">Tue</button>
-      <button data-w="3">Wed</button><button data-w="4">Thu</button><button data-w="5">Fri</button>
-      <button data-w="6">Sat</button>
-    </div>
-    <div class="sgrid fullonly" style="margin-top:14px">
+    <div class="wzstep hide" data-wz="shift">
+      <h3 class="wzq">What hours is your shift?</h3>
+      <p class="wzsub">Your usual start and end.</p>
       <div class="f"><label for="sSchedStart">Shift start</label>
         <input type="time" id="sSchedStart"></div>
-      <div class="f"><label for="sSchedEnd">Shift end</label>
+      <div class="f wzgap"><label for="sSchedEnd">Shift end</label>
         <input type="time" id="sSchedEnd"></div>
-      <div class="f"><label for="sLunch">Unpaid lunch per shift</label>
+      <div class="f wzgap"><label for="sLunch">Unpaid lunch</label>
         <select id="sLunch">
           <option value="0">None — all time paid</option>
           <option value="30">30 minutes</option>
@@ -1498,47 +1536,82 @@
         </select></div>
     </div>
 
-    <!-- Holidays used to be a two-option switch: the usual six, or none. There was no way to
-         say "the eleven federal ones", which is what the Postal Service and most federal
-         employers observe, and no way to say "ours adds Good Friday". A preset sets the list
-         and then every one of them can be ticked off individually. -->
-    <div class="f fullonly" style="margin-top:18px"><label for="sHolPreset">Paid holidays</label>
-      <div class="note">Choose the holidays your contract pays. Edit later in Settings.</div>
-      <select id="sHolPreset">
+    <div class="wzstep hide" data-wz="ot">
+      <h3 class="wzq">When does overtime start for you?</h3>
+      <p class="wzsub">Pick one.</p>
+      <div class="schoice wzopts" id="sMode">
+        <button type="button" data-m="weekly" class="on"><span class="t"><b>After 40 hours a week</b><span>Resets weekly (usual U.S. rule).</span></span></button>
+        <button type="button" data-m="period"><span class="t"><b>After 80 hours a pay period</b><span>Resets each pay period.</span></span></button>
+        <button type="button" data-m="shift"><span class="t"><b>After 8 hours in a shift</b><span>Includes overnight shifts.</span></span></button>
+        <button type="button" data-m="daily"><span class="t"><b>After 8 hours in a day</b><span>Resets at midnight.</span></span></button>
+        <button type="button" data-m="eight40"><span class="t"><b>After 8 in a shift <i>or</i> 40 in the week</b><span>Counts both; no double-counting. Whichever pays more.</span></span></button>
+        <button type="button" data-m="eighty80"><span class="t"><b>After 8 in a day <i>or</i> 80 in the period</b><span>Hospitals/residential care by advance agreement only; no double-counting.</span></span></button>
+      </div>
+      <button type="button" class="mini wzunsure" id="sModeUnsure">I&rsquo;m not sure</button>
+      <p class="wzsub hide" id="sUnsureNote">We&rsquo;ll start with 40 hours a week. Change it any time in Settings.</p>
+      <!-- Only for the two day-based rules: under a weekly or pay-period threshold a missed
+           day already costs you, since you simply never reach forty. -->
+      <div class="f hide wzgap" id="sMakeUpWrap">
+        <label>Make up missed scheduled hours?</label>
+        <div class="schoice wzopts" id="sMakeUp">
+          <button type="button" data-mu="1" class="on"><span class="t"><b>Yes — make up the hours first</b>
+            <span>Make up missed hours before OT.</span></span></button>
+          <button type="button" data-mu="0"><span class="t"><b>No — every day stands on its own</b>
+            <span>Daily threshold applies regardless of missed days (e.g. California).</span></span></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- A preset sets the list and then each holiday can be ticked off individually. -->
+    <div class="wzstep hide fullonly" data-wz="hol">
+      <h3 class="wzq">Which holidays are paid?</h3>
+      <p class="wzsub">Check the ones your job pays.</p>
+      <select id="sHolPreset" aria-label="Start from a list">
         <option value="common">The six most common</option>
         <option value="fed">All 11 US federal holidays</option>
         <option value="none">None</option>
       </select>
-    </div>
-    <div class="holpick fullonly" id="sHolPick"></div>
-
-    <!-- Allowances used to be two hardcoded rows — floating/personal and sick — with five
-         sick days pre-filled. Nobody was asked; they were told. Now nothing exists until it
-         is added, and it is named by the person who has it. -->
-    <div class="f fullonly" style="margin-top:18px"><label>Paid time off allowance</label>
-      <div class="note">Add sick, personal or floating days your contract provides.</div>
-    </div>
-    <div id="sBankList" class="fullonly"></div>
-    <div class="actions fullonly" style="justify-content:flex-start;margin-top:8px">
-      <select id="sBankAdd" style="max-width:240px"></select>
-    </div>
-    <div class="sgrid fullonly" style="margin-top:12px">
-      <div class="f"><label for="sOffHours">Hours per day off</label>
-        <input type="number" id="sOffHours" min="0" max="24" step="0.5" value="8"></div>
+      <div class="holpick" id="sHolPick"></div>
     </div>
 
-    <div class="epreview" id="sPreview"></div>
-    <div class="eerr hide" id="sErr"></div>
-    <div class="eactions"><button class="btn go" id="sSave">Start tracking</button></div>
-    <!-- The reassurance somebody wants BEFORE committing, but not as a paragraph under the
-         button they are about to press. One tap, for whoever hesitates. -->
-    <details class="helpnote">
-      <summary>Am I stuck with these answers?</summary>
-      <div class="helpnotebody">
-        <p>No. Every one of these is in Settings afterwards, and changing one there updates
-        everything that depends on it.</p>
+    <!-- Nothing exists until it is checked, and nobody is told how many they have. -->
+    <div class="wzstep hide fullonly" data-wz="off">
+      <h3 class="wzq">Which paid days off do you get?</h3>
+      <p class="wzsub">Check yours, then set how many a year.</p>
+      <div id="sBankList"></div>
+      <select id="sBankAdd" aria-label="More kinds of paid day off"></select>
+      <div class="f wzgap"><label for="sOffHours">Hours in a paid day off or holiday</label>
+        <input type="number" id="sOffHours" min="0" max="24" step="0.5" value="8" inputmode="decimal"></div>
+    </div>
+
+    <div class="wzstep hide" data-wz="net">
+      <h3 class="wzq">Want to see your take-home pay?</h3>
+      <p class="wzsub">Have a recent pay stub handy.</p>
+      <div class="schoice wzopts" id="sNet">
+        <button type="button" data-net="1"><span class="t"><b>Yes, add my deductions</b><span>Opens as soon as you finish.</span></span></button>
+        <button type="button" data-net="0" class="on"><span class="t"><b>Not now</b><span>Add them any time with the NET button.</span></span></button>
       </div>
-    </details>
+    </div>
+
+    <div class="wzstep hide" data-wz="done">
+      <h3 class="wzq">You&rsquo;re ready</h3>
+      <p class="wzsub">Check your answers.</p>
+      <div class="epreview" id="sPreview"></div>
+      <details class="helpnote">
+        <summary>Am I stuck with these answers?</summary>
+        <div class="helpnotebody">
+          <p>No. Every one of these is in Settings afterwards, and changing one there updates
+          everything that depends on it.</p>
+        </div>
+      </details>
+    </div>
+
+    <div class="eerr hide" id="sErr" role="alert"></div>
+    <div class="wznav">
+      <button type="button" class="wzback" id="wzBack">Back</button>
+      <button type="button" class="btn go" id="wzNext">Next</button>
+      <button type="button" class="btn go hide" id="sSave">Start tracking</button>
+    </div>
   </section>
 
   <!-- ================= HERO ================= -->
@@ -6905,7 +6978,7 @@ var APP_NAME = 'WiseWage';
 /* Shown in the footer so "am I actually running the new build?" is answerable without
    guessing from whether a feature looks different. Must match CACHE in sw.js; a test
    asserts it, because a version marker that lies is worse than none. */
-var APP_BUILD = 'v106';
+var APP_BUILD = 'v107';
 var APP_ID   = 'wisewage';
 var APP_IDS  = { wisewage: 1, 'pay-clock': 1 };
 
@@ -9420,7 +9493,7 @@ var setupMode = 'weekly';
 var setupProf = '';
 (function(){
   var sel = document.getElementById('sProf'); if (!sel) return;
-  sel.innerHTML = '<option value="">Rather not say / something else</option>'
+  sel.innerHTML = '<option value="">Rather not say / other</option>'
     + professionGroups().map(function(g){
         return '<optgroup label="' + esc(g.group) + '">'
           + g.roles.map(function(r){
@@ -9484,7 +9557,10 @@ function readSetup(){
      been spent this year: "5 of 5 left" in August is not optimism, it is wrong, and it is
      wrong about the single thing these allowances exist to tell you. */
   var yr = new Date().getFullYear();
-  var banks = setupBanks.filter(function(b){ return b.count > 0; }).map(function(b){
+  /* Lite is not asked about holidays or days off, so it is given none — including any
+     ticked on a trip through Full before changing their mind. */
+  var lite = appMode() === 'lite';
+  var banks = (lite ? [] : setupBanks).filter(function(b){ return b.count > 0; }).map(function(b){
     return { id: b.id, name: b.name, count: b.count, hours: hours,
              ot: !!b.ot, makeUp: !!b.makeUp, slots: [],
              usedBefore: Math.max(0, Math.min(b.count, b.used || 0)), usedYear: yr };
@@ -9500,7 +9576,7 @@ function readSetup(){
     workDays: setupDays.slice(),
     schedStart: ss, schedEnd: se,
     lunchMins: parseInt(el('sLunch').value, 10) || 0,
-    holidays: holidaysFromCatalog(setupHolidays),
+    holidays: holidaysFromCatalog(lite ? [] : setupHolidays),
     holidayHours: hours,
     banks: banks,
     daysOff: []
@@ -9520,7 +9596,7 @@ function ftimeCfg(hhmm, cfg){
 
 /* Which days the setup screen has ticked. Mirrors cfg.workDays but lives on its own until
    Start tracking is pressed, so an abandoned setup leaves nothing behind. */
-var setupDays = [true, true, true, true, true, false, false];
+var setupDays = [false, false, false, false, false, false, false];   // nobody inherits a roster
 function paintSetupDays(){
   [].forEach.call(document.querySelectorAll('#sWorkDays button'), function(b){
     b.classList.toggle('on', !!setupDays[+b.dataset.w]);
@@ -9545,19 +9621,103 @@ function paintSetupHolidays(){
   }).join('');
 }
 
+/* The common kinds are offered as check boxes in a fixed order; checking one turns it into
+   a row with its counts. Anything rarer comes from the list underneath. */
 var setupBanks = [];
+var SETUP_COMMON = ['sick', 'float', 'vacation', 'personal'];
+function addSetupBank(kind){
+  var k = BANK_KINDS[kind];
+  if (!k) return;
+  setupBanks.push({ id: uid(), kind: kind, name: k.name, count: 0, used: 0, ot: k.ot, makeUp: k.makeUp });
+  paintSetupBanks(); previewSetup();
+}
 function paintSetupBanks(){
-  var box = el('sBankList');
-  box.innerHTML = setupBanks.length ? setupBanks.map(function(b, i){
+  var stepper = function(cls, attr, i, value, label){
+    return '<div class="bqty ' + cls + '"><span>' + label + '</span><div class="stepper">'
+      + '<button type="button" data-bstep="' + attr + '" data-i="' + i + '" data-by="-1" aria-label="One less">−</button>'
+      + '<input type="number" min="0" max="99" step="1" inputmode="numeric" value="' + value + '" data-' + attr + '="' + i + '" aria-label="' + label + '">'
+      + '<button type="button" data-bstep="' + attr + '" data-i="' + i + '" data-by="1" aria-label="One more">+</button>'
+      + '</div></div>';
+  };
+  var row = function(b, i){
     return '<div class="bankrow">'
-      + '<input class="bnm" type="text" value="' + esc(b.name) + '" data-bnm="' + i + '" aria-label="What this allowance is called">'
-      + '<label class="bqty"><span>a year</span>'
-      + '<input type="number" min="0" max="99" step="1" value="' + b.count + '" data-bct="' + i + '"></label>'
-      + '<label class="bqty"><span>used</span>'
-      + '<input type="number" min="0" max="99" step="1" value="' + b.used + '" data-bus="' + i + '"></label>'
-      + '<button class="mini danger" data-bdel="' + i + '" aria-label="Remove ' + esc(b.name) + '">✕</button>'
+      + '<button type="button" class="wzcheck" data-bdel="' + i + '" aria-label="Uncheck ' + esc(b.name) + '">&#10003;</button>'
+      + '<input class="bnm" type="text" value="' + esc(b.name) + '" data-bnm="' + i + '" aria-label="What this day off is called">'
+      + stepper('ct', 'bct', i, b.count, 'a year')
+      + stepper('us', 'bus', i, b.used, 'used so far')
       + '</div>';
-  }).join('') : '<div class="note">Nothing added. If your job gives none, that is a complete answer — leave it empty.</div>';
+  };
+  var rows = function(match){
+    return setupBanks.map(function(b, i){ return match(b) ? row(b, i) : ''; }).join('');
+  };
+  var option = function(kind, label){
+    return '<button type="button" class="wzopt" data-kind="' + kind + '">' + esc(label) + '</button>';
+  };
+  el('sBankList').innerHTML = SETUP_COMMON.map(function(kind){
+      return rows(function(b){ return b.kind === kind; }) || option(kind, BANK_KINDS[kind].name);
+    }).join('')
+    + rows(function(b){ return SETUP_COMMON.indexOf(b.kind) < 0; })
+    + option('other', 'Something else')
+    + (setupBanks.length ? '' : '<div class="wznothing">Nothing added. If your job gives none, just tap Next.</div>');
+}
+
+/* ---- the walkthrough itself ---- */
+var WZ_STEPS = ['rate', 'period', 'days', 'shift', 'ot', 'hol', 'off', 'net', 'done'];
+var wzAt = 0, setupNet = false;
+function wzList(){
+  return appMode() !== 'lite' ? WZ_STEPS
+    : WZ_STEPS.filter(function(s){ return s !== 'hol' && s !== 'off'; });
+}
+function wzPaint(){
+  var list = wzList();
+  wzAt = Math.max(0, Math.min(list.length - 1, wzAt));
+  var here = list[wzAt], asked = list.length - 1, last = here === 'done';
+  [].forEach.call(document.querySelectorAll('#setup .wzstep'), function(x){
+    x.classList.toggle('hide', x.dataset.wz !== here);
+  });
+  el('wzBar').innerHTML = list.slice(0, asked).map(function(_, i){
+    return '<i' + (i <= wzAt ? ' class="on"' : '') + '></i>';
+  }).join('');
+  el('wzCount').textContent = last ? 'All set' : 'Question ' + (wzAt + 1) + ' of ' + asked;
+  show('wzNext', !last); show('sSave', last);
+  if (last) previewSetup();
+}
+/* What stops you leaving a screen: the same things Start tracking would refuse, asked on
+   the screen where they can be fixed. */
+function wzProblem(step){
+  if (step === 'rate'){
+    var rate = parseFloat(el('sRate').value);
+    if (!isFinite(rate) || rate <= 0) return 'Enter what you earn per hour.';
+    if (rate > 10000) return 'That rate looks off — check the number.';
+  }
+  if (step === 'period' && !/^\d{4}-\d{2}-\d{2}$/.test(el('sAnchor').value))
+    return 'Pick the date your current pay period started.';
+  if (step === 'days' && !setupDays.some(Boolean)) return 'Pick at least one day you work.';
+  if (step === 'shift' && (hhmmToMin(el('sSchedStart').value) == null || hhmmToMin(el('sSchedEnd').value) == null))
+    return 'Set the time your shift usually starts and ends.';
+  if (step === 'off'){
+    var bare = setupBanks.filter(function(b){ return !(b.count > 0); })[0];
+    if (bare) return 'How many a year for “' + bare.name + '”? Set a number, or uncheck it.';
+  }
+  return '';
+}
+function wzGo(i){
+  wzAt = i;
+  show('sErr', false);
+  wzPaint();
+  window.scrollTo(0, 0);
+}
+function wzNext(){
+  var why = wzProblem(wzList()[wzAt]);
+  if (why){ el('sErr').textContent = why; show('sErr', true); return; }
+  wzGo(wzAt + 1);
+}
+/* Back from the first question goes back to Lite or Full. */
+function wzBack(){
+  if (wzAt > 0){ wzGo(wzAt - 1); return; }
+  state.mode = null;
+  show('sErr', false);
+  save(); applyStage(); render();
 }
 function previewSetup(){
   var r = readSetup(), box = document.getElementById('sPreview');
@@ -9596,8 +9756,11 @@ function saveSetup(){
     }
   }
   state.configured = true;
+  var wantNet = setupNet;
+  wzAt = 0; setupNet = false;
   save(); syncControls(); applyStage(); applyProfession(); render();
-  toast('All set — ' + money(state.cfg.rate) + '/hr. Clock in whenever you like.');
+  toast('All set — ' + money(state.cfg.rate) + '/hr. ' + (wantNet ? 'Now your deductions.' : 'Clock in whenever you like.'));
+  if (wantNet) openNetSetup();
 }
 
 /* ============================ how much app you see ============================
@@ -9656,23 +9819,10 @@ function applyStage(){
        with the defaults this file happens to ship, so every answer is a real one. */
     if (!el('sSchedStart').value) el('sSchedStart').value = '09:00';
     if (!el('sSchedEnd').value) el('sSchedEnd').value = '17:00';
-    /* Lite does not ask about paid holidays, so Lite must not assume any. The preset ships
-       reading "the six most common", which is a reasonable default for a question someone
-       has answered and an invention for one they were never shown — it would put six paid
-       days into a stranger's year and quietly overstate what they are owed. */
-    if (appMode() === 'lite' && el('sHolPreset').value !== 'none'){
-      el('sHolPreset').value = 'none';
-      setupHolidays = [];
-    }
-    /* The screen already shows how many questions there are. Saying it again in a sentence
-       above them is a line a newcomer reads before finding out it told them nothing. */
-    var lead = el('setupLead');
-    if (lead) lead.textContent = appMode() === 'lite'
-      ? 'Three questions.'
-      : 'Two minutes, then it runs itself.';
     paintSetupDays();
     paintSetupHolidays();
     paintSetupBanks();
+    wzPaint();
     previewSetup();
   }
 }
@@ -10878,7 +11028,9 @@ var SECTION_KEYS = [
   ['gOff',    'Time off'],       ['gLook',   'Appearance'],  ['gData', 'Your data']
 ];
 
-function theme(){ return state.theme || (state.theme = { preset: 'midnight' }); }
+/* A new install starts on black. Somebody already set up who never chose keeps Midnight,
+   which is what they have been looking at. */
+function theme(){ return state.theme || (state.theme = { preset: state.configured ? 'midnight' : 'black' }); }
 function sectionColours(){ var t = theme(); return t.sections || (t.sections = {}); }
 
 /* Translate a hex card colour into the translucent panel fill the layout expects. */
@@ -10891,6 +11043,38 @@ function borderFrom(hex){
   if (!/^#[0-9a-f]{6}$/i.test(hex)) return null;
   var r = parseInt(hex.slice(1,3),16), g = parseInt(hex.slice(3,5),16), b = parseInt(hex.slice(5,7),16);
   return 'rgba(' + r + ',' + g + ',' + b + ',0.75)';
+}
+
+/* ---- light or dark ----
+   Each side remembers its own colours, so a trip to the other one and back changes nothing.
+   A side never visited is Paper for light and Pure black for dark. */
+function isLight(look){
+  var hex = look.bg0 || (PRESETS[look.preset] || PRESETS.midnight).bg0;
+  if (!/^#[0-9a-f]{6}$/i.test(hex)) return false;
+  return 0.299 * parseInt(hex.slice(1,3),16) + 0.587 * parseInt(hex.slice(3,5),16)
+       + 0.114 * parseInt(hex.slice(5,7),16) > 140;
+}
+function setLook(light){
+  var t = theme();
+  if (light === isLight(t)) return;
+  var keys = ['preset','flat','surface','acc2','acc3'].concat(THEME_KEYS.map(function(k){ return k[0]; }));
+  var next = t.other && isLight(t.other) === light ? t.other : { preset: light ? 'paper' : 'black' };
+  var left = {};
+  keys.forEach(function(k){
+    if (t[k] !== undefined){ left[k] = t[k]; delete t[k]; }
+    if (next[k] !== undefined) t[k] = next[k];
+  });
+  t.other = left;
+  save(); applyTheme(); renderThemeControls();
+}
+function paintLook(){
+  var light = isLight(theme());
+  document.body.classList.toggle('lightlook', light);
+  [].forEach.call(document.querySelectorAll('.lightdark button'), function(b){
+    var on = (b.dataset.look === 'light') === light;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', String(on));
+  });
 }
 
 function applyTheme(){
@@ -10971,8 +11155,11 @@ function applyTheme(){
       if (v) n.setAttribute('data-solid',''); else n.removeAttribute('data-solid');
     });
   });
-  var h1 = document.querySelector('h1'), tv = (t.title || base.title);
-  if (h1){ if (tv) h1.setAttribute('data-solid',''); else h1.removeAttribute('data-solid'); }
+  var tv = (t.title || base.title);
+  [].forEach.call(document.querySelectorAll('h1'), function(h1){
+    if (tv) h1.setAttribute('data-solid',''); else h1.removeAttribute('data-solid');
+  });
+  paintLook();
 }
 
 function renderThemeControls(){
@@ -12484,6 +12671,11 @@ document.getElementById('cYtd').onchange = function(e){
   document.getElementById(id).addEventListener('input', renderPensionNote);
 });
 
+[].forEach.call(document.querySelectorAll('.lightdark'), function(box){
+  box.addEventListener('click', function(e){
+    var b = e.target.closest('button[data-look]'); if (b) setLook(b.dataset.look === 'light');
+  });
+});
 document.getElementById('presets').addEventListener('click', function(e){
   var b = e.target.closest('button[data-preset]'); if (!b) return;
   // A preset is a fresh start: drop per-colour overrides so it actually looks like itself.
@@ -12877,7 +13069,7 @@ document.getElementById('secColsReset').onclick = function(){
   toast('Every section is back to the shared heading colour.');
 };
 document.getElementById('themeReset').onclick = function(){
-  state.theme = { preset: 'midnight' }; save(); applyTheme(); renderThemeControls();
+  state.theme = { preset: 'black' }; save(); applyTheme(); renderThemeControls();
   toast('Back to the default look.');
 };
 
@@ -13027,14 +13219,26 @@ document.getElementById('eDate').addEventListener('change', function(){ fillFrom
   var n = document.getElementById(id);
   n.addEventListener('input', previewSetup);
   n.addEventListener('change', previewSetup);
-  n.addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); saveSetup(); } });
+  n.addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); wzNext(); } });
 });
 document.getElementById('sMode').addEventListener('click', function(e){
   var b = e.target.closest('button'); if (!b) return;
   setupMode = b.dataset.m;
   [].forEach.call(document.querySelectorAll('#sMode button'), function(x){ x.classList.toggle('on', x === b); });
+  show('sUnsureNote', false);
   paintSetupMakeUp();
   previewSetup();
+});
+document.getElementById('sModeUnsure').onclick = function(){
+  document.querySelector('#sMode button[data-m="weekly"]').click();
+  show('sUnsureNote', true);
+};
+document.getElementById('wzNext').onclick = wzNext;
+document.getElementById('wzBack').onclick = wzBack;
+document.getElementById('sNet').addEventListener('click', function(e){
+  var b = e.target.closest('button'); if (!b) return;
+  setupNet = b.dataset.net === '1';
+  [].forEach.call(document.querySelectorAll('#sNet button'), function(x){ x.classList.toggle('on', x === b); });
 });
 document.getElementById('sMakeUp').addEventListener('click', function(e){
   var b = e.target.closest('button'); if (!b) return;
@@ -13200,18 +13404,16 @@ document.getElementById('sHolPick').addEventListener('change', function(e){
 
 (function fillSetupBankAdd(){
   var s = document.getElementById('sBankAdd');
-  s.innerHTML = '<option value="">+ Add a paid day off…</option>'
+  s.innerHTML = '<option value="">More kinds of day off…</option>'
     + Object.keys(BANK_KINDS).map(function(k){
         return '<option value="' + k + '">' + esc(BANK_KINDS[k].name)
              + (k === 'other' ? ' (name it yourself)' : '') + '</option>';
       }).join('');
 })();
 document.getElementById('sBankAdd').onchange = function(e){
-  var k = BANK_KINDS[e.target.value];
+  var kind = e.target.value;
   e.target.value = '';
-  if (!k) return;
-  setupBanks.push({ id: uid(), name: k.name, count: 0, used: 0, ot: k.ot, makeUp: k.makeUp });
-  paintSetupBanks(); previewSetup();
+  addSetupBank(kind);
 };
 document.getElementById('sBankList').addEventListener('input', function(e){
   var t = e.target, i;
@@ -13227,8 +13429,16 @@ document.getElementById('sBankList').addEventListener('input', function(e){
   previewSetup();
 });
 document.getElementById('sBankList').addEventListener('click', function(e){
-  var b = e.target.closest('[data-bdel]'); if (!b) return;
-  setupBanks.splice(+b.dataset.bdel, 1);
+  var t = e.target.closest('button'); if (!t) return;
+  if (t.dataset.kind){ addSetupBank(t.dataset.kind); return; }
+  if (t.dataset.bdel != null) setupBanks.splice(+t.dataset.bdel, 1);
+  else if (t.dataset.bstep){
+    var bank = setupBanks[+t.dataset.i]; if (!bank) return;
+    var key = t.dataset.bstep === 'bct' ? 'count' : 'used';
+    bank[key] = Math.max(0, Math.min(key === 'count' ? 99 : bank.count, bank[key] + +t.dataset.by));
+    bank.used = Math.min(bank.used, bank.count);
+  }
+  show('sErr', false);
   paintSetupBanks(); previewSetup();
 });
 
@@ -13455,6 +13665,7 @@ document.getElementById('wRestore').onclick = function(){ document.getElementByI
 document.getElementById('wPick').addEventListener('click', function(e){
   var b = e.target.closest('button[data-mode]'); if (!b) return;
   state.mode = b.dataset.mode === 'lite' ? 'lite' : 'full';
+  wzAt = 0;
   save(); applyStage(); render();
 });
 document.getElementById('restoreFile').onchange = function(e){

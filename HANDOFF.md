@@ -4,7 +4,7 @@
 architecture.** This file is the current state and the road ahead. `PLAN.md` is the
 professions/multi-job design and has not changed.
 
-Current build: **v106**. 18 guards, 1038 engine assertions, 83 UI suites. All three run in CI on every push.
+Current build: **v107**. 18 guards, 1038 engine assertions, 83 UI suites. All three run in CI on every push.
 
 ---
 
@@ -284,6 +284,20 @@ app's. Input is a photo (`scanCallModel` with `STUB_PROMPT`, needs the user's ke
 is not stored) or typed lines (`parseStubText`). No real stub figures belong in this repo.
 
 Tapping the big number flips gross and net once deductions are configured.
+
+## First-run walkthrough and light or dark (v107)
+
+Setup is one question a screen (`.wzstep[data-wz]`, order in `WZ_STEPS`; Lite skips `hol`
+and `off`). Every field kept its id, so `readSetup`/`saveSetup` are what they were. `wzProblem`
+refuses on the screen where the answer can be fixed. No workday is pre-ticked. A paid day off
+ticked with no number is refused rather than dropped. "Yes" on the last question opens the
+deductions after saving. UI suites reach a field with `go(page, selector)` from `tests/walk.mjs`.
+
+The sun and moon beside the title (`setLook`) swap between two remembered looks; `theme().other`
+holds the one not showing. Unvisited sides are Paper and Pure black. A new install starts on
+Pure black; an existing user who never chose stays on Midnight. `body.lightlook` puts solid
+panels where the CSS draws dark glass, and a dark strip behind the iPhone status bar (not yet
+seen on a real phone). There is deliberately no light/dark question in the walkthrough.
 
 ## The coming paycheck and missed days (v106)
 

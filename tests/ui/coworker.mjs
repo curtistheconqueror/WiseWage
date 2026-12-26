@@ -3,6 +3,7 @@ import http from 'node:http';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { go } from '../walk.mjs';
 // The app under test sits two directories up from tests/ui/.
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..') + '/';
 // Set PW_CHROME to point at a specific build; otherwise Playwright finds its own.
@@ -36,12 +37,13 @@ if (await p.isVisible('#welcome')){ await p.click('#wPick button[data-mode="full
   await p.waitForTimeout(400); }
 ok('greeted by setup, not your data', await p.isVisible('#setup'));
 ok('no clock, no shifts, nothing of yours', !(await p.isVisible('#hero')));
-await p.fill('#sRate','29.50');                       // their pay, not yours
-await p.fill('#sAnchor','2026-07-26');
-await p.selectOption('#sLen','14'); await p.selectOption('#sPay','13');
+await go(p,'#sRate'); await p.fill('#sRate','29.50');                       // their pay, not yours
+await go(p,'#sAnchor'); await p.fill('#sAnchor','2026-07-26');
+await go(p,'#sLen'); await p.selectOption('#sLen','14'); await go(p,'#sPay'); await p.selectOption('#sPay','13');
 await p.waitForTimeout(250);
+await go(p,'#sSave');
 ok('previews THEIR OT rate ($44.25)', (await T('#sPreview')).includes('$44.25'), await T('#sPreview'));
-await p.click('#sSave'); await p.waitForTimeout(400);
+await go(p,'#sSave'); await p.click('#sSave'); await p.waitForTimeout(400);
 ok('app opens at their rate', (await T('#liveline')).includes('$29.50'), await T('#liveline'));
 
 console.log('\n━━ They clock in and it just works ━━');

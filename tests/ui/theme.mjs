@@ -108,9 +108,47 @@ const dl=await Promise.all([p.waitForEvent('download'),p.click('#backup')]).then
 await dl.saveAs(join(TMP, 'theme-backup.json'));
 ok('backup includes the theme', JSON.parse(readFileSync(join(TMP, 'theme-backup.json'),'utf8')).theme.preset==='terminal');
 await p.click('#themeReset'); await p.waitForTimeout(400);
-ok('reset returns to the default', (await cssVar('--ink'))==='#eaf1ff', await cssVar('--ink'));
+ok('reset returns to the default', (await cssVar('--ink'))==='#ffffff', await cssVar('--ink'));
 await p.setInputFiles('#restoreFile',join(TMP, 'theme-backup.json')); await p.waitForTimeout(600);
 ok('restore brings the theme back', (await cssVar('--ink'))==='#33ff66', await cssVar('--ink'));
+
+console.log('\n━━ Light or dark, one tap ━━');
+{
+  const c2 = await b.newContext({ viewport:{width:390,height:844} });
+  const q = await c2.newPage();
+  q.on('pageerror', e => { console.log('  PAGE ERROR:', e.message); fails++; });
+  await q.goto('http://localhost:8084/'); await q.waitForTimeout(500);
+  const look = () => q.evaluate(() => ({ bg: state.theme && (state.theme.bg0 || PRESETS[state.theme.preset].bg0),
+    preset: state.theme && state.theme.preset }));
+  const on = () => q.evaluate(() => [...document.querySelectorAll('.lightdark button.on')]
+    .filter(x => x.offsetParent).map(x => x.dataset.look).join());
+  ok('a new install starts on black', (await look()).preset === 'black', JSON.stringify(await look()));
+  ok('the switch is on the welcome screen', (await on()) === 'dark', await on());
+  await q.click('#welcome [data-look="light"]'); await q.waitForTimeout(200);
+  ok('sun turns it to Paper at once', (await look()).preset === 'paper', JSON.stringify(await look()));
+  await q.click('#wPick button[data-mode="full"]'); await q.waitForTimeout(300);
+  ok('and it stays beside the title during setup', (await on()) === 'light', await on());
+  await q.click('#appHead [data-look="dark"]'); await q.waitForTimeout(200);
+  ok('moon goes back', (await look()).preset === 'black');
+
+  /* Somebody already set up keeps their colours until they tap, and gets them back. */
+  await q.evaluate(() => { localStorage.setItem('payclock.v1', JSON.stringify({ configured:true,
+    cfg:{ rate:25, periodAnchor:'2026-09-06' }, sessions:[],
+    theme:{ preset:'money', ink:'#ffeeee', font:'Georgia' } })); });
+  await q.reload(); await q.waitForTimeout(500);
+  ok('an existing look is left alone', (await look()).preset === 'money');
+  await q.click('#appHead [data-look="light"]'); await q.waitForTimeout(200);
+  ok('their light side is Paper', (await look()).preset === 'paper');
+  await q.click('#appHead [data-look="dark"]'); await q.waitForTimeout(200);
+  const t = await q.evaluate(() => state.theme);
+  ok('and their dark colours come back', t.preset === 'money' && t.ink === '#ffeeee' && t.font === 'Georgia',
+     JSON.stringify(t));
+  await q.evaluate(() => { localStorage.setItem('payclock.v1', JSON.stringify({ configured:true,
+    cfg:{ rate:25, periodAnchor:'2026-09-06' }, sessions:[] })); });
+  await q.reload(); await q.waitForTimeout(500);
+  ok('set up before and never chose: still Midnight', (await look()).preset === 'midnight');
+  await c2.close();
+}
 
 console.log('\n━━ Widget mode is themed too ━━');
 await p.goto('http://localhost:8084/?widget=1'); await p.waitForTimeout(500); await openAll(p);
