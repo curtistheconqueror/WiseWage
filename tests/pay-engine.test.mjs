@@ -3412,6 +3412,20 @@ group('Robustness');
   const split = Object.assign({}, c, { splitOn: true, splitBy: 'rate', splitRate: 10, lunchMins: 0, schedStart: '08:00', schedEnd: '19:00',
                                        daySplit: { 0: { from: '12:00', to: '15:00' } } });
   ok('a paid split still to come is on the cheque', near(run([], at(15, 6), split).gross, 2000 + 2 * 3 * 10), run([], at(15, 6), split).gross);
+  const tueSat = Object.assign({}, c, { workDays: [false, false, true, true, true, true, true] });
+  const nine = [17,18,19,20,21,24,25,26,27].map(d => shift(d));
+  ok('late on the last day of the period it is still eighty', near(run(nine, at(28, 18), tueSat).hours, 80) && near(run(nine, at(28, 22), tueSat).hours, 80),
+     [run(nine, at(28, 18), tueSat).hours, run(nine, at(28, 22), tueSat).hours]);
+  const week1 = [15,16].map(d => shift(d));
+  ok('late mid-week invents no overtime', near(run(week1, at(17, 22)).gross, 2000), run(week1, at(17, 22)).gross);
+  const nights = Object.assign({}, tueSat, { schedStart: '20:00', schedEnd: '04:30' });
+  const before = [17,18,19,20,21,24,25,26,27].map(d => ({ id: 'n' + d, start: at(d, 20), end: at(d + 1, 4, 30) }));
+  ok('a rostered night over the boundary leaves the rest for the next cheque', near(run(before, at(28, 8), nights).hours, 76),
+     run(before, at(28, 8), nights).hours);
+  const night17 = [{ id: 'n17', start: at(17, 20), end: at(18, 4, 30) }];
+  ok('last night does not cancel tonight', near(run(night17, at(18, 12), nights).hours, 76), run(night17, at(18, 12), nights).hours);
+  // Friday 20th worked on a day off, the first week missed: 8 h of it plus the 40 still to come.
+  ok('an extra shift on a day off is on top, not instead', near(run([shift(20)], at(20, 23)).hours, 48), run([shift(20)], at(20, 23)).hours);
   ok('no roster, nothing invented', E.restOfPeriod([], Object.assign({}, c, { workDays: [false,false,false,false,false,false,false] }), [], per, at(15, 8)).length === 0);
 }
 

@@ -70,6 +70,9 @@ console.log('\n━━ 1. NET is the cheque this period is on course for ━━')
   console.log('\n━━ 2. A day you will miss ━━');
   await press(p, '#missBtn');
   ok('asks date and kind', await p.isVisible('#mDate') && await p.isVisible('#mKind'));
+  await p.fill('#mDate', '2026-11-16');
+  await press(p, '#mSave');
+  ok('a past day is refused', /today or a later/.test(await text(p, 'mErr')) && (await p.evaluate(() => (state.absences || []).length)) === 0);
   await p.fill('#mDate', '2026-11-20');
   await press(p, '#mSave');
   ok('a day off the roster is refused', /not scheduled/.test(await text(p, 'mErr')) && near(await num(p, 'pergross'), 2000));
@@ -122,6 +125,16 @@ console.log('\n━━ 3. Deductions: read first, edit when asked ━━');
   await press(p, '#netsetup > h2');
   await press(p, '#netsetup > h2');
   ok('folding mid-edit is a cancel: it opens reading again', await p.isVisible('#dedList') && !(await p.isVisible('#nSave')));
+  for (const key of ['Enter', ' ']){
+    await press(p, '#dedEditBtn');
+    await p.fill('#nStatePct', '9');
+    await p.waitForTimeout(300);
+    await p.focus('#netsetup > h2');
+    await p.keyboard.press(key === ' ' ? 'Space' : key); await p.waitForTimeout(400);
+    const saved = await p.evaluate(k => JSON.parse(localStorage.getItem(k)).net.statePct, KEY);
+    await p.keyboard.press(key === ' ' ? 'Space' : key); await p.waitForTimeout(400);
+    ok(`and by keyboard (${key === ' ' ? 'Space' : key}), saving nothing`, saved === 5 && await p.isVisible('#dedList') && !(await p.isVisible('#nSave')), String(saved));
+  }
   await ctx.close();
 }
 

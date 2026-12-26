@@ -4972,19 +4972,30 @@ function restOfPeriod(sessions, cfg, absences, period, nowMs){
   days.forEach(function(day){
     if (schedEndMs(cfg, day) <= nowMs) return;
     var sched = schedHoursOn(cfg, day);
-    var h = Math.min(share, sched > 0 ? sched : share)
-          - workedPaidOn(sessions, cfg, day) - (leave[day] || 0) - absenceHoursOn(absences, day);
-    if (h < 0.01) return;
+    var full = Math.min(share, sched > 0 ? sched : share);
     var at = hhmmToMin(timesOn(cfg, day).start);
-    var start = Math.max(nowMs, day + (at == null ? 9 * 60 : at) * 60000);
+    var from = day + (at == null ? 9 * 60 : at) * 60000;
+    /* Worked against THIS rostered shift, told by when it started. The log's majority-day
+       rule would give last night's shift to today and drop tonight from the cheque. */
+    var worked = 0;
+    sessions.forEach(function(s){
+      var off = shopSession(s, cfg).start - from;
+      if (!(s.end > s.start) || off < -6 * HOUR_MS || off >= 18 * HOUR_MS) return;
+      paidSpans(s, cfg).forEach(function(p){ worked += (p.end - p.start) / HOUR_MS; });
+    });
+    var h = full - worked - (leave[day] || 0) - absenceHoursOn(absences, day);
+    if (h < 0.01) return;
+    /* The hours go where the roster puts them, never "from now": looked at late in the day,
+       eight hours from now run past midnight, off the end of the period or into tomorrow's
+       overtime. A roster that itself crosses the boundary splits there, as a worked one does. */
+    var start = from + (full - h) * HOUR_MS;
     var x = { id: '__due' + due.length, day: day, start: start, end: start + h * HOUR_MS,
               adj: { noLunch: true } };
     // A whole split day still to come carries its split, which some contracts pay for.
     var sp = splitOn(cfg, day);
-    if (sp && sp.from > nowMs && workedPaidOn(sessions, cfg, day) === 0){
+    if (sp && worked === 0 && sp.from > start && sp.from < x.end){
       x.gap = sp.to - sp.from;
-      var cut = start + h * HOUR_MS / 2;
-      x.split = splitTimes(splitTerms(cfg), cut, cut + x.gap);
+      x.split = splitTimes(splitTerms(cfg), sp.from, sp.to);
       x.end += x.gap;
     }
     due.push(x);
@@ -11983,19 +11994,20 @@ COLS.forEach(function(id){
   if (id === 'hero') return;                          // hero folds via its chevron
   var h = document.querySelector('#' + id + ' > h2');
   if (h){
-    if (id === 'netsetup' || id === 'timeTools' || id === 'extra' || id === 'scan' || id === 'sheet' || id === 'log' || id === 'totals' || id === 'period' || id === 'progress'){
-      h.tabIndex = 0; h.setAttribute('role', 'button');
-      h.addEventListener('keydown', function(e){
-        if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); toggleCol(id); }
-      });
-    }
-    h.addEventListener('click', function(){
+    var flip = function(){
       toggleCol(id);
       // Folding the deductions away mid-edit is a Cancel: it reads first next time.
       if (id === 'netsetup' && netEditing && !el('netsetup').classList.contains('open')){
         netSetupReturn = null; el('nCancel').click();
       }
-    });
+    };
+    if (id === 'netsetup' || id === 'timeTools' || id === 'extra' || id === 'scan' || id === 'sheet' || id === 'log' || id === 'totals' || id === 'period' || id === 'progress'){
+      h.tabIndex = 0; h.setAttribute('role', 'button');
+      h.addEventListener('keydown', function(e){
+        if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); flip(); }
+      });
+    }
+    h.addEventListener('click', flip);
   }
 });
 document.getElementById('heroChev').onclick = function(){ toggleCol('hero'); };
@@ -12047,7 +12059,7 @@ function paintMissList(){
 function openMiss(open){
   show('missEdit', open); el('missBtn').setAttribute('aria-expanded', String(open)); show('mErr', false);
   if (!open) return;
-  el('mDate').value = dateValue(Date.now()); el('mKind').value = 'unpaid'; show('mHoursF', true);
+  el('mDate').value = el('mDate').min = dateValue(Date.now()); el('mKind').value = 'unpaid'; show('mHoursF', true);
   fillMissHours();
   paintMissList();
 }
@@ -12066,6 +12078,8 @@ el('mSave').onclick = function(){
   var fail = function(msg){ el('mErr').textContent = msg; show('mErr', true); };
   show('mErr', false);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return fail('Pick the date.');
+  // A past day is judged on the log, and this list only shows what is still to come.
+  if (d < dateValue(Date.now())) return fail('Pick today or a later day.');
   if (!isWorkDay(state.cfg, ymd(d).getDay())) return fail('You are not scheduled that day.');
   if (kind === 'paid'){
     // Paid leave comes out of a balance, so it is booked where the balances are.
