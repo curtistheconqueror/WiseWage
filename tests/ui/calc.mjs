@@ -127,7 +127,7 @@ ok('payday note follows the chosen date', (await p.textContent('#qPaydayNote')).
 console.log('\nNet works immediately with nothing entered — no forced trip to the top');
 await p.click('#qPayMode button[data-p="net"]');
 await p.waitForTimeout(250);
-ok('does NOT yank you to the deduction interview', !(await p.isVisible('#netsetup')));
+ok('does NOT yank you to the deduction interview', !(await p.isVisible('#nSave')));
 ok('net toggle actually switches on', await p.locator('#qPayMode button.on').getAttribute('data-p').then(v=>v==='net'));
 txt = await p.textContent('#qResult');
 ok('breaks taxes out by line', txt.includes('Federal') && txt.includes('State') && txt.includes('Social Security'), txt);
@@ -143,7 +143,7 @@ ok('no "other deductions" line when there are none', !txt.includes('Your other d
 console.log('\nThe note\'s button opens the interview deliberately, and scrolls it into view');
 const wasAt = await p.evaluate(()=>Math.round(window.scrollY));
 await p.click('#qEditDed');
-ok('interview opens on request', await p.isVisible('#netsetup'));
+ok('interview opens on request', await p.isVisible('#nSave'));
 /* Wait for the scroll to stop, not for a stopwatch.
 
    The panel sits about 10,000px above the calculator and the scroll is animated, so its

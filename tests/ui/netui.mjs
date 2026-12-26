@@ -83,7 +83,7 @@ await newRow.locator('input[data-f="amount"]').fill('120'); await p.waitForTimeo
 const pv=await T('#nPreview');
 ok('preview includes fixed $330', pv.includes('330'), pv.replace(/\s+/g,' ').slice(-90));
 await p.click('#nSave'); await p.waitForTimeout(400);
-ok('interview closes on save', !(await p.isVisible('#netsetup')));
+ok('interview closes on save', !(await p.isVisible('#nSave')));
 ok('NET is now active', await p.evaluate(()=>document.querySelector('#payMode button[data-p="net"]').classList.contains('on')));
 
 console.log('\n━━ Default view: net is the big number, gross the small line ━━');
@@ -98,7 +98,7 @@ ok('label says Kept', (await T('#progress .cumelbl')).includes('Kept'), await T(
 ok('sub-line shows gross', (await T('#cumeSub')).includes('380.00'), await T('#cumeSub'));
 ok('sub-line shows deductions', (await T('#cumeSub')).toLowerCase().includes('deductions'));
 ok('clocked out, the period figures are not repeated under the number', (await T('#netline')).trim()==='', await T('#netline'));
-ok('they sit under the period total instead', await p.isVisible('#pergross') && /gross this period \$380\.00/.test(await T('#pergross')), await T('#pergross'));
+ok('they sit under the period total instead', await p.isVisible('#pergross') && /expected gross \$1,900\.00/.test(await T('#pergross')), await T('#pergross'));
 await p.screenshot({path:join(TMP, '30-net-default.png'), fullPage:true});
 
 console.log('\n━━ Live session counts in net ━━');
@@ -143,7 +143,7 @@ await p.click('#payMode button[data-p="gross"]'); await p.waitForTimeout(300);
 ok('netline hidden', !(await p.isVisible('#netline')));
 ok('progress label back to Earned', (await T('#progress .cumelbl')).includes('Earned'));
 await p.click('#payMode button[data-p="net"]'); await p.waitForTimeout(300);
-ok('NET returns without re-interview', !(await p.isVisible('#netsetup')) && await p.isVisible('#netline'));
+ok('NET returns without re-interview', !(await p.isVisible('#nSave')) && await p.isVisible('#netline'));
 
 console.log('\n━━ Everything survives a reload ━━');
 await p.reload(); await p.waitForTimeout(450); await openAll(p);

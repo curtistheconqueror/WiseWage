@@ -1146,6 +1146,8 @@
     align-items:center;gap:8px;font-size:14px;text-transform:none;letter-spacing:0;min-height:48px;margin:0;padding:10px 0}
   #totals .earnings-subsection>h2 .colsum{max-width:130px;white-space:normal;overflow:visible;text-overflow:clip;text-align:right}
   #totals .earnings-subsection>.colbody{padding:5px 0 12px}
+  .missrow{display:flex;justify-content:center;margin-top:10px}
+  .missitem{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px;font-size:13px}
   /* A badge that wraps under its heading needs air above it. */
   #totals .earnings-subsection>h2 .badge{margin-top:6px}
   #period .pmeta{grid-template-columns:1fr;gap:0;margin-top:8px}
@@ -1690,6 +1692,24 @@
       <div class="permoney" id="permoney">$0.00</div>
       <div class="netline hide" id="pergross"></div>
       <div class="clock-payday">Payday <span aria-hidden="true">·</span> <b id="clockPayday">—</b></div>
+      <div class="missrow hide" id="missRow"><button class="mini" id="missBtn" aria-expanded="false">Missing a day?</button></div>
+      <div class="editor hide" id="missEdit">
+        <div class="egrid">
+          <div class="f"><label for="mDate">Date</label><input type="date" id="mDate"></div>
+          <div class="f"><label for="mKind">How</label><select id="mKind">
+            <option value="unpaid">Unpaid, excused</option>
+            <option value="calloff">Unpaid, unexcused</option>
+            <option value="paid">Paid day off</option></select></div>
+          <div class="f" id="mHoursF"><label for="mHours">Hours</label>
+            <input type="number" id="mHours" min="0.5" max="24" step="0.5" value="8"></div>
+        </div>
+        <div class="eerr hide" id="mErr"></div>
+        <div class="eactions">
+          <button class="btn go" id="mSave">Save</button>
+          <button class="btn ghost" id="mClose">Close</button>
+        </div>
+        <div id="mList"></div>
+      </div>
     </div>
     <details class="minimal-disclosure clock-display" id="clockDisplay">
       <summary>Clock display <span id="clockDisplaySummary">Seconds</span></summary>
@@ -1865,121 +1885,6 @@
         </div>
       </div>
     </div>
-    </div>
-  </section>
-
-  <!-- ================= NET SETUP ================= -->
-  <section class="card hide" id="netsetup">
-    <h2>Your deductions</h2>
-    <p class="slead">Start from a recent pay stub. Your figures are saved on this device.</p>
-    <div class="note" id="taxYearNote" style="margin-bottom:14px"></div>
-
-    <!-- The quick way in: one period's stub, scanned or typed, checked, used. -->
-    <div class="stubbox" id="stubBox">
-      <div class="stubrow">
-        <button class="btn go" id="stubScan">📷 Scan pay stub</button>
-        <button class="mini" id="stubType">Type it in</button>
-      </div>
-      <input type="file" id="stubFile" accept="image/*" class="hide">
-      <div class="note">Cover your name and account numbers first. Scanning sends the photo to Anthropic with your key.</div>
-      <div class="hide" id="stubTextWrap">
-        <textarea id="stubText" rows="7" aria-label="Pay stub lines, one per line" placeholder="Gross 2500.00&#10;Union dues 30.00&#10;401k 100.00"></textarea>
-        <button class="mini" id="stubRead">Read these lines</button>
-      </div>
-      <div class="eerr hide" id="stubErr"></div>
-      <div class="hide" id="stubReview">
-        <div id="stubRows"></div>
-        <div class="note" id="stubCheck"></div>
-        <div class="stubrow">
-          <button class="btn go" id="stubUse">Use these</button>
-          <button class="mini" id="stubCancel">Cancel</button>
-        </div>
-      </div>
-    </div>
-
-    <div class="ngroup"><b>Federal income tax</b>
-      <div class="cfgrid">
-        <div class="f"><label for="nFiling">Filing status</label>
-          <select id="nFiling"><option value="single">Single</option>
-            <option value="married">Married filing jointly</option>
-            <option value="hoh">Head of household</option></select></div>
-        <div class="f"><label for="nDeps">Dependents</label>
-          <input type="number" id="nDeps" min="0" max="15" step="1" value="0"></div>
-        <details class="minimal-disclosure" id="nFedOverride">
-          <summary>Federal withholding override <span id="nFedOverrideSummary">Auto</span></summary>
-          <div class="f"><label for="nFedOv">Exact amount per check (optional)</label>
-            <div class="prefixed"><span>$</span><input type="number" id="nFedOv" min="0" step="0.01" placeholder="auto" inputmode="decimal"></div></div>
-        </details>
-      </div>
-      <label class="swrap" style="margin-top:9px"><input type="checkbox" id="nFedEx"> Exempt from federal withholding</label>
-    </div>
-
-    <div class="ngroup"><b>State tax</b>
-      <div class="cfgrid">
-        <div class="f"><label for="nState">Which state you work in</label>
-          <select id="nState"></select></div>
-        <div class="f"><label for="nStatePct">Rate (%)</label>
-          <input type="number" id="nStatePct" min="0" max="20" step="0.01" value="4.95"></div>
-        <details class="minimal-disclosure" id="nStateOverride">
-          <summary>State withholding override <span id="nStateOverrideSummary">Auto</span></summary>
-          <div class="f"><label for="nStateOv">Exact amount per check (optional)</label>
-            <div class="prefixed"><span>$</span><input type="number" id="nStateOv" min="0" step="0.01" placeholder="auto" inputmode="decimal"></div></div>
-        </details>
-      </div>
-      <div class="note" id="nStateNote" style="margin-top:8px"></div>
-      <label class="swrap" style="margin-top:9px"><input type="checkbox" id="nStateEx"> Exempt from state withholding</label>
-    </div>
-
-    <div class="ngroup"><b>Social Security &amp; Medicare</b>
-      <label class="swrap"><input type="checkbox" id="nFica" checked> Withhold FICA — 6.2% + 1.45%</label>
-    </div>
-
-    <div class="ngroup"><b>Public pension instead of Social Security</b>
-      <div class="note">Some public pensions replace Social Security; Medicare still applies.</div>
-      <label class="swrap" style="margin-top:9px"><input type="checkbox" id="nPenOn">
-        My pension replaces Social Security</label>
-      <div class="cfgrid" id="nPenFields" style="margin-top:9px">
-        <div class="f"><label for="nPenName">What is it called?</label>
-          <input type="text" id="nPenName" maxlength="14" placeholder="TRS"></div>
-        <div class="f"><label for="nPenPct">Percentage of gross</label>
-          <input type="number" id="nPenPct" min="0" max="30" step="0.01" inputmode="decimal"></div>
-      </div>
-      <label class="swrap" id="nPenPreRow" style="margin-top:9px"><input type="checkbox" id="nPenPre" checked>
-        Taken before tax</label>
-      <div class="note" id="nPenNote" style="margin-top:8px"></div>
-    </div>
-
-    <div class="ngroup"><b>Overtime tax break (federal law, 2025–2028)</b>
-      <label class="swrap"><input type="checkbox" id="nOtBreak" checked> Deduct my overtime premium from federal tax</label>
-      <div class="note">Qualified OT premium only; $12,500 single / $25,000 joint annual cap. Other taxes still apply.</div>
-    </div>
-
-    <div class="ngroup"><b>Fixed deductions, per paycheck</b>
-      <details class="minimal-disclosure">
-        <summary>Tax treatment</summary>
-        <div class="note">Health plans can reduce income and payroll taxes; a traditional 401(k) generally reduces income tax but not Social Security or Medicare. Match your paystub.</div>
-      </details>
-      <div id="nItems"></div>
-      <button class="mini" id="nAdd" style="margin-top:9px">＋ Add deduction</button>
-    </div>
-
-    <div class="ngroup"><b>Percentage deductions</b>
-      <div class="note">Percentage of pay, such as retirement contributions.</div>
-      <div id="nPcts"></div>
-      <button class="mini" id="nPctAdd" style="margin-top:9px">＋ Add a percentage</button>
-    </div>
-
-    <div class="ngroup"><b>How the big number behaves in NET mode</b>
-      <div class="schoice" id="nView">
-        <button data-v="net" class="on"><b>Climbs from $0</b><span>Adds up at your take-home rate, deductions spread across the standard check.</span></button>
-        <button data-v="hole"><b>Out of the hole</b><span>Starts at minus your fixed deductions — cross $0 and you're truly in the plus.</span></button>
-      </div>
-    </div>
-
-    <div class="epreview" id="nPreview"></div>
-    <div class="eactions">
-      <button class="btn go" id="nSave">Use net pay</button>
-      <button class="btn ghost" id="nCancel">Cancel</button>
     </div>
   </section>
 
@@ -2164,6 +2069,131 @@
       <span id="clearTxt">Delete every shift in this pay period? This can't be undone.</span>
       <button class="mini danger" id="clearYes">Yes, delete them</button>
       <button class="mini" id="clearNo">Keep them</button>
+    </div>
+    </div>
+  </section>
+
+  <!-- ================= NET SETUP ================= -->
+  <section class="card col hide" id="netsetup">
+    <h2><span class="log-heading">Your deductions</span><span class="colsum" id="sum_netsetup"></span></h2>
+    <div class="colbody">
+    <div id="dedView">
+      <div id="dedList"></div>
+      <div class="actions" style="justify-content:flex-start;margin-top:12px">
+        <button class="btn go" id="dedEditBtn">Edit</button>
+      </div>
+    </div>
+    <div class="hide" id="dedEdit">
+    <p class="slead">Start from a recent pay stub. Your figures are saved on this device.</p>
+    <div class="note" id="taxYearNote" style="margin-bottom:14px"></div>
+
+    <!-- The quick way in: one period's stub, scanned or typed, checked, used. -->
+    <div class="stubbox" id="stubBox">
+      <div class="stubrow">
+        <button class="btn go" id="stubScan">📷 Scan pay stub</button>
+        <button class="mini" id="stubType">Type it in</button>
+      </div>
+      <input type="file" id="stubFile" accept="image/*" class="hide">
+      <div class="note">Cover your name and account numbers first. Scanning sends the photo to Anthropic with your key.</div>
+      <div class="hide" id="stubTextWrap">
+        <textarea id="stubText" rows="7" aria-label="Pay stub lines, one per line" placeholder="Gross 2500.00&#10;Union dues 30.00&#10;401k 100.00"></textarea>
+        <button class="mini" id="stubRead">Read these lines</button>
+      </div>
+      <div class="eerr hide" id="stubErr"></div>
+      <div class="hide" id="stubReview">
+        <div id="stubRows"></div>
+        <div class="note" id="stubCheck"></div>
+        <div class="stubrow">
+          <button class="btn go" id="stubUse">Use these</button>
+          <button class="mini" id="stubCancel">Cancel</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="ngroup"><b>Federal income tax</b>
+      <div class="cfgrid">
+        <div class="f"><label for="nFiling">Filing status</label>
+          <select id="nFiling"><option value="single">Single</option>
+            <option value="married">Married filing jointly</option>
+            <option value="hoh">Head of household</option></select></div>
+        <div class="f"><label for="nDeps">Dependents</label>
+          <input type="number" id="nDeps" min="0" max="15" step="1" value="0"></div>
+        <details class="minimal-disclosure" id="nFedOverride">
+          <summary>Federal withholding override <span id="nFedOverrideSummary">Auto</span></summary>
+          <div class="f"><label for="nFedOv">Exact amount per check (optional)</label>
+            <div class="prefixed"><span>$</span><input type="number" id="nFedOv" min="0" step="0.01" placeholder="auto" inputmode="decimal"></div></div>
+        </details>
+      </div>
+      <label class="swrap" style="margin-top:9px"><input type="checkbox" id="nFedEx"> Exempt from federal withholding</label>
+    </div>
+
+    <div class="ngroup"><b>State tax</b>
+      <div class="cfgrid">
+        <div class="f"><label for="nState">Which state you work in</label>
+          <select id="nState"></select></div>
+        <div class="f"><label for="nStatePct">Rate (%)</label>
+          <input type="number" id="nStatePct" min="0" max="20" step="0.01" value="4.95"></div>
+        <details class="minimal-disclosure" id="nStateOverride">
+          <summary>State withholding override <span id="nStateOverrideSummary">Auto</span></summary>
+          <div class="f"><label for="nStateOv">Exact amount per check (optional)</label>
+            <div class="prefixed"><span>$</span><input type="number" id="nStateOv" min="0" step="0.01" placeholder="auto" inputmode="decimal"></div></div>
+        </details>
+      </div>
+      <div class="note" id="nStateNote" style="margin-top:8px"></div>
+      <label class="swrap" style="margin-top:9px"><input type="checkbox" id="nStateEx"> Exempt from state withholding</label>
+    </div>
+
+    <div class="ngroup"><b>Social Security &amp; Medicare</b>
+      <label class="swrap"><input type="checkbox" id="nFica" checked> Withhold FICA — 6.2% + 1.45%</label>
+    </div>
+
+    <div class="ngroup"><b>Public pension instead of Social Security</b>
+      <div class="note">Some public pensions replace Social Security; Medicare still applies.</div>
+      <label class="swrap" style="margin-top:9px"><input type="checkbox" id="nPenOn">
+        My pension replaces Social Security</label>
+      <div class="cfgrid" id="nPenFields" style="margin-top:9px">
+        <div class="f"><label for="nPenName">What is it called?</label>
+          <input type="text" id="nPenName" maxlength="14" placeholder="TRS"></div>
+        <div class="f"><label for="nPenPct">Percentage of gross</label>
+          <input type="number" id="nPenPct" min="0" max="30" step="0.01" inputmode="decimal"></div>
+      </div>
+      <label class="swrap" id="nPenPreRow" style="margin-top:9px"><input type="checkbox" id="nPenPre" checked>
+        Taken before tax</label>
+      <div class="note" id="nPenNote" style="margin-top:8px"></div>
+    </div>
+
+    <div class="ngroup"><b>Overtime tax break (federal law, 2025–2028)</b>
+      <label class="swrap"><input type="checkbox" id="nOtBreak" checked> Deduct my overtime premium from federal tax</label>
+      <div class="note">Qualified OT premium only; $12,500 single / $25,000 joint annual cap. Other taxes still apply.</div>
+    </div>
+
+    <div class="ngroup"><b>Fixed deductions, per paycheck</b>
+      <details class="minimal-disclosure">
+        <summary>Tax treatment</summary>
+        <div class="note">Health plans can reduce income and payroll taxes; a traditional 401(k) generally reduces income tax but not Social Security or Medicare. Match your paystub.</div>
+      </details>
+      <div id="nItems"></div>
+      <button class="mini" id="nAdd" style="margin-top:9px">＋ Add deduction</button>
+    </div>
+
+    <div class="ngroup"><b>Percentage deductions</b>
+      <div class="note">Percentage of pay, such as retirement contributions.</div>
+      <div id="nPcts"></div>
+      <button class="mini" id="nPctAdd" style="margin-top:9px">＋ Add a percentage</button>
+    </div>
+
+    <div class="ngroup"><b>How the big number behaves in NET mode</b>
+      <div class="schoice" id="nView">
+        <button data-v="net" class="on"><b>Climbs from $0</b><span>Adds up at your take-home rate, deductions spread across the standard check.</span></button>
+        <button data-v="hole"><b>Out of the hole</b><span>Starts at minus your fixed deductions — cross $0 and you're truly in the plus.</span></button>
+      </div>
+    </div>
+
+    <div class="epreview" id="nPreview"></div>
+    <div class="eactions">
+      <button class="btn go" id="nSave">Use net pay</button>
+      <button class="btn ghost" id="nCancel">Cancel</button>
+    </div>
     </div>
     </div>
   </section>
@@ -4915,6 +4945,64 @@ function scheduleGaps(sessions, cfg, absences, fromMs, toMs, nowMs){
   }
   return out;
 }
+/* ---- the cheque this period is on course for ----
+   Take-home for a period is not "what has been earned so far": the cheque is coming for the
+   whole 80 hours unless some of them are missed. These are the straight hours still to come,
+   as sessions, so the real ledger prices them along with everything already logged.
+
+     Each rostered day is its share of the standard hours (8 h on a five-day week).
+     A rostered day whose shift has ended is judged on what is in the log, so missing one
+     takes it off. Today and the days ahead count in full, less what is already worked,
+     booked as paid leave, recorded as an absence, or covered by a paid holiday. */
+function restOfPeriod(sessions, cfg, absences, period, nowMs){
+  var std = Math.max(1, Math.round((cfg.periodLengthDays || 14) / 7) * 40);
+  var days = [], d = midnight(period.startMs);
+  while (+d < period.endMs){
+    if (isWorkDay(cfg, d.getDay())) days.push(+d);
+    d = addDays(d, 1);
+  }
+  if (!days.length || !anyWorkDay(cfg)) return [];
+  var share = std / days.length;
+  var leave = {};
+  bankCredits(cfg).concat(vacationCredits(cfg)).forEach(function(o){
+    var k = +midnight(o.start);
+    leave[k] = (leave[k] || 0) + (o.end - o.start) / HOUR_MS;
+  });
+  var due = [];
+  days.forEach(function(day){
+    if (schedEndMs(cfg, day) <= nowMs) return;
+    var sched = schedHoursOn(cfg, day);
+    var h = Math.min(share, sched > 0 ? sched : share)
+          - workedPaidOn(sessions, cfg, day) - (leave[day] || 0) - absenceHoursOn(absences, day);
+    if (h < 0.01) return;
+    var at = hhmmToMin(timesOn(cfg, day).start);
+    var start = Math.max(nowMs, day + (at == null ? 9 * 60 : at) * 60000);
+    var x = { id: '__due' + due.length, day: day, start: start, end: start + h * HOUR_MS,
+              adj: { noLunch: true } };
+    // A whole split day still to come carries its split, which some contracts pay for.
+    var sp = splitOn(cfg, day);
+    if (sp && sp.from > nowMs && workedPaidOn(sessions, cfg, day) === 0){
+      x.gap = sp.to - sp.from;
+      var cut = start + h * HOUR_MS / 2;
+      x.split = splitTimes(splitTerms(cfg), cut, cut + x.gap);
+      x.end += x.gap;
+    }
+    due.push(x);
+  });
+  var hol = {};
+  holidayCredits(sessions.concat(due), cfg, nowMs).forEach(function(c){
+    var k = +midnight(c.start);
+    hol[k] = (hol[k] || 0) + (c.end - c.start) / HOUR_MS;
+  });
+  return due.filter(function(x){
+    if (!hol[x.day]) return true;
+    var h = (x.end - x.start - (x.gap || 0)) / HOUR_MS - hol[x.day];
+    delete x.split;
+    x.end = x.start + h * HOUR_MS;
+    return h >= 0.01;
+  });
+}
+
 /* ---- the make-up balance ----
    One running total for the window: everything you worked, less everything you were
    scheduled for on days that have finished. Negative means you are in the hole.
@@ -8065,12 +8153,39 @@ function render(){
   /* The period total follows the switch the same way the figure above it does: in NET the
      big number is take-home with gross beneath, in GROSS there is only gross. The line keeps
      its room in gross view so flipping does not move the screen. */
-  document.getElementById('permoney').textContent = money(netOn
-    ? currentNetView(perShown, perHours, null, per.qualOt, premBefore, wagesBefore).net : perShown, dp);
-  document.getElementById('permoneyLbl').textContent = netOn ? 'pay period · net' : 'pay period total';
+  /* The period total follows the switch. In NET it is the cheque this period is on course
+     for, with its gross beneath; in GROSS it is what has been earned so far. The "Out of
+     the hole" view keeps counting from what is earned, which is the point of it. The line
+     under the figure keeps its room in gross view so flipping does not move the screen. */
+  var shownPer = perShown, shownNet = null;
+  var coming = netOn && !holeMode && jobModel() === 'clock';
+  if (coming){
+    var due = cachedLedger('due', dataVer + '|' + state.activeJob + '|'
+                                  + (active ? qEnd : Math.floor(now / 60000)), function(){
+      var all = jobSessions();
+      if (active) all = all.concat([liveSession('__dq', Math.max(active, qEnd))]);
+      var rest = restOfPeriod(all, cfg, jobAbsences(), period, now);
+      return sumRange(jobLedger((active ? [liveSession('__dq', Math.max(active, qEnd))] : []).concat(rest), cfg).parts,
+                      period.startMs, period.endMs);
+    });
+    shownPer = due.gross;
+    // Every fixed deduction comes off a real cheque, however many hours are on it.
+    shownNet = periodNetView(due.gross, due.hours, nc.items || [], nc, cfg, 'hole', due.qualOt,
+                             premBefore, wagesBefore).net;
+  } else if (netOn){
+    shownNet = currentNetView(perShown, perHours, null, per.qualOt, premBefore, wagesBefore).net;
+  }
+  document.getElementById('permoney').textContent = money(netOn ? shownNet : perShown, dp);
+  document.getElementById('permoneyLbl').textContent =
+    !netOn ? 'pay period total' : coming ? 'paycheck · net' : 'pay period · net';
   show('pergross', nc.configured);
   el('pergross').style.visibility = netOn ? '' : 'hidden';
-  el('pergross').innerHTML = 'gross this period <b>' + money(perShown, 2) + '</b>';
+  el('pergross').innerHTML = (coming ? 'expected gross <b>' : 'gross this period <b>') + money(shownPer, 2) + '</b>';
+  // Only the coming cheque can lose a day. Like the gross line it keeps its room in GROSS.
+  show('missRow', nc.configured && nc.view !== 'hole' && jobModel() === 'clock');
+  el('missRow').style.visibility = coming ? '' : 'hidden';
+  if (!coming) show('missEdit', false);
+  paintDedView();
   // The big number flips between gross and net when tapped, once deductions are known.
   if (nc.configured){ mEl.setAttribute('role', 'button'); mEl.setAttribute('tabindex', '0');
                       mEl.setAttribute('aria-label', netOn ? 'Net. Tap for gross.' : 'Gross. Tap for net.'); }
@@ -9544,7 +9659,7 @@ function applyStage(){
 /* ============================ collapsible sections ============================
    Every section folds independently; nothing opens anything else. All collapsed by
    default — the header line carries a live summary so a folded section still reads. */
-var COLS = ['hero', 'salary', 'units', 'totals', 'period', 'progress', 'log', 'banks',
+var COLS = ['hero', 'netsetup', 'salary', 'units', 'totals', 'period', 'progress', 'log', 'banks',
             'timeTools', 'extra', 'scan', 'sheet', 'ytd', 'ote', 'calc'];
 function uiOpen(){ return state.ui || (state.ui = { open: {} }); }
 function applyCols(){
@@ -10546,27 +10661,92 @@ function syncNetForm(){
 /* Where the page was before this panel pulled it ~10,000px upward, so closing it can put
    you back instead of stranding you at the top of the app. */
 var netSetupReturn = null;
-function openNetSetup(){
-  syncNetForm();
-  el('taxYearNote').innerHTML = taxYearNote();
-  if (el('netsetup').classList.contains('hide')) netSetupReturn = window.pageYOffset || 0;
+/* The section is read-only until Edit is tapped. `netShown` keeps it on screen for somebody
+   who has not set anything up yet; `netBefore` is what Cancel puts back. */
+var netShown = false, netEditing = false, netBefore = null, netFromView = false, dedSig = '';
+function setDedMode(edit){
+  netEditing = !!edit;
+  show('dedEdit', netEditing); show('dedView', !netEditing);
+  if (netEditing){
+    netBefore = JSON.stringify(netCfg());
+    syncNetForm();
+    el('taxYearNote').innerHTML = taxYearNote();
+  } else { netBefore = null; dedSig = ''; paintDedView(); }
+}
+function paintDedView(){
+  var nc = netCfg();
+  show('netsetup', !!nc.configured || netShown);
+  if (netEditing) return;
+  var rows = [], fixed = 0;
+  var row = function(name, amount, how){ rows.push([name, amount, how || '']); };
+  var filing = nc.filing === 'married' ? 'married' : nc.filing === 'hoh' ? 'head of household' : 'single';
+  if (nc.fedExempt) row('Federal income tax', 'none', 'exempt');
+  else if (nc.fedOverride != null) row('Federal income tax', money(nc.fedOverride), 'same every check');
+  else row('Federal income tax', 'from pay', filing);
+  if (nc.stateExempt) row('State tax', 'none', 'exempt');
+  else if (nc.stateOverride != null) row('State tax', money(nc.stateOverride), 'same every check');
+  else row('State tax', nc.statePct + '%', nc.state || 'IL');
+  if (nc.ficaOn !== false){
+    if (nc.ssOn !== false) row('Social Security', '6.2%', 'of pay');
+    row('Medicare', '1.45%', 'of pay');
+  }
+  if (nc.pension && nc.pension.rate > 0) row(nc.pension.name || 'Pension', nc.pension.rate + '%', 'of pay');
+  (nc.items || []).forEach(function(it){
+    var a = parseFloat(it.amount) || 0;
+    if (a > 0){ fixed += a; row(it.name || 'Deduction', money(a), 'same every check'); }
+  });
+  (nc.pcts || []).forEach(function(c){ if (c.rate > 0) row(c.name || 'Deduction', c.rate + '%', 'of pay'); });
+  var html = rows.map(function(r){
+    return '<div class="strow"><span class="n">' + esc(String(r[0])) + '</span><span class="a">' + esc(String(r[1]))
+         + '</span><span class="h">' + esc(String(r[2])) + '</span></div>';
+  }).join('');
+  if (html === dedSig) return;                       // this runs every tick
+  dedSig = html;
+  el('dedList').innerHTML = html;
+  el('sum_netsetup').textContent = fixed > 0 ? money(fixed) + ' fixed' : '';
+}
+
+/* Folds or unfolds one card, and only that one, and remembers it. */
+function setCard(id, open){
+  var u = uiOpen(); u.open = u.open || {}; u.open[id] = open;
+  el(id).classList.toggle('open', open);
+  var h = el(id).querySelector(':scope > h2[role=button]');
+  if (h) h.setAttribute('aria-expanded', String(open));
+}
+
+/* The panel sits far from some of the things that open it, so it is brought to you. */
+/* Where the page was before this panel pulled it away, so closing it can put you back. */
+var netSetupReturn = null;
+function openNetSetup(viewOnly){
+  if (!netShown && !netEditing) netSetupReturn = window.pageYOffset || 0;
+  netShown = true; netFromView = false;
+  setCard('netsetup', true);
   show('netsetup', true);
+  setDedMode(!(viewOnly && netCfg().configured));
   try { el('netsetup').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
   catch(e){ el('netsetup').scrollIntoView(); }
 }
 function closeNetSetup(){
   stubReset();
-  show('netsetup', false);
-  /* The trip up here is a one-way one otherwise: the calculator that links to this panel is
-     about ten thousand pixels below it, and closing the panel used to leave you at the top
-     with nothing but a long scroll back to what you were doing. Only read once, so a second
-     close does not fling the page somewhere stale. */
+  netShown = false;
+  setDedMode(false);
+  if (netCfg().configured){
+    setCard('netsetup', false);
+  }
+  /* The trip here can be a long one, and closing used to leave you at the top of the app.
+     Only read once, so a second close does not fling the page somewhere stale. */
   if (netSetupReturn != null){
     var back = netSetupReturn;
     netSetupReturn = null;
     try { window.scrollTo({ top: back, behavior: 'smooth' }); }
     catch(e){ window.scrollTo(0, back); }
   }
+}
+
+/* Saved. Somebody who came from the list goes back to it; somebody sent here is sent back. */
+function finishNetEdit(){
+  if (netFromView){ netFromView = false; stubReset(); setDedMode(false); }
+  else closeNetSetup();
 }
 
 /* ---- the pay stub ---- */
@@ -10605,7 +10785,7 @@ function stubApply(){
   Object.assign(nc, stubDraft.patch);
   nc.configured = true; nc.enabled = true;
   stubReset();
-  save(); closeNetSetup(); setPayMode('net'); renderCalc();
+  save(); finishNetEdit(); setPayMode('net'); renderCalc();
   toast('Deductions saved. Tap the big number to switch gross and net.');
 }
 
@@ -11803,13 +11983,19 @@ COLS.forEach(function(id){
   if (id === 'hero') return;                          // hero folds via its chevron
   var h = document.querySelector('#' + id + ' > h2');
   if (h){
-    if (id === 'timeTools' || id === 'extra' || id === 'scan' || id === 'sheet' || id === 'log' || id === 'totals' || id === 'period' || id === 'progress'){
+    if (id === 'netsetup' || id === 'timeTools' || id === 'extra' || id === 'scan' || id === 'sheet' || id === 'log' || id === 'totals' || id === 'period' || id === 'progress'){
       h.tabIndex = 0; h.setAttribute('role', 'button');
       h.addEventListener('keydown', function(e){
         if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); toggleCol(id); }
       });
     }
-    h.addEventListener('click', function(){ toggleCol(id); });
+    h.addEventListener('click', function(){
+      toggleCol(id);
+      // Folding the deductions away mid-edit is a Cancel: it reads first next time.
+      if (id === 'netsetup' && netEditing && !el('netsetup').classList.contains('open')){
+        netSetupReturn = null; el('nCancel').click();
+      }
+    });
   }
 });
 document.getElementById('heroChev').onclick = function(){ toggleCol('hero'); };
@@ -11844,7 +12030,65 @@ function flipPayMode(){
 }
 el('money').onclick = flipPayMode;
 el('money').onkeydown = function(e){ if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); flipPayMode(); } };
-el('dedOpen').onclick = function(){ openNetSetup(); };
+el('dedOpen').onclick = function(){ openNetSetup(true); };
+el('dedEditBtn').onclick = function(){ netFromView = true; setDedMode(true); };
+
+/* ---- a day you will miss ---- */
+function paintMissList(){
+  var today = dateValue(Date.now());
+  var mine = jobAbsences().filter(function(a){ return a.date >= today; })
+                          .sort(function(a, b){ return a.date < b.date ? -1 : 1; });
+  el('mList').innerHTML = mine.map(function(a){
+    return '<div class="missitem"><span>' + fdate(ymd(a.date)) + ' · ' + (+a.hours).toFixed(1) + ' h · '
+         + esc(absenceKindName(a.kind)) + '</span><button class="mini" data-miss="' + esc(a.id)
+         + '" aria-label="remove">✕</button></div>';
+  }).join('');
+}
+function openMiss(open){
+  show('missEdit', open); el('missBtn').setAttribute('aria-expanded', String(open)); show('mErr', false);
+  if (!open) return;
+  el('mDate').value = dateValue(Date.now()); el('mKind').value = 'unpaid'; show('mHoursF', true);
+  fillMissHours();
+  paintMissList();
+}
+/* The hours that day is rostered for, so a ten-hour day comes off as ten. */
+function fillMissHours(){
+  var d = el('mDate').value;
+  var h = /^\d{4}-\d{2}-\d{2}$/.test(d) ? schedHoursOn(state.cfg, +ymd(d)) : 0;
+  el('mHours').value = h > 0 ? +h.toFixed(2) : 8;
+}
+el('mDate').onchange = fillMissHours;
+el('missBtn').onclick = function(){ openMiss(el('missEdit').classList.contains('hide')); };
+el('mClose').onclick = function(){ openMiss(false); };
+el('mKind').onchange = function(){ show('mHoursF', el('mKind').value !== 'paid'); };
+el('mSave').onclick = function(){
+  var d = el('mDate').value, kind = el('mKind').value, h = parseFloat(el('mHours').value);
+  var fail = function(msg){ el('mErr').textContent = msg; show('mErr', true); };
+  show('mErr', false);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return fail('Pick the date.');
+  if (!isWorkDay(state.cfg, ymd(d).getDay())) return fail('You are not scheduled that day.');
+  if (kind === 'paid'){
+    // Paid leave comes out of a balance, so it is booked where the balances are.
+    if (!(state.cfg.banks || []).length) return fail('Add a leave balance first: Settings, Time off.');
+    openMiss(false);
+    setCard('banks', true);
+    openOffEditor(null);
+    el('oDate').value = d; syncOffForm(); paintOffPreview();
+    return;
+  }
+  if (!isFinite(h) || h <= 0 || h > 24) return fail('Hours missed has to be between 0 and 24.');
+  if (!state.absences) state.absences = [];
+  state.absences.push({ id: uid(), jobId: state.activeJob, date: d, kind: kind,
+                        hours: Math.round(h * 100) / 100, note: '' });
+  save(); lastMoney = ''; lastHeavySig = ''; _ledCache = {}; render(); paintMissList();
+  toast(fdate(ymd(d)) + ' marked as missed.');
+};
+el('mList').addEventListener('click', function(e){
+  var b = e.target.closest('[data-miss]');
+  if (!b) return;
+  state.absences = (state.absences || []).filter(function(a){ return a.id !== b.dataset.miss; });
+  save(); lastMoney = ''; lastHeavySig = ''; _ledCache = {}; render(); paintMissList();
+});
 
 document.getElementById('payMode').addEventListener('click', function(e){
   var b = e.target.closest('button'); if (!b) return;
@@ -11964,6 +12208,14 @@ el('qCalClear').onclick = function(){
 };
 
 document.getElementById('nCancel').onclick = function(){
+  // Typing previews live, so Cancel has to put back what was there.
+  if (netBefore){
+    var was = JSON.parse(netBefore), now = netCfg();
+    was.enabled = now.enabled;                       // GROSS / NET and the carry-in are not on this form
+    if (now.ytdBase) was.ytdBase = now.ytdBase;
+    state.net = was; save(); lastMoney = ''; lastHeavySig = ''; _ledCache = {};
+  }
+  if (netFromView){ netFromView = false; stubReset(); setDedMode(false); render(); return; }
   closeNetSetup();
   if (!netCfg().configured) setPayMode('gross');
 };
@@ -11971,7 +12223,7 @@ document.getElementById('nSave').onclick = function(){
   readNetForm();
   var nc = netCfg();
   nc.configured = true; nc.enabled = true;
-  save(); closeNetSetup(); setPayMode('net'); renderCalc();   // the calculator quotes these too
+  save(); finishNetEdit(); setPayMode('net'); renderCalc();   // the calculator quotes these too
   toast('Net pay on — showing what you keep.');
 };
 /* Picking a state fills in its rate. The rate box stays editable afterwards — the

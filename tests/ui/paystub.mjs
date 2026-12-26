@@ -75,10 +75,10 @@ console.log('\n━━ 1. Typing a stub in ━━');
   const n = await nc(p);
   ok('one tap uses them', n.configured && n.enabled && n.pcts.length === 1 && n.items.length === 3 && n.fedExempt === true,
      JSON.stringify({ items: n.items.length, pcts: n.pcts.length }));
-  ok('the panel closes', !(await p.isVisible('#netsetup')));
+  ok('the form closes', !(await p.isVisible('#nSave')));
   ok('the label says which figure this is', (await text(p, 'moneyLbl')) === 'this shift · net', await text(p, 'moneyLbl'));
-  ok('the period total is take-home too', (await text(p, 'permoneyLbl')) === 'pay period · net', await text(p, 'permoneyLbl'));
-  ok('with its gross beneath', /^gross this period \$100\.00$/.test(await text(p, 'pergross')), await text(p, 'pergross'));
+  ok('the period total is take-home too', (await text(p, 'permoneyLbl')) === 'paycheck · net', await text(p, 'permoneyLbl'));
+  ok('with its gross beneath', /^expected gross \$1,600\.00$/.test(await text(p, 'pergross')), await text(p, 'pergross'));
   ok('and net is the smaller figure', await num(p, 'permoney') < await num(p, 'pergross'),
      `${await text(p, 'permoney')} / ${await text(p, 'pergross')}`);
 
@@ -98,19 +98,23 @@ console.log('\n━━ 1. Typing a stub in ━━');
   const before = await num(p, 'permoney');
   await p.clock.setFixedTime(new Date(2026, 10, 17, 16, 0)); await p.waitForTimeout(1200);
   const after = await num(p, 'permoney');
-  ok('four more hours raise it', after > before, `${before} → ${after}`);
+  ok('hours on the schedule were already counted', after === before, `${before} → ${after}`);
+  await p.clock.setFixedTime(new Date(2026, 10, 17, 20, 0)); await p.waitForTimeout(1200);
+  const more = await num(p, 'permoney');
+  ok('hours past it raise the cheque', more > after, `${after} → ${more}`);
   const same = await p.evaluate(() => {
     const n = netCfg();
-    return periodNetView(200, 8, n.items, n, state.cfg, 'net', 0, 0).net;
+    return periodNetView(1700, 68, n.items, n, state.cfg, 'hole', 0, 0).net;
   });
-  ok('it is the app’s own net for the period', Math.abs(after - same) < 0.02, `${after} vs ${same.toFixed(2)}`);
+  ok('it is the app’s own net for the period', Math.abs(more - same) < 0.02, `${more} vs ${same.toFixed(2)}`);
 
   console.log('\n━━ 4. Back to the deductions ━━');
   await p.reload(); await p.waitForTimeout(700);
-  ok('the choice of NET is remembered', (await text(p, 'permoneyLbl')) === 'pay period · net' && (await nc(p)).configured);
+  ok('the choice of NET is remembered', (await text(p, 'permoneyLbl')) === 'paycheck · net' && (await nc(p)).configured);
   await p.click('#clockDisplay > summary'); await p.waitForTimeout(200);
   await press(p, '#dedOpen');
-  ok('the deductions are one tap away', await p.isVisible('#netsetup'));
+  ok('the deductions are one tap away', await p.isVisible('#dedList'));
+  await press(p, '#dedEditBtn');
   ok('with the stub lines in them', (await p.inputValue('#nPcts input[data-pf="name"]')) === '401k Vol');
   await ctx.close();
 }
@@ -179,6 +183,7 @@ console.log('\n━━ 7. A public pension survives a save ━━');
   await press(p, '#stubUse');
   await p.click('#clockDisplay > summary'); await p.waitForTimeout(200);
   await press(p, '#dedOpen');
+  await press(p, '#dedEditBtn');
   ok('the pension box is ticked', await p.isChecked('#nPenOn'));
   await press(p, '#stubType');
   await p.fill('#stubText', 'Gross 2000.00\nUnion Dues 30.00');

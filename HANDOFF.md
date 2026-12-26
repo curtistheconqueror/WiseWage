@@ -4,7 +4,7 @@
 architecture.** This file is the current state and the road ahead. `PLAN.md` is the
 professions/multi-job design and has not changed.
 
-Current build: **v106**. 18 guards, 1019 engine assertions, 82 UI suites. All three run in CI on every push.
+Current build: **v106**. 18 guards, 1031 engine assertions, 83 UI suites. All three run in CI on every push.
 
 ---
 
@@ -283,9 +283,22 @@ are fixed. It changes nothing until "Use these", and shows the cheque's total ag
 app's. Input is a photo (`scanCallModel` with `STUB_PROMPT`, needs the user's key; the photo
 is not stored) or typed lines (`parseStubText`). No real stub figures belong in this repo.
 
-Tapping the big number flips gross and net once deductions are configured. Since v106 the pay
-period total follows the same switch: net with "gross this period" beneath, or gross alone.
-There is no separate option for it.
+Tapping the big number flips gross and net once deductions are configured.
+
+## The coming paycheck and missed days (v106)
+
+The figure under the clock follows the GROSS / NET switch. GROSS is what has been earned in the
+period so far. NET is the **paycheck the period is on course for**, with "expected gross"
+beneath: `restOfPeriod()` (engine) adds the standard hours still to come to the real log, so it
+starts at 80 h and every fixed deduction comes off in full. A rostered day that has ended is
+judged on the log; booked paid leave and holidays fill their own day; anything recorded as an
+absence ("Missing a day?", or FMLA) comes off ahead of time. The "Out of the hole" view still
+counts from what is earned. There is no separate option for any of this.
+
+"Your deductions" (`#netsetup`) is a folding card near Paid days off. It opens as a read-only
+list (`#dedView`); **Edit** shows the form (`#dedEdit`), Cancel restores what was there, and
+folding it mid-edit is a Cancel. Open one card with `setCard()`, not `applyCols()`, which
+re-applies every card's stored state.
 
 ## Clock figures (v104)
 
