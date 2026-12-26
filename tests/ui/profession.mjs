@@ -7,6 +7,7 @@ import http from 'node:http';
 import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { go } from '../walk.mjs';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..') + '/';
 const CHROME = process.env.PW_CHROME || undefined;
 const KEY = 'payclock.v1';
@@ -144,13 +145,13 @@ const opts = await p.$$eval('#sProf option', os => os.map(o => o.value));
 ok('with a way to decline', opts[0] === '', JSON.stringify(opts[0]));
 ok('and real roles behind it', opts.includes('nurse') && opts.includes('transit_operator'));
 
-await p.selectOption('#sProf', 'nurse'); await p.waitForTimeout(400);
+await go(p,'#sProf'); await p.selectOption('#sProf', 'nurse'); await p.waitForTimeout(400);
 const picked = await p.$$eval('#sMode button.on', bs => bs.map(x => x.dataset.m));
 ok('picking a nurse preselects 8 and 80 visibly', picked[0] === 'eighty80', picked.join(','));
 
-await p.fill('#sRate', '41'); await p.fill('#sAnchor', '2026-08-09');
-await p.fill('#sSchedStart', '07:00'); await p.fill('#sSchedEnd', '19:00');
-await p.click('#sSave'); await p.waitForTimeout(800);
+await go(p,'#sRate'); await p.fill('#sRate', '41'); await go(p,'#sAnchor'); await p.fill('#sAnchor', '2026-08-09');
+await go(p,'#sSchedStart'); await p.fill('#sSchedStart', '07:00'); await go(p,'#sSchedEnd'); await p.fill('#sSchedEnd', '19:00');
+await go(p,'#sSave'); await p.click('#sSave'); await p.waitForTimeout(800);
 d = await st(p);
 ok('setup saved the profession onto the job', d.jobs[0].profession === 'nurse', d.jobs[0].profession);
 ok('and named the job after it', /Nurse/.test(d.jobs[0].name), d.jobs[0].name);
@@ -162,8 +163,8 @@ console.log('\n━━ Declining it changes nothing ━━');
 p = await boot(undefined, NOW);
 if (await p.isVisible('#welcome')){ await p.click('#wPick button[data-mode="full"]');
   await p.waitForTimeout(400); }
-await p.fill('#sRate', '30'); await p.fill('#sAnchor', '2026-08-09');
-await p.click('#sSave'); await p.waitForTimeout(800);
+await go(p,'#sRate'); await p.fill('#sRate', '30'); await go(p,'#sAnchor'); await p.fill('#sAnchor', '2026-08-09');
+await go(p,'#sSave'); await p.click('#sSave'); await p.waitForTimeout(800);
 d = await st(p);
 ok('no profession is stored', d.jobs[0].profession === '', JSON.stringify(d.jobs[0].profession));
 ok('the default rule is untouched', d.jobs[0].cfg.otMode === 'weekly', d.jobs[0].cfg.otMode);

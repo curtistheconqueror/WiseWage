@@ -6,6 +6,7 @@ import http from 'node:http';
 import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { go } from '../walk.mjs';
 // The app under test sits two directories up from tests/ui/.
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..') + '/';
 // Set PW_CHROME to point at a specific build; otherwise Playwright finds its own.
@@ -51,9 +52,19 @@ console.log('\n━━ A first visit asks everything ━━');
 let p = await fresh(ctx, NOW);
 ok('the setup screen is showing', await p.isVisible('#setup'));
 ok('and the clock is not', !(await p.isVisible('#hero')));
+ok('it asks one thing at a time',
+   (await p.locator('#setup .wzstep:not(.hide)').count()) === 1);
+ok('counting the questions', (await p.textContent('#wzCount')) === 'Question 1 of 8',
+   await p.textContent('#wzCount'));
+ok('with no workday ticked for you', (await p.locator('#sWorkDays button.on').count()) === 0);
+ok('a day off with no number is not assumed',
+   (await p.locator('#sBankList .bankrow').count()) === 0);
+/* A rate is needed to move off the first screen; it is cleared again further down. */
+await p.fill('#sRate','20');
 for (const [id,label] of [['sRate','hourly rate'],['sAnchor','period start'],['sLen','period length'],
      ['sPay','payday'],['sSchedStart','shift start'],['sSchedEnd','shift end'],['sLunch','lunch'],
      ['sHolPreset','paid holidays'],['sBankAdd','paid days off'],['sOffHours','hours each']]){
+  await go(p, '#'+id);
   ok(`it asks about ${label}`, await p.isVisible('#'+id), id);
 }
 ok('and which days you work', (await p.locator('#sWorkDays button').count())===7);
@@ -69,7 +80,7 @@ ok('every holiday it knows is offered to tick',
 ok('the six most common start ticked',
    (await p.locator('#sHolPick input:checked').count()) === 6,
    String(await p.locator('#sHolPick input:checked').count()));
-await p.selectOption('#sHolPreset','fed'); await p.waitForTimeout(300);
+await go(p,'#sHolPreset'); await p.selectOption('#sHolPreset','fed'); await p.waitForTimeout(300);
 ok('the federal set ticks eleven',
    (await p.locator('#sHolPick input:checked').count()) === 11,
    String(await p.locator('#sHolPick input:checked').count()));
@@ -81,16 +92,17 @@ ok('unticking one leaves the other ten alone',
    String(await p.locator('#sHolPick input:checked').count()));
 ok('and it shows when each one lands',
    /Nov/.test(await p.textContent('#sHolPick')), (await p.textContent('#sHolPick')).slice(0,120));
-await p.selectOption('#sHolPreset','none'); await p.waitForTimeout(300);
+await go(p,'#sHolPreset'); await p.selectOption('#sHolPreset','none'); await p.waitForTimeout(300);
 ok('and none is a complete answer', (await p.locator('#sHolPick input:checked').count()) === 0);
 
 console.log('\n━━ The make-up question is asked of the rules it applies to, and only those ━━');
+await go(p,'#sMode');
 ok('not asked of the weekly rule', !(await p.isVisible('#sMakeUpWrap')));
-await p.click('#sMode button[data-m="period"]'); await p.waitForTimeout(250);
+await go(p,'#sMode button[data-m="period"]'); await p.click('#sMode button[data-m="period"]'); await p.waitForTimeout(250);
 ok('nor the pay-period rule', !(await p.isVisible('#sMakeUpWrap')));
-await p.click('#sMode button[data-m="daily"]'); await p.waitForTimeout(250);
+await go(p,'#sMode button[data-m="daily"]'); await p.click('#sMode button[data-m="daily"]'); await p.waitForTimeout(250);
 ok('but it is of the daily rule', await p.isVisible('#sMakeUpWrap'));
-await p.click('#sMode button[data-m="shift"]'); await p.waitForTimeout(250);
+await go(p,'#sMode button[data-m="shift"]'); await p.click('#sMode button[data-m="shift"]'); await p.waitForTimeout(250);
 ok('and the per-shift rule', await p.isVisible('#sMakeUpWrap'));
 let muTxt = (await p.textContent('#sMakeUp')).replace(/\s+/g,' ');
 console.log('       ' + muTxt);
@@ -98,32 +110,46 @@ ok('offering both answers', (await p.locator('#sMakeUp button').count())===2);
 ok('with make-up chosen to start',
    await p.evaluate(()=>document.querySelector('#sMakeUp button[data-mu="1"]').classList.contains('on')));
 ok('and the other one named for what it is', /California/.test(muTxt), muTxt);
-await p.click('#sMode button[data-m="weekly"]'); await p.waitForTimeout(250);
+await go(p,'#sMode button[data-m="weekly"]'); await p.click('#sMode button[data-m="weekly"]'); await p.waitForTimeout(250);
 ok('switching back to weekly hides it again', !(await p.isVisible('#sMakeUpWrap')));
 
-console.log('\n━━ It will not start without the answers ━━');
-await p.click('#sSave'); await p.waitForTimeout(300);
+console.log('\n━━ It will not move on without the answers ━━');
+await go(p,'#sRate'); await p.fill('#sRate','');
+await p.click('#wzNext'); await p.waitForTimeout(300);
 ok('no rate is refused', await p.isVisible('#sErr'));
 ok('and says what is missing', (await p.textContent('#sErr')).includes('per hour'), await p.textContent('#sErr'));
+ok('still on the first question', await p.isVisible('#sRate'));
 await p.fill('#sRate','24.50'); await p.waitForTimeout(250);
-await p.fill('#sSchedStart',''); await p.waitForTimeout(200);
-await p.click('#sSave'); await p.waitForTimeout(300);
+await go(p,'#sSchedStart'); await p.fill('#sSchedStart',''); await p.waitForTimeout(200);
+await p.click('#wzNext'); await p.waitForTimeout(300);
 ok('no shift times is refused too', (await p.textContent('#sErr')).includes('shift usually starts'),
    await p.textContent('#sErr'));
-ok('still on the setup screen', await p.isVisible('#setup'));
+ok('still on the shift question', await p.isVisible('#sSchedStart'));
+await p.fill('#sSchedStart','09:00');
+await go(p,'#sBankList');
+await p.click('#sBankList [data-kind="sick"]'); await p.waitForTimeout(200);
+await p.click('#wzNext'); await p.waitForTimeout(200);
+ok('a ticked day off with no number is refused, not dropped',
+   (await p.textContent('#sErr')).includes('Sick elective'), await p.textContent('#sErr'));
+await p.click('#sBankList [data-bstep="bct"][data-by="1"]'); await p.waitForTimeout(150);
+ok('the plus button counts up', (await p.inputValue('#sBankList [data-bct]')) === '1');
+await p.click('#sBankList .wzcheck'); await p.waitForTimeout(150);
+ok('unticking removes it', (await p.locator('#sBankList .bankrow').count()) === 0);
+await p.click('#wzBack'); await p.waitForTimeout(150);
+ok('Back goes to the question before', await p.isVisible('#sHolPreset'));
 
 console.log('\n━━ Answering as somebody with a different job ━━');
-await p.fill('#sSchedStart','07:00'); await p.fill('#sSchedEnd','15:30');
-await p.selectOption('#sLunch','0');
-await p.selectOption('#sHolPreset','none'); await p.waitForTimeout(200);
-await p.selectOption('#sBankAdd','float'); await p.waitForTimeout(200);
-await p.selectOption('#sBankAdd','sick');  await p.waitForTimeout(200);
-await p.locator('#sBankList .bankrow').nth(0).locator('[data-bct]').fill('2');
-await p.locator('#sBankList .bankrow').nth(1).locator('[data-bct]').fill('10');
-await p.fill('#sOffHours','8.5');
+await go(p,'#sSchedStart'); await p.fill('#sSchedStart','07:00'); await go(p,'#sSchedEnd'); await p.fill('#sSchedEnd','15:30');
+await go(p,'#sLunch'); await p.selectOption('#sLunch','0');
+await go(p,'#sHolPreset'); await p.selectOption('#sHolPreset','none'); await p.waitForTimeout(200);
+await go(p,'#sBankAdd'); await p.selectOption('#sBankAdd','float'); await p.waitForTimeout(200);
+await go(p,'#sBankAdd'); await p.selectOption('#sBankAdd','sick');  await p.waitForTimeout(200);
+await p.fill('#sBankList [data-bct="0"]','2');
+await p.fill('#sBankList [data-bct="1"]','10');
+await go(p,'#sOffHours'); await p.fill('#sOffHours','8.5');
 // Mon–Fri, not Sun
-await p.click('#sWorkDays button[data-w="0"]'); await p.waitForTimeout(150);
-await p.click('#sWorkDays button[data-w="5"]'); await p.waitForTimeout(300);
+await go(p,'#sWorkDays button[data-w="0"]'); await p.click('#sWorkDays button[data-w="0"]'); await p.waitForTimeout(150);
+await go(p,'#sWorkDays button[data-w="5"]'); await p.click('#sWorkDays button[data-w="5"]'); await p.waitForTimeout(300);
 ok('Sunday off',  !(await dayOn(p,0)));
 ok('Friday on',     await dayOn(p,5));
 ok('Saturday off',!(await dayOn(p,6)));
@@ -137,7 +163,7 @@ ok('and lists the allowances', prev.includes('2 floaters') && prev.includes('10 
    prev);
 
 console.log('\n━━ Starting tracking ━━');
-await p.click('#sSave'); await p.waitForTimeout(600);
+await go(p,'#sSave'); await p.click('#sSave'); await p.waitForTimeout(600);
 ok('setup closes', !(await p.isVisible('#setup')));
 ok('the clock appears', await p.isVisible('#hero'));
 let s = await st(p);
@@ -249,10 +275,10 @@ console.log('\n━━ What the answer stores ━━');
 {
   const q = await fresh(await b.newContext({viewport:{width:1100,height:2800},
     timezoneId:'America/New_York',locale:'en-US'}), NOW);
-  await q.fill('#sRate','30'); await q.fill('#sSchedStart','08:00'); await q.fill('#sSchedEnd','16:30');
-  await q.click('#sMode button[data-m="daily"]'); await q.waitForTimeout(250);
-  await q.click('#sMakeUp button[data-mu="0"]'); await q.waitForTimeout(250);
-  await q.click('#sSave'); await q.waitForTimeout(600);
+  await go(q,'#sRate'); await q.fill('#sRate','30'); await go(q,'#sSchedStart'); await q.fill('#sSchedStart','08:00'); await go(q,'#sSchedEnd'); await q.fill('#sSchedEnd','16:30');
+  await go(q,'#sMode button[data-m="daily"]'); await q.click('#sMode button[data-m="daily"]'); await q.waitForTimeout(250);
+  await go(q,'#sMakeUp button[data-mu="0"]'); await q.click('#sMakeUp button[data-mu="0"]'); await q.waitForTimeout(250);
+  await go(q,'#sSave'); await q.click('#sSave'); await q.waitForTimeout(600);
   const c = (await st(q)).jobs[0].cfg;
   ok('answering no leaves the rule off', c.makeUpOn === false, String(c.makeUpOn));
   ok('with the daily rule saved', c.otMode === 'daily', c.otMode);
@@ -260,17 +286,17 @@ console.log('\n━━ What the answer stores ━━');
 
   const r = await fresh(await b.newContext({viewport:{width:1100,height:2800},
     timezoneId:'America/New_York',locale:'en-US'}), NOW);
-  await r.fill('#sRate','30'); await r.fill('#sSchedStart','08:00'); await r.fill('#sSchedEnd','16:30');
-  await r.click('#sMode button[data-m="shift"]'); await r.waitForTimeout(250);
-  await r.click('#sSave'); await r.waitForTimeout(600);
+  await go(r,'#sRate'); await r.fill('#sRate','30'); await go(r,'#sSchedStart'); await r.fill('#sSchedStart','08:00'); await go(r,'#sSchedEnd'); await r.fill('#sSchedEnd','16:30');
+  await go(r,'#sMode button[data-m="shift"]'); await r.click('#sMode button[data-m="shift"]'); await r.waitForTimeout(250);
+  await go(r,'#sSave'); await r.click('#sSave'); await r.waitForTimeout(600);
   ok('leaving it as it comes turns it on', (await st(r)).jobs[0].cfg.makeUpOn === true);
   ok('and Settings agrees', (await r.inputValue('#cMakeUp')) === '1', await r.inputValue('#cMakeUp'));
   await r.close();
 
   const w = await fresh(await b.newContext({viewport:{width:1100,height:2800},
     timezoneId:'America/New_York',locale:'en-US'}), NOW);
-  await w.fill('#sRate','30'); await w.fill('#sSchedStart','08:00'); await w.fill('#sSchedEnd','16:30');
-  await w.click('#sSave'); await w.waitForTimeout(600);
+  await go(w,'#sRate'); await w.fill('#sRate','30'); await go(w,'#sSchedStart'); await w.fill('#sSchedStart','08:00'); await go(w,'#sSchedEnd'); await w.fill('#sSchedEnd','16:30');
+  await go(w,'#sSave'); await w.click('#sSave'); await w.waitForTimeout(600);
   ok('the weekly rule never carries it', (await st(w)).jobs[0].cfg.makeUpOn === false);
   await w.close();
 }
@@ -317,16 +343,98 @@ await p.close();
 const mob = await b.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,
   deviceScaleFactor:3,timezoneId:'America/New_York',locale:'en-US'});
 p = await fresh(mob, NOW);
+await p.fill('#sRate','30');
+const widths = [];
+const wide = async () => widths.push(await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth));
+for (const q of ['#sRate','#sAnchor','#sWorkDays','#sSchedStart','#sMode','#sHolPick','#sBankList','#sNet','#sSave']){
+  await go(p, q);
+  if (q === '#sBankList'){ await p.click('#sBankList [data-kind="float"]');
+    await p.click('#sBankList [data-bstep="bct"][data-by="1"]'); }
+  await wide();
+}
+await go(p,'#sSchedStart');
 const m = await p.evaluate(()=>({
   pageW:document.documentElement.scrollWidth, winW:window.innerWidth,
-  day:Math.round(document.querySelector('#sWorkDays button').getBoundingClientRect().height),
+  day:0,
   time:Math.round(document.getElementById('sSchedStart').getBoundingClientRect().height),
   fs:parseFloat(getComputedStyle(document.getElementById('sSchedStart')).fontSize)
 }));
+await go(p,'#sWorkDays');
+m.day = await p.evaluate(()=>Math.round(document.querySelector('#sWorkDays button').getBoundingClientRect().height));
+ok('no question scrolls sideways', widths.every(w => w <= 1), JSON.stringify(widths));
 ok('setup does not scroll sideways', m.pageW<=m.winW+1, `${m.pageW} vs ${m.winW}`);
-ok('the day buttons are tappable', m.day>=28, `${m.day}px`);
+ok('the day buttons are tappable', m.day>=44, `${m.day}px`);
 ok('the time fields are tappable', m.time>=40, `${m.time}px`);
 ok('and will not make iOS zoom', m.fs>=16, `${m.fs}px`);
+
+console.log('\n━━ Asking for take-home pay opens the deductions ━━');
+{
+  const n = await fresh(await b.newContext({viewport:{width:390,height:844},
+    timezoneId:'America/New_York',locale:'en-US'}), NOW);
+  await n.fill('#sRate','30'); await go(n,'#sNet');
+  await n.click('#sNet [data-net="1"]');
+  await go(n,'#sSave'); await n.click('#sSave'); await n.waitForTimeout(900);
+  ok('setup closes', !(await n.isVisible('#setup')));
+  ok('and the deductions are open to fill in', await n.isVisible('#stubType'));
+  await n.close();
+}
+
+console.log('\n━━ A detour through Full does not follow into Lite ━━');
+{
+  const c = await b.newContext({viewport:{width:390,height:844},timezoneId:'America/New_York',locale:'en-US'});
+  const q = await fresh(c, NOW);
+  await q.selectOption('#sProf','surgeon'); await q.click('#wzBack'); await q.waitForTimeout(200);
+  await q.click('#wPick button[data-mode="lite"]'); await q.waitForTimeout(200);
+  await q.fill('#sRate','30'); await go(q,'#sSave'); await q.click('#sSave'); await q.waitForTimeout(700);
+  const prof = await q.evaluate(() => activeJob().profession);
+  ok('no profession is stored from the detour', prof === '', JSON.stringify(prof));
+  ok('and the clock is there', await q.isVisible('#hero'));
+  await c.close();
+}
+
+console.log('\n━━ The narrowest phone can still read the counts ━━');
+for (const width of [320, 360, 381, 390]){
+  const c = await b.newContext({viewport:{width,height:640},isMobile:true,hasTouch:true,
+    timezoneId:'America/New_York',locale:'en-US'});
+  const q = await fresh(c, NOW);
+  await q.fill('#sRate','30'); await go(q,'#sBankList');
+  await q.click('#sBankList [data-kind="sick"]'); await q.waitForTimeout(150);
+  const r = await q.evaluate(() => ({
+    boxes: [...document.querySelectorAll('#sBankList .stepper input')].map(x => Math.round(x.getBoundingClientRect().width)),
+    over: document.documentElement.scrollWidth - window.innerWidth }));
+  ok(`both numbers are readable at ${width} px`, r.boxes.every(w => w >= 36) && r.over <= 1, JSON.stringify(r));
+  await c.close();
+}
+
+console.log('\n━━ Saying you are not sure does not move the buttons ━━');
+{
+  const c = await b.newContext({viewport:{width:320,height:844},timezoneId:'America/New_York',locale:'en-US'});
+  const q = await fresh(c, NOW);
+  await q.fill('#sRate','30'); await go(q,'#sMode');
+  const navAt = () => q.evaluate(() => document.querySelector('.wznav').offsetTop);
+  const before = await navAt();
+  await q.click('#sModeUnsure'); await q.waitForTimeout(200);
+  ok('the note shows', await q.isVisible('#sUnsureNote'));
+  ok('and Back and Next stay put', Math.abs((await navAt()) - before) < 1, `${before} → ${await navAt()}`);
+  await c.close();
+}
+
+console.log('\n━━ Erasing and starting again shows what is really chosen ━━');
+{
+  const c = await b.newContext({viewport:{width:390,height:844},timezoneId:'America/New_York',locale:'en-US'});
+  const q = await fresh(c, NOW);
+  await q.fill('#sRate','30'); await go(q,'#sNet'); await q.click('#sNet [data-net="1"]');
+  await go(q,'#sSave'); await q.click('#sSave'); await q.waitForTimeout(700);
+  await q.click('#appHead [data-look="light"]'); await q.waitForTimeout(200);
+  await q.evaluate(() => document.getElementById('wipeYes').click()); await q.waitForTimeout(500);
+  ok('back to the welcome screen', await q.isVisible('#welcome'));
+  ok('in black again, with the moon lit', await q.evaluate(() =>
+    !document.body.classList.contains('lightlook')
+    && document.querySelector('#welcome .lightdark button.on').dataset.look === 'dark'));
+  ok('and take-home back to Not now', await q.evaluate(() =>
+    document.querySelector('#sNet button.on').dataset.net === '0'));
+  await c.close();
+}
 
 console.log(`\n${fails===0?'✅':'❌'}  ${fails===0?'all passed':fails+' failed'}`);
 await b.close(); srv.close();

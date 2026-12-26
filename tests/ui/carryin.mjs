@@ -6,6 +6,7 @@ import { chromium } from 'playwright';
 import http from 'node:http'; import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { go } from '../walk.mjs';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..') + '/';
 const CHROME = process.env.PW_CHROME || undefined;
 
@@ -80,25 +81,27 @@ ok('and says so instead of showing blank rows',
    /nothing added/i.test(await txt(p, '#sBankList')), await txt(p, '#sBankList'));
 
 console.log('\n━━ You add what you actually have, and name it ━━');
-await p.fill('#sRate','34.40'); await p.fill('#sAnchor','2026-08-09');
-await p.selectOption('#sBankAdd','float'); await p.waitForTimeout(200);
-await p.selectOption('#sBankAdd','sick');  await p.waitForTimeout(200);
+await go(p,'#sRate'); await p.fill('#sRate','34.40'); await go(p,'#sAnchor'); await p.fill('#sAnchor','2026-08-09');
+await go(p,'#sBankAdd'); await p.selectOption('#sBankAdd','float'); await p.waitForTimeout(200);
+await go(p,'#sBankAdd'); await p.selectOption('#sBankAdd','sick');  await p.waitForTimeout(200);
 ok('two rows appear', (await p.locator('#sBankList .bankrow').count()) === 2,
    String(await p.locator('#sBankList .bankrow').count()));
 ok('each starting at zero, not at a guess',
    (await p.locator('#sBankList [data-bct]').first().inputValue()) === '0');
 
-const row = i => p.locator('#sBankList .bankrow').nth(i);
+// By the order they were added, whatever order the screen lists the kinds in.
+const row = i => p.locator(`#sBankList .bankrow:has([data-bct="${i}"])`);
 await row(0).locator('[data-bct]').fill('3');
 await row(0).locator('[data-bus]').fill('2');
 await row(1).locator('[data-bct]').fill('5');
 await row(1).locator('[data-bus]').fill('3');
 await p.waitForTimeout(400);
+await go(p,'#sSave');
 const preview = (await txt(p, '#sPreview')).replace(/\s+/g,' ');
 ok('the preview shows what is left, not what the contract gives',
    /3 floaters \(1 left\)/.test(preview), preview.slice(-160));
 ok('for sick days too', /5 sick electives \(2 left\)/.test(preview), preview.slice(-160));
-await p.click('#sSave'); await p.waitForTimeout(800);
+await go(p,'#sSave'); await p.click('#sSave'); await p.waitForTimeout(800);
 
 console.log('\n━━ The card opens already telling the truth ━━');
 const body = (await txt(p, '#bankBody')).replace(/\s+/g,' ');

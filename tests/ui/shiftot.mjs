@@ -6,6 +6,7 @@ import http from 'node:http';
 import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { go } from '../walk.mjs';
 // The app under test sits two directories up from tests/ui/.
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..') + '/';
 // Set PW_CHROME to point at a specific build; otherwise Playwright finds its own.
@@ -196,11 +197,11 @@ ok('the setup screen offers exactly what Settings does',
    modes.slice().sort().join() === cfgModes.slice().sort().join(),
    JSON.stringify(modes) + ' vs ' + JSON.stringify(cfgModes));
 ok('including per shift', modes.includes('shift'), JSON.stringify(modes));
-await fresh.fill('#sRate','38');
-await fresh.click('#sMode button[data-m="shift"]'); await fresh.waitForTimeout(300);
+await go(fresh,'#sRate'); await fresh.fill('#sRate','38');
+await go(fresh,'#sMode button[data-m="shift"]'); await fresh.click('#sMode button[data-m="shift"]'); await fresh.waitForTimeout(300);
 ok('picking it says 8 h in the preview',
    (await fresh.textContent('#sPreview')).includes('past 8 h'), await fresh.textContent('#sPreview'));
-await fresh.click('#sSave'); await fresh.waitForTimeout(600);
+await go(fresh,'#sSave'); await fresh.click('#sSave'); await fresh.waitForTimeout(600);
 ok('and it is what gets saved',
    (await fresh.evaluate(()=>JSON.parse(localStorage.getItem('payclock.v1')).jobs[0].cfg.otMode))==='shift');
 await fresh.close(); await freshCtx.close();

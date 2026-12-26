@@ -4,6 +4,7 @@ import http from 'node:http';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { go } from '../walk.mjs';
 // The app under test sits two directories up from tests/ui/.
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..') + '/';
 // Set PW_CHROME to point at a specific build; otherwise Playwright finds its own.
@@ -49,9 +50,9 @@ if (await f.isVisible('#welcome')) {
   await f.click('#wPick button[data-mode="full"]'); await p.waitForTimeout(400);
 }
 if (await f.isVisible('#setup')) {
-  await f.fill('#sRate','38'); await f.fill('#sAnchor','2026-07-26');
-  await f.selectOption('#sLen','14'); await f.selectOption('#sPay','13');
-  await f.click('#sSave'); await p.waitForTimeout(400);
+  await go(f,'#sRate'); await f.fill('#sRate','38'); await go(f,'#sAnchor'); await f.fill('#sAnchor','2026-07-26');
+  await go(f,'#sLen'); await f.selectOption('#sLen','14'); await go(f,'#sPay'); await f.selectOption('#sPay','13');
+  await go(f,'#sSave'); await f.click('#sSave'); await p.waitForTimeout(400);
 }
 await openAll(f);
 const T = s => f.textContent(s);

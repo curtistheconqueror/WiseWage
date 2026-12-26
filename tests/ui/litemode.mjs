@@ -15,6 +15,7 @@ import http from 'node:http';
 import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { go } from '../walk.mjs';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..') + '/';
 const CHROME = process.env.PW_CHROME || undefined;
 
@@ -66,25 +67,31 @@ for (const id of ['hero','totals','period','progress','log','banks','ytd','calc'
   ok(`${id} is not left sitting underneath it`, !(await seen(id)));
 }
 
-console.log('\n━━ Lite setup asks three questions, not thirteen ━━');
+console.log('\n━━ Lite setup asks six short questions ━━');
 await p.click('#wPick button[data-mode="lite"]'); await p.waitForTimeout(500);
 ok('choosing Lite moves on to setup', await p.isVisible('#setup'));
 ok('and the welcome screen is done', !(await p.isVisible('#welcome')));
+ok('starting at question 1 of 6', (await p.textContent('#wzCount')) === 'Question 1 of 6',
+   await p.textContent('#wzCount'));
+await p.click('#wzBack'); await p.waitForTimeout(300);
+ok('Back from the first question returns to Lite or Full', await p.isVisible('#welcome'));
+await p.click('#wPick button[data-mode="lite"]'); await p.waitForTimeout(400);
 ok('it asks what you earn', await p.isVisible('#sRate'));
-ok('when the period started', await p.isVisible('#sAnchor'));
-ok('and how long it is', await p.isVisible('#sLen'));
-for (const [id,what] of [['sProf','your profession'],['sMode','the six overtime regimes'],
-  ['sHolPreset','paid holidays'],['sWorkDays','which days you work'],
-  ['sSchedStart','shift times'],['sLunch','unpaid lunch'],['sBankAdd','paid days off'],
-  ['sPay','when payday lands']]){
-  ok(`it does not ask about ${what}`, !(await seen(id)));
+ok('but not your profession', !(await seen('sProf')));
+await p.fill('#sRate','25');
+const asked = [];
+for (let n = 0; n < 8 && !(await p.isVisible('#sSave')); n++){
+  asked.push(await p.getAttribute('#setup .wzstep:not(.hide)', 'data-wz'));
+  if (await p.isVisible('#sWorkDays'))
+    for (const d of [1,2,3,4,5]) await p.click(`#sWorkDays button[data-w="${d}"]`);
+  await p.click('#wzNext'); await p.waitForTimeout(150);
 }
-const fieldCount = await p.evaluate(() =>
-  [...document.querySelectorAll('#setup input,#setup select')].filter(e => e.offsetParent).length);
-ok('three fields on screen', fieldCount === 3, String(fieldCount));
+ok('pay, period, days, shift, overtime and take-home', asked.join() === 'rate,period,days,shift,ot,net',
+   asked.join());
+ok('never holidays or paid days off', !asked.includes('hol') && !asked.includes('off'));
 
 console.log('\n━━ What Lite shows once it is running ━━');
-await p.fill('#sRate','25'); await p.click('#sSave'); await p.waitForTimeout(700);
+await p.click('#sSave'); await p.waitForTimeout(700);
 ok('setup finishes into the app', await p.isVisible('#hero'));
 for (const id of ['hero','totals','log','banks','ytd','calc','cfg']){
   ok(`${id} is shown`, await seen(id));
@@ -112,6 +119,8 @@ ok('the backdate button names the mistake, not the fix',
 
 /* Lite never asked about holidays, so Lite must not have invented any. The preset ships
    reading "the six most common", which would put six paid days into a stranger's year. */
+ok('Lite stored the days that were ticked',
+   (await p.evaluate(() => state.cfg.workDays.join())) === 'false,true,true,true,true,true,false');
 ok('Lite invented no paid holidays', (await p.evaluate(() => state.cfg.holidays.length)) === 0);
 ok('and took the ordinary overtime rule',
    (await p.evaluate(() => state.cfg.otMode)) === 'weekly');

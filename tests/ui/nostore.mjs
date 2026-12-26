@@ -3,6 +3,7 @@ import http from 'node:http';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { go } from '../walk.mjs';
 // The app under test sits two directories up from tests/ui/.
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..') + '/';
 // Set PW_CHROME to point at a specific build; otherwise Playwright finds its own.
@@ -36,8 +37,8 @@ const w=await f.textContent('#noStore');
 ok('says data will disappear', w.includes("disappear"), w.replace(/\s+/g,' ').slice(0,110));
 ok('says what to do instead', w.includes('downloaded copy') || w.includes('own address'), '');
 ok('still usable — setup accepts input', await (async()=>{
-  await f.fill('#sRate','38'); await f.fill('#sAnchor','2026-07-26');
-  await f.click('#sSave'); await p.waitForTimeout(400);
+  await go(f,'#sRate'); await f.fill('#sRate','38'); await go(f,'#sAnchor'); await f.fill('#sAnchor','2026-07-26');
+  await go(f,'#sSave'); await f.click('#sSave'); await p.waitForTimeout(400);
   return await f.isVisible('#hero');})());
 ok('clock still runs with no storage', await (async()=>{
   await f.click('#punch'); await p.waitForTimeout(1200);
@@ -51,8 +52,8 @@ await p2.goto('http://localhost:8090/inner'); await p2.waitForTimeout(500); awai
 ok('no warning when storage works', !(await p2.isVisible('#noStore')));
 if (await p2.isVisible('#welcome')){ await p2.click('#wPick button[data-mode="full"]');
   await p2.waitForTimeout(400); }
-await p2.fill('#sRate','38'); await p2.fill('#sAnchor','2026-07-26');
-await p2.click('#sSave'); await p2.waitForTimeout(400);
+await go(p2,'#sRate'); await p2.fill('#sRate','38'); await go(p2,'#sAnchor'); await p2.fill('#sAnchor','2026-07-26');
+await go(p2,'#sSave'); await p2.click('#sSave'); await p2.waitForTimeout(400);
 await p2.reload(); await p2.waitForTimeout(500); await openAll(p2);
 ok('and setup is remembered', !(await p2.isVisible('#setup')));
 

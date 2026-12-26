@@ -1,6 +1,7 @@
 import { chromium } from 'playwright';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { go } from '../walk.mjs';
 // The app under test sits two directories up from tests/ui/.
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..') + '/';
 // Set PW_CHROME to point at a specific build; otherwise Playwright finds its own.
@@ -25,12 +26,12 @@ ok('localStorage is usable from file://',
 if (await p.isVisible('#welcome')){ await p.click('#wPick button[data-mode="full"]');
   await p.waitForTimeout(400); }
 ok('setup screen shows', await p.isVisible('#setup'));
-await p.fill('#sRate','38'); await p.fill('#sAnchor','2026-07-26');
-await p.selectOption('#sLen','14'); await p.selectOption('#sPay','13');
+await go(p,'#sRate'); await p.fill('#sRate','38'); await go(p,'#sAnchor'); await p.fill('#sAnchor','2026-07-26');
+await go(p,'#sLen'); await p.selectOption('#sLen','14'); await go(p,'#sPay'); await p.selectOption('#sPay','13');
 // Setup grew a required scheduled shift after this suite was written.
-await p.fill('#sSchedStart','09:00'); await p.fill('#sSchedEnd','17:00');
-await p.click('#sMode button[data-m="period"]');
-await p.click('#sSave'); await p.waitForTimeout(400);
+await go(p,'#sSchedStart'); await p.fill('#sSchedStart','09:00'); await go(p,'#sSchedEnd'); await p.fill('#sSchedEnd','17:00');
+await go(p,'#sMode button[data-m="period"]'); await p.click('#sMode button[data-m="period"]');
+await go(p,'#sSave'); await p.click('#sSave'); await p.waitForTimeout(400);
 ok('setup completes', !(await p.isVisible('#setup')));
 ok('rate applied', (await p.textContent('#liveline')).includes('$38.00'), await p.textContent('#liveline'));
 ok('80 h rule took', (await p.textContent('#p80Note')).includes('80.00 h'), await p.textContent('#p80Note'));
