@@ -4,7 +4,7 @@
 architecture.** This file is the current state and the road ahead. `PLAN.md` is the
 professions/multi-job design and has not changed.
 
-Current build: **v108**. 18 guards, 1038 engine assertions, 83 UI suites. All three run in CI on every push.
+Current build: **v108**. 18 guards, 1038 engine assertions, 84 UI suites. All three run in CI on every push.
 
 ---
 
@@ -92,6 +92,21 @@ every one first presented as a money bug:
 
 If a test fails on a timing or money assertion, check contention first, then look for a
 stale read, before touching the engine.
+
+---
+
+## The Android test app (android/)
+
+The web page packaged in a small native app, so it can ask "You're at work. Clock in?" when the
+phone arrives at a saved spot. See `android/README.md` for install, privacy and signing.
+
+- The page knows it is inside the app by `window.WiseWageAndroid` (`ARRIVE`). Every arrival screen
+  is gated on it, so browsers and the iPhone Home Screen app are unchanged.
+- The phone never tells the page where it is. The page tells the phone only: clocked in or not,
+  and each weekday's start.
+- `tests/ui/atwork.mjs` covers the page side with a stand-in bridge. **The native side (permissions,
+  geofence, notification) can only be tested on a real Android phone.**
+- `.github/workflows/android.yml` builds the APK and posts it to the `android-test` pre-release.
 
 ---
 

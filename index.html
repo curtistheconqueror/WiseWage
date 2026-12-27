@@ -711,6 +711,22 @@
     border-radius:12px;-moz-appearance:textfield;appearance:textfield}
   #setup .stepper input::-webkit-inner-spin-button{-webkit-appearance:none}
   #setup #sBankAdd{margin-top:9px}
+  .pendingrow{display:flex;justify-content:center;align-items:center;gap:10px;margin-top:8px;color:var(--muted)}
+  .pendingrow button{min-height:44px}
+  .atsheet{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.66)}
+  .atpanel{width:100%;max-width:520px;max-height:100%;overflow:auto;padding:22px 20px calc(20px + env(safe-area-inset-bottom));
+    border-radius:24px 24px 0 0;border-top:1px solid var(--border);background:var(--card-solid,var(--bg0));color:var(--ink)}
+  .athead{font-size:25px;font-weight:800;line-height:1.2;margin-bottom:6px}
+  .atpanel p{margin:0 0 12px;color:var(--muted);font-size:16px}
+  .atpanel .atlbl{margin:16px 0 0}
+  .atpanel .atmsg{margin:10px 0 0;min-height:2.6em}
+  .atbig{display:block;width:100%;min-height:56px;margin-top:10px;border-radius:16px;border:2px solid var(--border);background:transparent;
+    color:var(--ink);font-family:inherit;font-size:19px;font-weight:700;cursor:pointer}
+  .atbig.go,.atbig.on{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 15%,transparent)}
+  .atlink{display:block;width:100%;min-height:44px;margin-top:6px;border:0;background:transparent;color:var(--muted);font-family:inherit;font-size:16px;font-weight:600;cursor:pointer}
+  .atrow{display:flex;gap:10px}
+  .atrow #atTime{flex:1;min-width:0;min-height:60px;margin-top:10px;border-radius:16px;font-size:28px;text-align:center}
+  .atpanel .atcheck{flex:none;width:72px;font-size:28px}
   @media(max-width:380px){
     #setup .bankrow{grid-template-columns:30px 1fr;grid-template-areas:'chk nm' 'ct ct' 'us us'}
   }
@@ -1766,6 +1782,7 @@
     <div class="actions primary-punch">
       <button class="btn go" id="punch">Clock In</button>
     </div>
+    <div class="pendingrow hide" id="pendingRow"><span id="pendingTxt"></span><button class="mini" id="pendingCancel">Cancel</button></div>
     <div class="clock-period-summary">
       <div class="permoneyLbl" id="permoneyLbl">pay period total</div>
       <div class="permoney" id="permoney">$0.00</div>
@@ -1906,6 +1923,10 @@
         <label class="swrap"><input type="checkbox" id="planOn"> Auto-stop</label>
         <div class="clock-target"><input type="number" id="planHrs" min="0.25" max="24" step="0.25" value="8" aria-label="Auto-stop target hours"> <span>hrs/day</span></div>
         <span class="eta" id="planEta"></span>
+      </div>
+      <div class="planrow hide" id="atWorkRow">
+        <span>Ask me when I get to work</span>
+        <button class="mini" id="atWorkBtn">Off</button>
       </div>
       <div class="autodays hide" id="autoDays">
         <span class="clock-day-label" id="autoDaysLabel">Auto clock-in days</span>
@@ -3203,6 +3224,35 @@
      them lives on the setup screen while settings is hidden — a file input inside a
      display:none ancestor cannot be relied on to open a picker when clicked from script. -->
 <input type="file" id="restoreFile" accept="application/json,.json" class="hide">
+<div class="atsheet hide" id="atSheet" role="dialog" aria-modal="true" aria-label="At work">
+  <div class="atpanel">
+    <div id="at-ask">
+      <div class="athead">You're at work. Clock in?</div>
+      <p id="atSub"></p>
+      <button class="atbig go" id="atNow"></button>
+      <button class="atbig" id="atSched"></button>
+      <button class="atbig" id="atOther">Other time</button>
+      <button class="atlink" id="atNotYet">Not yet</button>
+    </div>
+    <div id="at-time" class="hide">
+      <div class="athead">What time?</div>
+      <p>Pick it, then tap the check.</p>
+      <div class="atrow"><input type="time" id="atTime" aria-label="Clock-in time"><button class="atbig go atcheck" id="atCheck" aria-label="Clock in at this time">&#10003;</button></div>
+      <button class="atlink" id="atBack">Back</button>
+    </div>
+    <div id="at-setup" class="hide">
+      <div class="athead">Ask me to clock in when I get to work</div>
+      <p>Off unless you turn it on. Your location stays on your phone.</p>
+      <button class="atbig go" id="atUse">Use where I am now</button>
+      <p class="atlbl">How close?</p>
+      <div class="atrow" id="atRadius"><button class="atbig" data-r="201">1/8 mile</button><button class="atbig" data-r="402">1/4 mile</button></div>
+      <p class="atmsg" id="atMsg" aria-live="polite"></p>
+      <button class="atlink" id="atTest">Show me a test notification</button>
+      <button class="atlink" id="atOff">Turn it off</button>
+      <button class="atlink" id="atClose">Not now</button>
+    </div>
+  </div>
+</div>
 
 <!-- The one thing @media print shows. Filled at print time from the same renderer the
      Word export uses, so paper and file can never say different things. -->
@@ -7004,6 +7054,8 @@ var STORAGE_OK = (function(){
 })();
 
 var state = load();
+/* Present only inside the Android app. See "at work" further down. */
+var ARRIVE = window.WiseWageAndroid || null;
 /* Write the migrated shape back once, so the job's id is stable from here on. */
 if (state.__migrated){ delete state.__migrated; try { save(); } catch(e){} }
 
@@ -7257,6 +7309,7 @@ var dataVer = 0;
 function save(){
   dataVer++;
   try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e){}
+  arriveSync();
   if (typeof renderCfgSummaries === 'function') renderCfgSummaries();
   if (typeof renderPremiumNote === 'function') renderPremiumNote();
 }
@@ -7378,6 +7431,7 @@ function clockIn(){
   state.activeStart = Date.now();
   state.activeAdj = null;
   state.activeSplit = planSplit(state.activeStart);
+  state.pendingIn = null;
   save(); chime(true); render();
   toast('Clocked in at ' + ptime(state.activeStart));
 }
@@ -8090,7 +8144,10 @@ function render(){
   var cfg = state.cfg, now = Date.now();
   // auto clock-in runs first: if it starts a shift, everything below draws it straight away,
   // and auto-stop gets a chance to end it in the same pass when both times are behind us.
+  if (checkPendingIn(now)) syncControls();
   if (checkAutoIn(now)) syncControls();
+  show('pendingRow', !!state.pendingIn && !state.activeStart);
+  if (state.pendingIn) el('pendingTxt').textContent = 'Clocking in at ' + ptime(state.pendingIn);
   var active = state.activeStart;
 
   // auto-stop fires before anything is drawn, so the frozen numbers are the honest ones
@@ -9775,6 +9832,7 @@ function saveSetup(){
   save(); syncControls(); applyStage(); applyProfession(); render();
   toast('All set — ' + money(state.cfg.rate) + '/hr. ' + (wantNet ? 'Now your deductions.' : 'Clock in whenever you like.'));
   if (wantNet) openNetSetup();
+  if (ARRIVE) setTimeout(atWorkCheck, 300);
 }
 
 /* ============================ how much app you see ============================
@@ -11620,6 +11678,7 @@ function exportCsv(){
                 (splitSpan(s) ? (splitSpan(s).end - splitSpan(s).start) / HOUR_MS : 0).toFixed(4)]
                .map(function(v){ return '"' + String(v).replace(/"/g, '""') + '"'; }).join(','));
   });
+  if (ARRIVE && ARRIVE.saveFile){ ARRIVE.saveFile(APP_ID + '.csv', lines.join('\n'), 'text/csv'); return; }
   try {
     var url = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' }));
     var a = document.createElement('a');
@@ -11639,6 +11698,8 @@ function exportCsv(){
    Storage is per browser, so a backup is how settings and shifts move between
    devices, or between a hosted copy and a downloaded one. */
 function download(name, text, type){
+  // The Android app has no download manager behind a web page, so it saves the file itself.
+  if (ARRIVE && ARRIVE.saveFile){ ARRIVE.saveFile(name, text, type); return true; }
   try {
     var url = URL.createObjectURL(new Blob([text], { type: type }));
     var a = document.createElement('a');
@@ -15299,7 +15360,8 @@ window.addEventListener('storage', function(e){
 /* Reading navigator.serviceWorker THROWS in a sandboxed frame without allow-same-origin,
    so the feature check is not enough on its own. */
 try {
-  if ('serviceWorker' in navigator && navigator.serviceWorker) {
+  // Not in the Android app: the page ships inside it, so there is nothing to cache.
+  if (!ARRIVE && 'serviceWorker' in navigator && navigator.serviceWorker) {
     window.addEventListener('load', function(){
       try {
         navigator.serviceWorker.register('./sw.js').then(function(reg){
@@ -15563,6 +15625,7 @@ document.getElementById('shPrint').onclick = function(){
   var d = sheetDocParts();
   var ps = document.getElementById('printSheet');
   ps.innerHTML = '<style>' + d.css + '</style>' + d.body;
+  if (ARRIVE){ toast('Printing is not in the Android test app yet — use the Word export.'); return; }
   try { window.print(); }
   catch(e){ toast('Printing is not available here — use the Word export instead.'); }
 };
@@ -15732,6 +15795,171 @@ document.getElementById('shViewDel').onclick = function(e){
   shViewClose();
   if (id) photoDel(id).then(renderSheetPhotos);
 };
+
+/* ============================ at work (the Android app only) ============================
+   A web page cannot watch where a phone is while the page is closed, so the arrival
+   notification lives in the Android app that wraps this page (android/ in the repo). The app
+   hands the page a bridge, window.WiseWageAndroid. Without it — every browser and Home
+   Screen install — nothing here shows. The page never sees a location. */
+
+/* Today's rostered start as a moment on this phone, or null: a day off, or already worked. */
+function atWorkStart(now){
+  var d = new Date(now), at = null;
+  if (state.autoOn && autoDayOn(d.getDay())) at = autoInAt(now);
+  else if (isWorkDay(state.cfg, d.getDay())){
+    var m = hhmmToMin(timesOn(state.cfg, now).start);
+    if (m != null) at = phoneTime(+midnight(now) + m * 60000, state.cfg);
+  }
+  if (at == null) return null;
+  var mine = jobSessions();
+  for (var i = 0; i < mine.length; i++) if (mine[i].end > at && mine[i].start < now) return null;
+  return at;
+}
+/* Start the clock at a chosen moment. One still to come is held until it arrives. */
+function clockInAt(ms){
+  if (state.activeStart){ toast('Already clocked in since ' + ptime(state.activeStart) + '.'); return false; }
+  var now = Date.now();
+  if (ms > now + 60000){
+    state.pendingIn = ms; save(); render(); toast('You will be clocked in at ' + ptime(ms) + '.');
+    return true;
+  }
+  if (ms >= now - 60000){ clockIn(); return true; }
+  var mine = jobSessions();
+  for (var i = 0; i < mine.length; i++) if (mine[i].end > ms){ toast('That overlaps a shift already logged.'); return false; }
+  state.pendingIn = null;
+  state.activeStart = ms; state.activeAdj = null; state.activeSplit = planSplit(ms); tickWhileActive = now;
+  save(); chime(true); render(); toast('Clocked in from ' + ptime(ms) + '.');
+  return true;
+}
+/* The held punch, started at the time chosen even if the app was closed when it came. */
+function checkPendingIn(now){
+  var at = state.pendingIn;
+  if (!at) return false;
+  if (state.activeStart){ state.pendingIn = null; save(); return false; }
+  if (now < at) return false;
+  state.pendingIn = null;
+  if (now - at > autoInCap()){ save(); return false; }          // that shift is long over
+  state.activeStart = at; state.activeAdj = null; state.activeSplit = planSplit(at); tickWhileActive = now;
+  save();
+  return true;
+}
+/* What the phone needs to word its notification: on the clock or not, and each weekday's
+   start in minutes past midnight (-1 for a day off). */
+function arriveSync(){
+  if (!ARRIVE || !ARRIVE.sync) return;
+  try {
+    var today = +midnight(Date.now()), dow = new Date(today).getDay(), starts = [], auto = [];
+    for (var i = 0; i < 7; i++){
+      var noon = today + ((i - dow + 7) % 7) * 86400000 + 43200000, m = null;
+      if (state.autoOn && autoDayOn(i)) m = hhmmToMin(state.cfg.perDay ? timesOn(state.cfg, noon).start : state.autoAt);
+      else if (isWorkDay(state.cfg, i)) m = hhmmToMin(timesOn(state.cfg, noon).start);
+      starts.push(m == null ? -1 : (m + Math.round(skewMs(state.cfg) / 60000) + 1440) % 1440);
+      auto.push(!!(state.autoOn && autoDayOn(i)));
+    }
+    ARRIVE.sync(JSON.stringify({ clockedIn: !!state.activeStart, pendingIn: state.pendingIn || 0,
+                                 ready: !!state.configured, starts: starts, auto: auto,
+                                 autoLast: state.autoLast || '' }));
+  } catch(e){}
+}
+var atView = '';
+function arriveStatus(){ try { return JSON.parse(ARRIVE.status()) || {}; } catch(e){ return {}; } }
+function paintAtRow(){
+  show('atWorkRow', !!ARRIVE);
+  if (!ARRIVE) return;
+  var st = arriveStatus();
+  el('atWorkBtn').textContent = !st.on ? 'Off' : (st.radius > 300 ? 'On · 1/4 mile' : 'On · 1/8 mile');
+}
+function paintAt(){
+  ['ask', 'time', 'setup'].forEach(function(v){ show('at-' + v, atView === v); });
+  if (atView === 'ask'){
+    var now = Date.now(), at = atWorkStart(now);
+    el('atSub').textContent = at == null ? 'No scheduled start to go by today.'
+      : (at > now ? 'Your shift starts at ' : 'Your shift started at ') + ptime(at) + '.';
+    el('atNow').textContent = 'Now · ' + ptime(now);
+    show('atSched', at != null);
+    if (at != null) el('atSched').textContent = (at > now ? 'At ' : 'From ') + ptime(at);
+  }
+  if (atView === 'setup'){
+    var st = arriveStatus(), radius = state.atRadius || 201;
+    [].forEach.call(document.querySelectorAll('#atRadius button'), function(b){
+      var on = +b.dataset.r === radius;
+      b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    el('atUse').textContent = st.on ? 'Use where I am now instead' : 'Use where I am now';
+    show('atTest', !!st.on); show('atOff', !!st.on);
+    el('atClose').textContent = st.on ? 'Done' : 'Not now';
+  }
+}
+function openAt(view){
+  atView = view;
+  if (view === 'time'){
+    var d = shopTime(Date.now(), state.cfg), t = new Date(d);
+    el('atTime').value = String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0');
+  }
+  if (view === 'setup') el('atMsg').textContent = '';
+  show('atSheet', true); paintAt();
+}
+function closeAt(){ atView = ''; show('atSheet', false); }
+/* The arrival has been answered: it is asked once. */
+function answeredAt(){ closeAt(); if (ARRIVE && ARRIVE.done) ARRIVE.done(); }
+/* Run when the app opens or comes back: a button pressed on the notification, an arrival
+   still waiting for an answer, or — once — the offer to turn the whole thing on. */
+function atWorkCheck(){
+  if (!ARRIVE || !state.configured) return;
+  paintAtRow();
+  var tapped = {};
+  try { tapped = JSON.parse(ARRIVE.takeAction() || '{}'); } catch(e){}
+  var st = arriveStatus();
+  if (tapped.action){
+    if (ARRIVE.done) ARRIVE.done();
+    closeAt();
+    if (tapped.action === 'now') clockInAt(tapped.at || Date.now());
+    else if (tapped.action === 'other') openAt('time');
+    else if (tapped.action === 'sched' && atWorkStart(tapped.at || Date.now()) != null) clockInAt(atWorkStart(tapped.at || Date.now()));
+    else if (!state.activeStart) openAt('ask');
+    return;
+  }
+  if (st.on && st.waiting && !state.activeStart && !state.pendingIn){ if (!atView) openAt('ask'); }
+  else if (!st.on && !state.atAsked && !atView){ state.atAsked = true; save(); openAt('setup'); }
+}
+el('pendingCancel').onclick = function(){ state.pendingIn = null; save(); render(); };
+el('atWorkBtn').onclick = function(){ openAt('setup'); };
+el('atNow').onclick = function(){ answeredAt(); clockInAt(Date.now()); };
+el('atSched').onclick = function(){
+  var at = atWorkStart(Date.now());
+  answeredAt(); if (at != null) clockInAt(at);
+};
+el('atOther').onclick = function(){ openAt('time'); };
+el('atNotYet').onclick = answeredAt;
+el('atBack').onclick = function(){ openAt('ask'); };
+el('atCheck').onclick = function(){
+  var m = hhmmToMin(el('atTime').value);
+  if (m == null) return;
+  var now = Date.now(), at = phoneTime(+midnight(now) + m * 60000, state.cfg);
+  if (at - now > 12 * HOUR_MS) at -= 86400000;          // 11:45 PM picked just after midnight
+  else if (now - at > 12 * HOUR_MS) at += 86400000;
+  answeredAt(); clockInAt(at);
+};
+el('atUse').onclick = function(){
+  el('atMsg').textContent = 'Finding you…';
+  ARRIVE.setPlace(state.atRadius || 201);
+};
+el('atRadius').addEventListener('click', function(e){
+  var b = e.target.closest('button'); if (!b) return;
+  state.atRadius = +b.dataset.r; save();
+  if (arriveStatus().on) ARRIVE.setRadius(state.atRadius);
+  paintAt(); paintAtRow();
+});
+el('atTest').onclick = function(){ ARRIVE.test(); };
+el('atOff').onclick = function(){ ARRIVE.turnOff(); el('atMsg').textContent = 'Turned off.'; paintAt(); paintAtRow(); };
+el('atClose').onclick = closeAt;
+if (ARRIVE){
+  window.wwPlace = function(ok, msg){ el('atMsg').textContent = msg; paintAt(); paintAtRow(); };
+  window.wwArrival = function(){ render(); atWorkCheck(); };
+  document.addEventListener('visibilitychange', function(){ if (!document.hidden) window.wwArrival(); });
+  arriveSync();
+  window.wwArrival();
+}
 
 /* ============================ shortcut actions ============================
    A Shortcut, a Back Tap, a Siri phrase and an Android long-press menu all do the one

@@ -1,0 +1,52 @@
+plugins {
+  id 'com.android.application'
+}
+
+// The app is the web page, packaged. Its build number is the page's.
+def pageBuild = (rootProject.file('../index.html').text =~ /var APP_BUILD = 'v(\d+)'/)[0][1] as int
+def run = (System.getenv('GITHUB_RUN_NUMBER') ?: '0') as int
+
+android {
+  namespace 'io.github.curtistheconqueror.wisewage'
+  compileSdk 36
+
+  defaultConfig {
+    applicationId 'io.github.curtistheconqueror.wisewage'
+    minSdk 26
+    targetSdk 36
+    versionCode pageBuild * 1000 + run % 1000
+    versionName "${pageBuild}-test${run}"
+  }
+
+  // For test builds handed to a person. NOT for Google Play: see android/README.md.
+  signingConfigs {
+    debug {
+      storeFile rootProject.file('test-signing.keystore')
+      storePassword 'android'
+      keyAlias 'wisewagetest'
+      keyPassword 'android'
+    }
+  }
+
+  compileOptions {
+    sourceCompatibility JavaVersion.VERSION_17
+    targetCompatibility JavaVersion.VERSION_17
+  }
+
+  sourceSets {
+    main { assets.srcDirs = [layout.buildDirectory.dir('wwassets').get().asFile] }
+  }
+}
+
+def pageAssets = tasks.register('pageAssets', Sync) {
+  from(rootProject.file('..')) {
+    include 'index.html', 'manifest.webmanifest', 'apple-touch-icon.png', 'icons/**'
+  }
+  into layout.buildDirectory.dir('wwassets')
+}
+tasks.named('preBuild') { dependsOn pageAssets }
+
+dependencies {
+  implementation 'com.google.android.gms:play-services-location:21.3.0'
+  implementation 'androidx.core:core:1.16.0'
+}

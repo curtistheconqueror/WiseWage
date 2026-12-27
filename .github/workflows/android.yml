@@ -1,0 +1,47 @@
+# Builds the Android test app (android/) and posts it where a person can download it.
+# Test builds only. Nothing here touches the live web app or Google Play.
+name: Android test app
+
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['android/**', 'index.html', 'icons/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write   # to attach the app to the "android-test" pre-release
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          gradle-version: '8.14.3'
+      - name: Build
+        run: gradle -p android :app:assembleDebug --no-daemon
+      - name: Post the test build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk WiseWage-test.apk
+          notes="Android test build $GITHUB_RUN_NUMBER, from ${GITHUB_SHA::7}. For testers only.
+          Download WiseWage-test.apk on an Android phone and open it. See android/README.md."
+          if gh release view android-test >/dev/null 2>&1; then
+            gh release upload android-test WiseWage-test.apk --clobber
+            gh release edit android-test --notes "$notes"
+          else
+            gh release create android-test WiseWage-test.apk --prerelease \
+              --target "$GITHUB_SHA" --title "WiseWage for Android (test)" --notes "$notes"
+          fi
