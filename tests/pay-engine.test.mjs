@@ -51,7 +51,7 @@ const E = new Function(m[1] + `
            forgottenShift, FORGOT_FALLBACK_H, shiftShape,
            schedOutAt, autoOutAt, runawayOutAt, shiftCutAt, otAskUntil, RUNAWAY_H,
            schedDrift, SCHED_DRIFT_MIN,
-           timesOn, splitOn, splitSpan, schedHoursOn, schedEndMs, calendarPlan, stubKind, parseStubText, stubPlan, restOfPeriod,
+           timesOn, splitOn, splitSpan, schedHoursOn, schedEndMs, monthPay, calendarPlan, stubKind, parseStubText, stubPlan, restOfPeriod,
            pctSplit, itemBasis,
            fedNotWithheld, netBreakdown, periodNetView,
            TAX_YEAR, TAX2026, bracketTax, fedWithholding };
@@ -3587,6 +3587,34 @@ group('Robustness');
      JSON.stringify(trs.pension));
   const none = E.stubPlan({ gross: 2000, lines: [{ name: 'Medicare Tax', amount: 29 }] }, nc, cfg).patch;
   ok('and no Social Security always comes with that switch on', none.ssOn === false && none.pension.rate === 0);
+}
+
+/* ================== the month's paycheques ================== */
+{
+  const c = { ...E.DEFAULTS, rate: 25, otMultiplier: 1.5, otMode: 'eight40', weeklyThreshold: 40, lunchMins: 30,
+              periodAnchor: '2026-12-27', periodLengthDays: 14, payDateOffsetDays: 11,
+              workDays: [true, true, true, true, true, false, false], schedStart: '14:00', schedEnd: '22:30',
+              holidays: [], banks: [], daysOff: [], vacations: [] };
+  const at = (mo, d, h) => +new Date(mo > 10 ? 2026 : 2027, mo, d, h);
+  const sh = (mo, d, hours) => ({ id: mo + '-' + d, start: at(mo, d, 14), end: at(mo, d, 14) + hours * 3600e3 });
+  /* Dec 13 - 26 is over and paid Jan 6; Dec 27 - Jan 9 is running and paid Jan 20. */
+  const last = [13, 14, 15, 16, 17, 20, 21, 22, 23, 24].map(d => sh(11, d, 10.5));
+  const now = at(11, 28, 8), cur = E.periodInfo(now, c);
+  const m = E.monthPay(last.concat([sh(11, 27, 8.5)]), c, [], cur, now);
+  ok('the month is the one the current period is paid in', m.month === 0 && m.year === 2027 && m.checks.length === 2,
+     m.month + ' ' + m.year + ' ' + m.checks.length);
+  /* 10 x 10 h = 80 straight and 20 overtime; then 80 scheduled hours. */
+  ok('logged for the period that is over, plus the schedule for this one', Math.abs(m.gross - (2750 + 2000)) < 0.01, m.gross);
+  const first = E.monthPay([], c, [], E.periodInfo(at(11, 5, 8), c), at(11, 5, 8));
+  ok('a period paid in December counts toward December', first.month === 11, first.month);
+  ok('pay dates decide, not the days worked', E.monthPay([], c, [], E.periodInfo(at(11, 20, 8), c), at(11, 20, 8)).month === 0);
+  const tens = { ...c, workDays: [false, true, true, true, true, true, false], schedStart: '08:00', schedEnd: '18:00', lunchMins: 0,
+                 holidays: [{ id: 'ny', name: "New Year's Day", rule: { kind: 'md', month: 0, day: 1 }, on: true, ot: false }] };
+  const t = E.monthPay([], tens, [], E.periodInfo(at(11, 27, 8), tens), at(11, 27, 6));
+  /* Nine 10 h shifts, and New Year's Day as 8 h of holiday rather than 8 h plus a 2 h shift. */
+  const want = E.sumRange(E.buildLedger(E.restOfPeriod([], tens, [], cur, at(11, 27, 6), true), tens).parts, cur.startMs, cur.endMs);
+  ok('a holiday takes the whole of a long shift', Math.abs(want.hours - 98) < 0.01, want.hours);
+  ok('and the month counts it', t.checks.length === 2 && Math.abs(t.gross - want.gross) < 0.01, t.gross + ' ' + want.gross);
 }
 
 /* ------------------------------------------------------------------ */
