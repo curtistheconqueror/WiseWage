@@ -610,6 +610,8 @@
   .calsum .r{font-size:14px;font-weight:700;color:var(--muted)}
   .calsum b{font-size:clamp(30px,10vw,40px);line-height:1.2;color:var(--ok);font-variant-numeric:tabular-nums}
   .calsum .s{font-size:14px;line-height:1.5}
+  /* On the narrowest phones a holiday wraps the hours line, so it always has two lines there. */
+  @media (max-width:360px){.calsum .hrs{min-height:3em}}
   .wcal-more{margin-top:6px}
   .wcal-more>summary{display:flex;justify-content:space-between;align-items:center;min-height:48px;
     color:var(--ink);font-size:16px;letter-spacing:0;text-transform:none}
@@ -4878,7 +4880,8 @@ function holidayCredits(sessions, cfg, nowMs){
 
 /* Every holiday in the years on file with what it is worth and where it stands. The
    listing the app shows; the ledger uses holidayCredits above. */
-function holidayOutlook(sessions, cfg, nowMs){
+/* `year` asks for one year, whether or not anything was logged in it. */
+function holidayOutlook(sessions, cfg, nowMs, year){
   var hours = cfg.holidayHours == null ? 8 : cfg.holidayHours;
   /* A holiday that fell before you started using this app was not missed — there was
      simply nothing on file to judge it by. Saying "missed" there is both wrong and
@@ -4887,10 +4890,12 @@ function holidayOutlook(sessions, cfg, nowMs){
   (sessions || []).forEach(function(s){ if (s.end > s.start && s.start < first) first = s.start; });
   var firstDay = first === Infinity ? Infinity : +midnight(first);
   var out = [];
-  holidayYears(sessions, nowMs).forEach(function(y){
+  (year == null ? holidayYears(sessions, nowMs) : [year]).forEach(function(y){
     holidaysInYear(cfg, y).forEach(function(h){
       var e = holidayEligibility(h, sessions, cfg, nowMs);
-      var status = (!e.paid && h.ms < firstDay) ? 'untracked' : e.status;
+      /* Only the past can be before tracking. With nothing logged yet, one still to come is pending. */
+      var past = nowMs == null || h.ms < +midnight(nowMs);
+      var status = (!e.paid && past && h.ms < firstDay) ? 'untracked' : e.status;
       out.push({ id: h.id, name: h.name, date: h.date, ms: h.ms, key: h.key, ot: h.ot,
                  hours: hours, pay: hours * rateAt(h.ms, cfg),
                  worked: workedOn(sessions, h.ms),
@@ -7156,7 +7161,7 @@ var APP_NAME = 'WiseWage';
 /* Shown in the footer so "am I actually running the new build?" is answerable without
    guessing from whether a feature looks different. Must match CACHE in sw.js; a test
    asserts it, because a version marker that lies is worse than none. */
-var APP_BUILD = 'v108';
+var APP_BUILD = 'v109';
 var APP_ID   = 'wisewage';
 var APP_IDS  = { wisewage: 1, 'pay-clock': 1 };
 
@@ -10631,7 +10636,7 @@ function paintCalSum(data){
   var per = periodInfo(+ymd(k), state.cfg);
   var t = data.byPeriod['p' + per.index] || { hours: 0, otHours: 0, gross: 0, holHours: 0 };
   el('qCalSums').innerHTML = '<div class="calsum"><span class="r">' + fdate(per.start) + ' – ' + fdate(per.lastDay)
-    + '</span><b>' + money(t.gross) + '</b><span class="s">' + calHrsTxt(t.hours)
+    + '</span><b>' + money(t.gross) + '</b><span class="s hrs">' + calHrsTxt(t.hours)
     + (t.otHours > 0.004 ? ' · ' + calHrsTxt(t.otHours) + ' overtime' : '')
     + (t.holHours > 0.004 ? ' · incl. ' + calHrsTxt(t.holHours) + ' holiday' : '')
     + '</span><span class="s">Payday ' + fdateY(per.payDate) + '</span></div>';
@@ -10656,16 +10661,16 @@ function paintCalYear(data){
    contract rather than left implied by a dot on a cell. */
 function paintCalHols(y){
   var cfg = state.cfg, now = Date.now();
-  var list = holidayOutlook(jobSessions(), cfg, now).filter(function(h){
-    return h.date.getFullYear() === y;
-  });
-  show('qCalHolBox', list.length > 0);
-  show('qCalHols', list.length > 0);
-  if (!list.length) return;
+  var list = holidayOutlook(jobSessions(), cfg, now, y);
+  /* The row stays for as long as the job has holidays at all, so turning from one year to the
+     next never moves what is under it. */
+  var any = (cfg.holidays || []).length > 0;
+  show('qCalHolBox', any);
+  show('qCalHols', any);
   var today = +midnight(now);
   var WORD = { paid: 'EARNED', pending: 'PENDING', lost: 'MISSED', notrostered: 'DAY OFF',
-               untracked: 'BEFORE TRACKING', noroster: '—' };
-  el('qCalHols').innerHTML = '<h5>' + y + '</h5>' + list.map(function(h){
+               untracked: 'BEFORE TRACKING', offday: 'DAY OFF', noroster: '—' };
+  el('qCalHols').innerHTML = '<h5>' + y + '</h5>' + (list.length ? '' : '<div class="note">None this year.</div>') + list.map(function(h){
     /* "Pending" says what is still needed rather than just that something is. A holiday
        you have not qualified for yet and one you can no longer qualify for look the same
        on a calendar and are not the same thing at all. */

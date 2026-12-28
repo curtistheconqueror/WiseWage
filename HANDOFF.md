@@ -4,7 +4,7 @@
 architecture.** This file is the current state and the road ahead. `PLAN.md` is the
 professions/multi-job design and has not changed.
 
-Current build: **v108**. 18 guards, 1053 engine assertions, 84 UI suites. All three run in CI on every push.
+Current build: **v109**. 18 guards, 1053 engine assertions, 84 UI suites. All three run in CI on every push.
 
 ---
 
@@ -385,7 +385,7 @@ setup does not ask about either option.
 
 ---
 
-## The calendar (v108)
+## The calendar (v108, v109)
 
 One month at a time, turned with the arrows or a sideways swipe. There is deliberately no
 scrolling list of months: that is what walked years into the past under iOS momentum.
@@ -399,6 +399,11 @@ shift is **worked**: priced by the real ledger with the real settings, so it mat
 screen, and whatever was typed there is ignored (not deleted). Any other day with typed hours
 is **planned**: a synthetic shift at the scheduled start, lunch not deducted, priced on top of
 the log so weekly overtime lands where it really would. Tapping the month name shows the year.
+
+**Nothing below the grid may move when the month changes** (v109). The grid is always six weeks,
+the card has a fixed number of lines, and the Paid holidays row stays for as long as the job has
+holidays, listing the viewed year's even when nothing was logged in it. `tests/ui/cal.mjs` walks
+three years at 320 and 390 px to hold this.
 
 ---
 

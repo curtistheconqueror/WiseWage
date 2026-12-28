@@ -212,6 +212,36 @@ await p.evaluate(()=>{ const i=document.querySelector('input[data-tk="calbg"]');
 await p.waitForTimeout(300);
 ok('picking a colour repaints the calendar', (await bg())==='rgb(34, 17, 51)', await bg());
 
+console.log('\n━━ Nothing under the grid moves, across months and years ━━');
+await p.close();
+/* Holidays on, nothing logged at all, and every day of 2027 typed long, so the card carries its
+   longest line (overtime and holiday together) and next year has no shifts behind it. */
+const long = {};
+for (let t = Date.UTC(2027,0,1); t < Date.UTC(2028,0,1); t += 864e5) long[new Date(t).toISOString().slice(0,10)] = 12.25;
+const HOLS = [{id:'ny',name:"New Year's Day",rule:{kind:'md',month:0,day:1},on:true,ot:false},
+  {id:'tg',name:'Thanksgiving Day',rule:{kind:'nth',month:10,n:4,dow:4},on:true,ot:false}];
+for (const width of [320, 390]){
+  ctx = await b.newContext({...PHONE, viewport:{width,height:844}});
+  p = await boot(ctx, {...base, cfg:{...base.cfg, holidays:HOLS}, calCal:{show:'money',otStyle:'accrue',dailyAfter:8,hours:long}}, '2026-12-15T17:00:00Z');
+  const moved = await p.evaluate(()=>{
+    const sel=['#qCalShow','#qCalScroll','#qCalSums','#qCalHolBox','.wcal-more:not(#qCalHolBox)'];
+    const root=document.getElementById('qCalBody'), first=[], out=[];
+    for (const y of [2026,2027,2028]) for (let m=0;m<12;m++) for (const d of [1,15,28]){
+      const v=calAt(); v.y=y; v.m=m; v.focus=y+'-'+String(m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0'); drawCal();
+      const top=root.getBoundingClientRect().top;
+      sel.forEach((s,i)=>{ const t=Math.round(root.querySelector(s).getBoundingClientRect().top-top);
+        if (first[i]==null) first[i]=t; else if (Math.abs(t-first[i])>1) out.push(y+'-'+(m+1)+' '+s+' '+(t-first[i])); });
+    }
+    return out;
+  });
+  ok(`${width}px: nothing moves over three years`, moved.length===0, moved.slice(0,4).join(' | '));
+  const listed = await p.evaluate(()=>{ const v=calAt(); v.y=2028; v.m=0; drawCal(); return document.getElementById('qCalHols').textContent; });
+  ok(`${width}px: a year with no shifts still lists its holidays`, listed.includes('2028') && listed.includes("New Year's Day") && listed.includes('Thanksgiving')
+     && !listed.includes('BEFORE TRACKING'), listed);
+  await p.close();
+}
+p = await (await b.newContext(PHONE)).newPage();
+
 console.log('\n━━ Worked days come from the clock ━━');
 await p.close();
 ctx = await b.newContext(PHONE);
