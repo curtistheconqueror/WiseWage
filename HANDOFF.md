@@ -4,7 +4,7 @@
 architecture.** This file is the current state and the road ahead. `PLAN.md` is the
 professions/multi-job design and has not changed.
 
-Current build: **v109**. 18 guards, 1059 engine assertions, 84 UI suites. All three run in CI on every push.
+Current build: **v110**. 18 guards, 1059 engine assertions, 85 UI suites. All three run in CI on every push.
 
 ---
 
@@ -617,3 +617,13 @@ session** — the app is on the owner's machine and not in this repository.
 - **`vacationOn()` is dead code** — the calendar uses `vacationCredits()` instead.
 - Deductions/NET mode, used-allowance carry-in, and a stray 3.5-second punch remain from
   earlier work.
+
+## Shift log on a phone, and pull to refresh (v110)
+
+- Phone rows are date and pay, then times and hours, then tags (overtime, before shift, after
+  shift). `baCells` marks empty cells `.none` so the phone layout can drop them; before v110
+  those two columns had no order or label there and printed ahead of the date.
+- Pull down from the top to refresh runs the same code as the ↻ button. It is off while an
+  editor, sheet, full-screen view or scan is open, or a field has focus, because a reload throws
+  away anything not yet saved. Off in the Android app.
+
