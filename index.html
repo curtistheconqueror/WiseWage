@@ -1857,50 +1857,8 @@
       <button class="btn go" id="punch">Clock In</button>
     </div>
     <div class="pendingrow hide" id="pendingRow"><span id="pendingTxt"></span><button class="mini" id="pendingCancel">Cancel</button></div>
-    <div class="clock-period-summary">
-      <div class="permoneyLbl" id="permoneyLbl">pay period total</div>
-      <div class="permoney" id="permoney">$0.00</div>
-      <div class="netline hide" id="pergross"></div>
-      <button type="button" class="clock-payday" id="openCal" aria-label="Open the calendar"><span aria-hidden="true">&#128197;</span> Payday <b id="clockPayday">—</b> <span class="go" aria-hidden="true">&#8250;</span></button>
-      <div class="missrow hide" id="missRow"><button class="mini" id="missBtn" aria-expanded="false">Call or Schedule off?</button></div>
-      <div class="editor hide" id="missEdit">
-        <div class="egrid">
-          <div class="f"><label for="mDate">Date</label><input type="date" id="mDate"></div>
-          <div class="f"><label for="mKind">How</label><select id="mKind"></select></div>
-          <div class="f hide" id="mSlotF"><label for="mSlot">Which one</label><select id="mSlot"></select></div>
-          <div class="f"><label for="mDays">Days</label>
-            <input type="number" id="mDays" min="1" max="14" step="1" value="1"></div>
-          <div class="f" id="mHoursF"><label for="mHours">Hours</label>
-            <input type="number" id="mHours" min="0.5" max="24" step="0.5" value="8"></div>
-        </div>
-        <div class="eerr hide" id="mErr"></div>
-        <div class="eactions">
-          <button class="btn go" id="mSave">Save</button>
-          <button class="btn ghost" id="mClose">Close</button>
-        </div>
-        <div id="mList"></div>
-      </div>
-    </div>
-    <details class="minimal-disclosure clock-display" id="clockDisplay">
-      <summary>Clock display <span id="clockDisplaySummary">Seconds</span></summary>
-      <div class="seg" id="seg">
-        <button data-u="sec">SEC</button><button data-u="min">MIN</button><button data-u="hr">HR</button>
-      </div>
-      <div class="seghint" id="seghint"></div>
-      <div class="netopts">
-        <button class="mini" id="dedOpen">My deductions</button>
-      </div>
-    </details>
-    <!-- Leaving on FMLA is a clock-out plus a record of the hours you did not work, and
-         doing it in one tap is the difference between it getting logged and not. Offered off
-         the clock as well, because calling off means never coming in at all. -->
-    <div class="fmlarow hide" id="fmlaRow">
-      <button class="mini fmla" id="fmlaOut">⏻ Clock out — FMLA</button>
-    </div>
-    <!-- What you owe your schedule before overtime starts paying again. -->
-    <div class="confirm hide" id="makeUpBar" style="border-color:var(--warn);background:rgba(255,180,84,.10)">
-      <span id="makeUpTxt"></span>
-    </div>
+    <!-- Directly under the button they stand in for: somebody who missed a punch looks there.
+         Their forms come with them, so each opens beside the button that asked for it. -->
     <div class="backrow" id="backrow">
       <!-- "Already started earlier?" described the fix rather than the problem, so the
            person it is for — who forgot to punch in and is looking for a way out — had to
@@ -1960,6 +1918,50 @@
         <button class="btn go" id="bStart">Start from there</button>
         <button class="btn ghost" id="bCancel">Cancel</button>
       </div>
+    </div>
+    <div class="clock-period-summary">
+      <div class="permoneyLbl" id="permoneyLbl">pay period total</div>
+      <div class="permoney" id="permoney">$0.00</div>
+      <div class="netline hide" id="pergross"></div>
+      <button type="button" class="clock-payday" id="openCal" aria-label="Open the calendar"><span aria-hidden="true">&#128197;</span> Payday <b id="clockPayday">—</b> <span class="go" aria-hidden="true">&#8250;</span></button>
+      <div class="missrow hide" id="missRow"><button class="mini" id="missBtn" aria-expanded="false">Call or Schedule off?</button></div>
+      <div class="editor hide" id="missEdit">
+        <div class="egrid">
+          <div class="f"><label for="mDate">Date</label><input type="date" id="mDate"></div>
+          <div class="f"><label for="mKind">How</label><select id="mKind"></select></div>
+          <div class="f hide" id="mSlotF"><label for="mSlot">Which one</label><select id="mSlot"></select></div>
+          <div class="f"><label for="mDays">Days</label>
+            <input type="number" id="mDays" min="1" max="14" step="1" value="1"></div>
+          <div class="f" id="mHoursF"><label for="mHours">Hours</label>
+            <input type="number" id="mHours" min="0.5" max="24" step="0.5" value="8"></div>
+        </div>
+        <div class="eerr hide" id="mErr"></div>
+        <div class="eactions">
+          <button class="btn go" id="mSave">Save</button>
+          <button class="btn ghost" id="mClose">Close</button>
+        </div>
+        <div id="mList"></div>
+      </div>
+    </div>
+    <details class="minimal-disclosure clock-display" id="clockDisplay">
+      <summary>Clock display <span id="clockDisplaySummary">Seconds</span></summary>
+      <div class="seg" id="seg">
+        <button data-u="sec">SEC</button><button data-u="min">MIN</button><button data-u="hr">HR</button>
+      </div>
+      <div class="seghint" id="seghint"></div>
+      <div class="netopts">
+        <button class="mini" id="dedOpen">My deductions</button>
+      </div>
+    </details>
+    <!-- Leaving on FMLA is a clock-out plus a record of the hours you did not work, and
+         doing it in one tap is the difference between it getting logged and not. Offered off
+         the clock as well, because calling off means never coming in at all. -->
+    <div class="fmlarow hide" id="fmlaRow">
+      <button class="mini fmla" id="fmlaOut">⏻ Clock out — FMLA</button>
+    </div>
+    <!-- What you owe your schedule before overtime starts paying again. -->
+    <div class="confirm hide" id="makeUpBar" style="border-color:var(--warn);background:rgba(255,180,84,.10)">
+      <span id="makeUpTxt"></span>
     </div>
 
     <!-- Auto clock-in and auto-stop were briefly Full only, on the theory that scheduling
