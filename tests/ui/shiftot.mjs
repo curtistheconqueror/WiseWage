@@ -107,9 +107,8 @@ ok('the period note says per shift',
 ok('and that it is counted from clock-in',
    (await p.textContent('#p80Note')).includes('from when you clock in'),
    (await p.textContent('#p80Note')).slice(0,160));
-// The calendar has to actually be switched on for its rule line to render.
-await p.evaluate(()=>{ document.getElementById('calc').classList.add('open');
-  const t=document.getElementById('qCalOn'); if (t && !t.checked) t.click(); });
+// The calendar draws when its section is open.
+await p.evaluate(()=>document.getElementById('calc').classList.add('open'));
 await p.waitForTimeout(500);
 ok('the calendar rule line follows too',
    (await p.textContent('#qCalRule')).includes('in a shift'), await p.textContent('#qCalRule'));

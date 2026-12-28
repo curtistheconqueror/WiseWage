@@ -569,50 +569,87 @@
     background:rgba(81,224,138,.07);font-size:13px;line-height:1.7}
   .qbank b{color:var(--ok);font-variant-numeric:tabular-nums}
   .qbank .sub{color:var(--muted);font-size:12.4px;display:block;margin-top:3px}
-  /* ---- calendar ---- */
-  .calbar{display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin-top:11px}
-  .calbar .seg{margin:0}
-  .calscroll{margin-top:12px;max-height:min(64vh,620px);overflow-y:auto;-webkit-overflow-scrolling:touch;
-    background:var(--cal-bg);border:1px solid var(--cal-grid);border-radius:12px}
-  .calmon{padding:13px 9px 9px}
-  .calmon h4{margin:0 0 10px;text-align:center;font-size:13.6px;letter-spacing:.6px;color:var(--ink)}
-  .caldow{display:grid;grid-template-columns:repeat(7,1fr);margin-bottom:4px}
-  .caldow span{text-align:center;font-size:10px;letter-spacing:.4px;color:var(--muted)}
-  .calgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;background:var(--cal-grid)}
-  .calcell{position:relative;background:var(--cal-bg);min-height:58px;display:flex;flex-direction:column;
-    align-items:stretch;padding:3px 1px 2px;overflow:hidden}
-  .calcell.pad{pointer-events:none}
-  .calcell.today{box-shadow:inset 0 0 0 2px var(--acc)}
-  .calcell .dnum{font-size:10px;line-height:1.1;text-align:center;color:var(--muted)}
-  .calcell.pstart .dnum{color:var(--acc);font-weight:800}
-  /* A paid holiday. Marked on the day number and with a corner dot rather than a
-     background wash, because the money overlay already paints most of the cell and the
-     two would fight over it. */
-  .calcell.hol .dnum{color:var(--cal-hol);font-weight:800}
-  .calcell .holdot{position:absolute;top:2px;right:3px;width:5px;height:5px;border-radius:50%;
-    background:var(--cal-hol);pointer-events:none;z-index:2}
-  .calhols{margin-top:11px;border-top:1px solid var(--border);padding-top:10px}
+  /* ---- calendar ---- one month at a time on black paper: filled = worked, dashed = planned */
+  .wcal,.calfull,#calSheet{--caltile:color-mix(in srgb,var(--ink) 9%,transparent)}
+  .wcal{margin-top:10px}
+  .wcal-nav{display:flex;align-items:center;justify-content:space-between;gap:6px}
+  .wcal-arrow{flex:none;width:46px;height:46px;border-radius:50%;border:0;background:var(--caltile);color:var(--ink);
+    font-family:inherit;font-size:24px;font-weight:700;line-height:1;cursor:pointer}
+  .wcal-title{flex:1;min-width:0;min-height:46px;padding:0;border:0;background:transparent;color:var(--ink);white-space:nowrap;
+    font-family:inherit;font-size:clamp(18px,6vw,26px);font-weight:800;cursor:pointer}
+  .wcal-title.pick::after{content:' \25BE';color:var(--acc);font-size:.6em}
+  .wcal .wcal-today{display:block;margin:6px auto 0;min-height:40px}
+  .wcal .seg.wcal-seg{display:flex;margin:10px 0}
+  .wcal .seg.wcal-seg button{flex:1;min-height:44px}
+  .calwrap{touch-action:pan-y}
+  .caldow,.calgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+  .caldow span{text-align:center;font-size:12px;font-weight:700;color:var(--muted);padding-bottom:3px}
+  .calcell{position:relative;display:flex;flex-direction:column;align-items:center;min-width:0;min-height:60px;margin:0;padding:6px 0 0;
+    border:1.5px solid color-mix(in srgb,var(--cal-grid) 9%,transparent);border-radius:12px;background:var(--cal-bg);
+    color:var(--cal-grid);font-family:inherit;cursor:pointer;overflow:hidden}
+  .calcell.pad{visibility:hidden}
+  .calcell .dnum{font-size:14px;font-weight:700;line-height:1.1;opacity:.75}
+  .calcell .calval{margin-top:6px;font-size:12.5px;font-weight:800;line-height:1.2;color:var(--cal-fill);white-space:nowrap;
+    font-variant-numeric:tabular-nums}
+  .calcell.worked{border-color:transparent;background:color-mix(in srgb,var(--cal-fill) 20%,var(--cal-bg))}
+  .calcell.worked .dnum,.calcell.planned .dnum{opacity:1}
+  .calcell.planned{border:1.5px dashed var(--cal-fill)}
+  /* the theme's accent, lifted toward the tile's ink so it reads on black in the light look too */
+  .calcell.pstart .dnum{color:color-mix(in srgb,var(--acc) 55%,var(--cal-grid));opacity:1;font-weight:800}
+  .calcell.hol .dnum{color:var(--cal-hol);opacity:1;font-weight:800}
+  .calcell.holonly .calval{color:var(--cal-hol)}
+  .calcell .holdot{position:absolute;top:4px;right:5px;width:5px;height:5px;border-radius:50%;
+    background:var(--cal-hol);pointer-events:none}
+  .calcell.today{border:2px solid var(--acc)}
+  .calpay{position:absolute;bottom:3px;left:50%;transform:translateX(-50%);padding:0 5px;border-radius:5px;
+    font-size:9.5px;font-weight:800;line-height:1.5;background:var(--cal-fill);color:var(--cal-bg);pointer-events:none}
+  .wcal-key{margin-top:8px;text-align:center;font-size:12px;color:var(--muted)}
+  .calsum{display:flex;flex-direction:column;align-items:center;margin-top:12px;padding:14px 10px;border-radius:18px;
+    background:var(--caltile);text-align:center}
+  .calsum .r{font-size:14px;font-weight:700;color:var(--muted)}
+  .calsum b{font-size:clamp(30px,10vw,40px);line-height:1.2;color:var(--ok);font-variant-numeric:tabular-nums}
+  .calsum .s{font-size:14px;line-height:1.5}
+  .wcal-more{margin-top:6px}
+  .wcal-more>summary{display:flex;justify-content:space-between;align-items:center;min-height:48px;
+    color:var(--ink);font-size:16px;letter-spacing:0;text-transform:none}
+  .wcal-more>summary::before,.wcal-more[open]>summary::before{content:none}
+  .wcal-more>summary::after{content:'\203A';font-size:22px;color:var(--muted);transition:transform .2s}
+  .wcal-more[open]>summary::after{transform:rotate(90deg)}
+  .wcal-more .seg{display:flex;margin:4px 0 0}
+  .wcal-more .seg button{flex:1;min-height:44px}
+  .wcal-more>button{margin-top:10px;min-height:44px}
   .calhols h5{margin:0 0 7px;font-size:10.6px;letter-spacing:1.5px;text-transform:uppercase;
     color:var(--muted);font-weight:800}
   .calhol{display:flex;justify-content:space-between;gap:10px;font-size:12.8px;line-height:1.9}
   .calhol .n{color:var(--ink);font-weight:600}
   .calhol .d{color:var(--cal-hol);font-weight:700;font-variant-numeric:tabular-nums}
   .calhol.past .n,.calhol.past .d{opacity:.45}
-  /* Typed as input[type=number] so this beats the app-wide field styling declared
-     further down — a calendar cell is paper, not a form box. */
-  .calcell input[type=number]{flex:1;width:100%;min-width:0;min-height:32px;border:0;border-radius:0;
-    padding:0;box-shadow:none;background:transparent;color:var(--cal-fill);text-align:center;
-    font-family:inherit;font-size:13px;font-weight:800;-moz-appearance:textfield}
-  .calcell input[type=number]::-webkit-outer-spin-button,
-  .calcell input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
-  .calcell input[type=number]:focus{outline:1px solid var(--acc);outline-offset:-1px}
-  /* Money sits over the hours you typed, and steps aside the moment you tap back in. */
-  .calval{position:absolute;left:0;right:0;bottom:2px;top:14px;display:flex;align-items:center;
-    justify-content:center;background:var(--cal-bg);color:var(--cal-fill);font-size:11.5px;
-    font-weight:800;pointer-events:none;padding:0 1px}
-  .calcell:focus-within .calval{display:none}
-  .calpay{position:absolute;left:0;right:0;bottom:0;font-size:8.5px;line-height:1.35;text-align:center;
-    color:var(--cal-bg);background:var(--cal-fill);font-weight:800;pointer-events:none}
+  .calmonths{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+  .calmonths button{min-height:84px;padding:0;border:1.5px solid transparent;border-radius:16px;background:var(--caltile);
+    color:var(--ink);font-family:inherit;cursor:pointer}
+  .calmonths button.on{border-color:var(--acc)}
+  .calmonths b{display:block;font-size:19px;font-weight:800}
+  .calmonths span{display:block;margin-top:4px;min-height:1.3em;font-size:14px;font-weight:800;color:var(--ok)}
+  /* the calendar on its own screen */
+  .calfull{position:fixed;inset:0;z-index:55;overflow-y:auto;overscroll-behavior:contain;background:var(--bg0);color:var(--ink)}
+  .calfull-in{max-width:520px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) 12px calc(32px + env(safe-area-inset-bottom))}
+  .calfull-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+  .calfull-top b{font-size:16px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted)}
+  .calfull-top button{width:48px;height:48px;border:0;border-radius:50%;background:var(--acc);color:var(--bg0);
+    font-size:21px;font-weight:800;cursor:pointer}
+  body.calopen{overflow:hidden}
+  /* one day */
+  .wcal-step{display:flex;justify-content:space-between;align-items:center;margin-top:8px}
+  .wcal-step>button{flex:none;width:64px;height:64px;border:0;border-radius:50%;background:var(--caltile);color:var(--ink);
+    font-family:inherit;font-size:32px;line-height:1;cursor:pointer}
+  .wcal-step label{display:flex;align-items:baseline;justify-content:center;gap:2px}
+  .wcal-step #calHrs{width:112px;min-height:70px;padding:0;border:0;background:transparent;box-shadow:none;color:var(--ink);
+    font-family:inherit;font-size:48px;font-weight:800;text-align:center;-moz-appearance:textfield}
+  #calHrs::-webkit-outer-spin-button,#calHrs::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+  .wcal-step label span{font-size:22px;color:var(--muted)}
+  #calChips .atbig{padding:0}
+  .wcal-worth{margin-top:14px;text-align:center;font-size:16px;line-height:1.5}
+  .wcal-worth b{display:block;font-size:32px;color:var(--ok);font-variant-numeric:tabular-nums}
   .xrow{display:grid;grid-template-columns:1fr auto 62px 62px;gap:9px;align-items:center;
     padding:8px 0;border-top:1px solid var(--border);font-size:13.2px}
   .xrow.xhead{border-top:0;padding-top:0;color:var(--muted);font-size:10.6px;letter-spacing:1.5px;
@@ -646,10 +683,6 @@
   .chartrow.q{outline:1px solid var(--border)}
   .charthd{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:6px;
     color:var(--muted);font-size:10.4px;letter-spacing:1.4px;text-transform:uppercase;font-weight:800}
-  .calsums{margin-top:12px}
-  .calsum{display:flex;justify-content:space-between;gap:10px;font-size:13px;line-height:1.85}
-  .calsum span{color:var(--muted)}
-  .calsum b{color:var(--ok);font-variant-numeric:tabular-nums}
   .qsum{margin-top:13px;border-top:1px solid var(--border);padding-top:11px}
   .qline{display:flex;justify-content:space-between;gap:12px;font-size:13.2px;line-height:1.9}
   .qline span:first-child{color:var(--muted)}
@@ -968,9 +1001,11 @@
   /* a shift that belongs to two pay periods, showing only this period's half */
   .clipped{color:var(--acc);font-size:10.2px;font-weight:800;letter-spacing:.4px}
   /* Payday for the current period: monthly income remains in Earnings. */
-  .clock-payday{display:flex;align-items:baseline;justify-content:center;gap:6px;
-    font-size:14px;color:var(--muted);margin:9px 0 2px}
-  .clock-payday b{font-size:15px;color:var(--ink);font-weight:700}
+  .clock-payday{display:flex;align-items:center;justify-content:center;gap:7px;width:max-content;max-width:100%;
+    min-height:46px;margin:10px auto 2px;padding:6px 18px;border:1px solid var(--border);border-radius:999px;
+    background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--muted);font-family:inherit;font-size:15px;cursor:pointer}
+  .clock-payday b{font-size:16px;color:var(--ink);font-weight:800}
+  .clock-payday .go{color:var(--acc);font-size:20px;line-height:1}
   /* the pay-month list */
   .monrow{display:grid;grid-template-columns:1fr auto;gap:3px 12px;padding:11px 0;
     border-top:1px solid var(--border)}
@@ -1070,9 +1105,9 @@
   .offpill{color:var(--acc);border:1px solid var(--acc);border-radius:5px;padding:1px 5px;
     font-size:9.5px;letter-spacing:.8px;font-weight:800}
   tr.offrowlog td{background:rgba(53,208,224,.06)}
-  .calcell.off .dnum{color:var(--acc);font-weight:800}
-  .calcell .offdot{position:absolute;top:2px;left:3px;width:5px;height:5px;border-radius:50%;
-    background:var(--acc);pointer-events:none;z-index:2}
+  .calcell.off .dnum{color:color-mix(in srgb,var(--acc) 55%,var(--cal-grid));opacity:1;font-weight:800}
+  .calcell .offdot{position:absolute;top:4px;left:5px;width:5px;height:5px;border-radius:50%;
+    background:var(--acc);pointer-events:none}
   /* a holiday's own line in the shift log */
   .hollbl{color:var(--cal-hol);font-size:10.5px;font-weight:800}
   .holpill{color:var(--cal-hol);border:1px solid var(--cal-hol);border-radius:5px;
@@ -1094,13 +1129,13 @@
   .vacpill{color:var(--acc2);border:1px solid var(--acc2);border-radius:5px;
     padding:1px 5px;font-size:9.5px;letter-spacing:.8px;font-weight:800}
   tr.vacrowlog td{background:rgba(183,140,255,.08)}
-  .calcell.vac{background:rgba(183,140,255,.16)}
-  .calcell.vac .dnum{color:var(--acc2);font-weight:800}
-  /* A letter rather than a dot. Three kinds of marked day on one small grid, and three
-     coloured dots make somebody learn a colour key to read their own month; a "v" says
-     which it is without being looked up. */
-  .calcell .vacdot{position:absolute;bottom:1px;right:3px;pointer-events:none;z-index:2;
-    font-size:9px;font-weight:800;line-height:1;color:var(--acc2);letter-spacing:0}
+  .calcell.vac{background:color-mix(in srgb,var(--acc2) 22%,var(--cal-bg));border-color:transparent}
+  .calcell.vac.today{border-color:var(--acc)}
+  .calcell.vac .dnum{color:var(--acc2);opacity:1;font-weight:800}
+  /* A letter rather than a dot: three kinds of marked day on one small grid, and coloured dots
+     alone make somebody learn a colour key to read their own month. */
+  .calcell .vacdot{position:absolute;top:3px;left:5px;font-size:9px;font-weight:800;line-height:1;color:var(--acc2);pointer-events:none}
+  .calcell .vacdot.big{position:static;margin-top:6px;font-size:12.5px;line-height:1.2}
   .vaccfg{border:1px solid var(--border);border-radius:11px;padding:11px 13px;margin-bottom:9px;
     display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
   .vaccfg .vwhen{font-weight:800}
@@ -1370,13 +1405,10 @@
     .emode button,.schoice button{min-height:44px}
     /* Safari zooms the whole page whenever a focused field is under 16px, and there is
        no zooming back out — you are left dragging the page around to find where you
-       were. Worst inside the calendar, where the field is small and sits in its own
-       scroller, but it is the same trap in every form here. 16px on touch only; the
+       were. It is the same trap in every form here. 16px on touch only; the
        desktop keeps its smaller type. */
     input[type=number],input[type=text],input[type=date],input[type=time],
     input[type=datetime-local],input[type=password],select,textarea{min-height:44px;font-size:16px}
-    /* A calendar cell is the tap target, and it clears 44px on its own. */
-    .calcell input[type=number]{min-height:34px;font-size:16px}
     .swrap input{width:22px;height:22px}
     .sw input[type=color]{width:44px;height:44px}
     .seccol input[type=color]{width:44px;height:44px}
@@ -1787,7 +1819,7 @@
       <div class="permoneyLbl" id="permoneyLbl">pay period total</div>
       <div class="permoney" id="permoney">$0.00</div>
       <div class="netline hide" id="pergross"></div>
-      <div class="clock-payday">Payday <span aria-hidden="true">·</span> <b id="clockPayday">—</b></div>
+      <button type="button" class="clock-payday" id="openCal" aria-label="Open the calendar"><span aria-hidden="true">&#128197;</span> Payday <b id="clockPayday">—</b> <span class="go" aria-hidden="true">&#8250;</span></button>
       <div class="missrow hide" id="missRow"><button class="mini" id="missBtn" aria-expanded="false">Call or Schedule off?</button></div>
       <div class="editor hide" id="missEdit">
         <div class="egrid">
@@ -2669,24 +2701,29 @@
 
     </details>
 
-    <div class="ngroup">
+    <div class="ngroup" id="qCalHome">
       <b>Calendar</b>
-      <div class="note" style="margin-bottom:9px">Plan shifts by date. Calculated separately from the hours above.</div>
-      <label class="swrap"><input type="checkbox" id="qCalOn"> Show the calendar</label>
-
-      <div class="hide" id="qCalBody">
-        <div class="calbar">
-          <div class="seg" id="qCalShow"><button data-s="money" class="on">Show $</button><button data-s="hours">Show hours</button></div>
-          <div class="seg" id="qCalOt"><button data-s="accrue" class="on">My real rule</button><button data-s="daily">Past 8 h a day</button></div>
+      <!-- Moved, not copied, to the full screen view and back: one calendar, two places. -->
+      <div class="wcal" id="qCalBody">
+        <div class="wcal-nav">
+          <button type="button" class="wcal-arrow" id="qCalPrev" aria-label="Previous">&#8249;</button>
+          <button type="button" class="wcal-title" id="qCalTitle"></button>
+          <button type="button" class="wcal-arrow" id="qCalNext" aria-label="Next">&#8250;</button>
         </div>
-        <div class="calbar">
-          <button class="mini" id="qCalToday">Jump to today</button>
-          <button class="mini danger" id="qCalClear">Clear the calendar</button>
+        <button type="button" class="mini wcal-today hide" id="qCalToday">Back to today</button>
+        <div id="qCalMonth">
+          <div class="seg wcal-seg" id="qCalShow"><button data-s="money" class="on">Money</button><button data-s="hours">Hours</button></div>
+          <div class="calwrap" id="qCalScroll"></div>
+          <div class="wcal-key">Filled = worked &middot; Dashed = planned</div>
+          <div id="qCalSums"></div>
+          <details class="wcal-more" id="qCalHolBox"><summary>Paid holidays</summary><div class="calhols" id="qCalHols"></div></details>
+          <details class="wcal-more"><summary>Options</summary>
+            <div class="seg" id="qCalOt"><button data-s="accrue" class="on">My real rule</button><button data-s="daily">Past 8 h a day</button></div>
+            <div class="note" id="qCalRule" style="margin-top:9px"></div>
+            <button type="button" class="mini danger" id="qCalClear">Clear planned hours</button>
+          </details>
         </div>
-        <div class="note" id="qCalRule" style="margin-top:9px"></div>
-        <div class="calscroll" id="qCalScroll"></div>
-        <div class="calsums" id="qCalSums"></div>
-        <div class="calhols hide" id="qCalHols"></div>
+        <div class="hide" id="qCalYear"></div>
       </div>
     </div>
     </div>
@@ -3224,6 +3261,29 @@
      them lives on the setup screen while settings is hidden — a file input inside a
      display:none ancestor cannot be relied on to open a picker when clicked from script. -->
 <input type="file" id="restoreFile" accept="application/json,.json" class="hide">
+<div class="calfull hide" id="calFull" role="dialog" aria-modal="true" aria-label="Calendar">
+  <div class="calfull-in">
+    <div class="calfull-top"><b>Calendar</b><button type="button" id="calClose" aria-label="Close the calendar">&#10005;</button></div>
+    <div id="calSlot"></div>
+  </div>
+</div>
+<div class="atsheet hide" id="calSheet" role="dialog" aria-modal="true" aria-labelledby="calDayName">
+  <div class="atpanel">
+    <div class="athead" id="calDayName"></div>
+    <p id="calDayTag"></p>
+    <div id="calDayEdit">
+      <div class="wcal-step">
+        <button type="button" id="calMinus" aria-label="Half an hour less">&minus;</button>
+        <label><input type="number" id="calHrs" min="0" max="24" step="0.25" inputmode="decimal" placeholder="0" aria-label="Hours"><span>h</span></label>
+        <button type="button" id="calPlus" aria-label="Half an hour more">+</button>
+      </div>
+      <div class="atrow" id="calChips"><button type="button" class="atbig" data-h="8">8</button><button type="button" class="atbig" data-h="8.5">8.5</button><button type="button" class="atbig" data-h="10">10</button><button type="button" class="atbig" data-h="12">12</button></div>
+    </div>
+    <div class="wcal-worth" id="calWorth" aria-live="polite"></div>
+    <button type="button" class="atbig go" id="calDone">Done</button>
+    <button type="button" class="atlink" id="calClearDay">Clear this day</button>
+  </div>
+</div>
 <div class="atsheet hide" id="atSheet" role="dialog" aria-modal="true" aria-label="At work">
   <div class="atpanel">
     <div id="at-ask">
@@ -3616,14 +3676,6 @@ function lunchWindow(startMs, cfg){
   return { start: startMs + LUNCH_AFTER, end: startMs + LUNCH_AFTER + cfg.lunchMins * 60000 };
 }
 
-/* Price a set of calendar days. `days` is [{ymd:'YYYY-MM-DD', hours}].
-     'accrue'  each day becomes a session and the real ledger prices it, so week and
-               pay-period thresholds, boundaries and rate history all land exactly as
-               the clock would have them.
-     'daily'   anything past `after` hours in a single day bills at overtime straight
-               away, with no accrual at all.
-   Unpaid lunch is deliberately not applied: you typed the hours you expect to be paid
-   for, and a calculator that quietly pays less than what you typed is a puzzle. */
 /* The holidays that would be on the cheques a set of typed days lands in. The same rules as
    the real ones, judged on what is typed: the scheduled day either side counts as worked if
    it has hours typed, has a logged shift, or has not happened yet. */
@@ -3658,56 +3710,113 @@ function calendarHolidays(list, cfg, sessions, nowMs){
   });
   return out;
 }
-function calendarPay(days, cfg, style, after, real){
-  var flat = Object.assign({}, cfg, { lunchMins: 0, holidayCredit: false });
-  var byDay = {}, byPeriod = {};
-  var list = (days || []).filter(function(d){ return d.hours > 0; })
-                         .sort(function(a, b){ return a.ymd < b.ymd ? -1 : 1; });
-  var hols = real ? calendarHolidays(list, cfg, real.sessions, real.now) : [];
+/* The calendar's figures: what was worked, from the log, and what is planned, from the hours
+   typed into days with nothing logged on them.
+
+   A worked day is priced by the real ledger with the real settings, so it reads exactly as the
+   clock screen does. A typed day is priced on top of the log, so a week already 32 hours deep
+   reaches overtime when it really would. `payCfg` is the calculator's config, which may carry a
+   what-if rate; it prices typed days only.
+
+     'accrue'  a typed day becomes a shift starting at its scheduled time.
+     'daily'   anything past `after` hours in a typed day bills at overtime straight away.
+   Unpaid lunch is deliberately not applied to typed hours: you typed what you expect to be paid
+   for, and a calendar that quietly pays less than what you typed is a puzzle. */
+function calendarPlan(days, cfg, payCfg, style, after, real){
+  var now = real.now, byDay = {}, byPeriod = {}, actual = {}, owner = {};
+  var keyOf = function(ms){ var d = new Date(ms); return dkey(d.getFullYear(), d.getMonth(), d.getDate()); };
+  var sessions = (real.sessions || []).filter(function(s){ return s.end > s.start; });
+  sessions.forEach(function(s){
+    var k = keyOf(shiftDayMs(shopSession(s, cfg), cfg));
+    actual[k] = true; owner[s.id] = k;
+  });
+  var planned = (days || []).filter(function(d){ return d.hours > 0 && !actual[d.ymd]; })
+                            .sort(function(a, b){ return a.ymd < b.ymd ? -1 : 1; });
+
+  var bucket = function(k){
+    return byDay[k] || (byDay[k] = { hours: 0, regHours: 0, otHours: 0, gross: 0, holHours: 0, vacHours: 0 });
+  };
+  var add = function(k, at, t, leave){
+    var b = bucket(k), per = periodInfo(at, cfg), pk = 'p' + per.index;
+    var p = byPeriod[pk] || (byPeriod[pk] = { index: per.index, start: per.start, lastDay: per.lastDay,
+      payDate: per.payDate, hours: 0, otHours: 0, gross: 0, holHours: 0 });
+    b.hours += t.hours; b.regHours += t.regHours; b.otHours += t.otHours; b.gross += t.gross;
+    p.hours += t.hours; p.otHours += t.otHours; p.gross += t.gross;
+    if (leave === 'hol'){ b.holHours += t.hours; p.holHours += t.hours; }
+    if (leave === 'vac') b.vacHours += t.hours;
+  };
+  var counted = {};
+  var take = function(parts){
+    var mine = {};
+    parts.forEach(function(x){
+      if (counted[x.sessionId]) return;
+      mine[x.sessionId] = 1;
+      add(owner[x.sessionId] || keyOf(x.dayMs), x.start, x, x.leave);
+    });
+    for (var id in mine) counted[id] = 1;
+  };
+  var worked = buildLedger(sessions, cfg, now).parts;
+  take(worked);
+
+  /* Holidays still open that the typed days would earn: ones to come, and one just gone whose
+     following rostered day has not passed. The rest of the past belongs to the log, unless
+     there is no log at all, when this is a planner and nothing else. */
+  var today = keyOf(now);
+  var open = function(k){
+    if (k >= today) return true;
+    var next = adjacentWorkDay(cfg, +ymd(k), 1);
+    return !!next && +next >= +midnight(now);
+  };
+  var logged = holidayCredits(sessions, cfg, now), have = {};
+  logged.forEach(function(c){ have[c.id.slice(6)] = 1; });
+  var list = planned.concat(Object.keys(actual).map(function(k){ return { ymd: k, hours: 1 }; }));
+  var extra = calendarHolidays(list, cfg, sessions, now).filter(function(h){
+    return !have[h.ymd] && (open(h.ymd) || !sessions.length);
+  });
 
   if (style === 'daily'){
     var lim = after > 0 ? after : 8;
-    list.forEach(function(d){
-      var reg = Math.min(lim, d.hours), ot = Math.max(0, d.hours - lim);
-      var r = rateAt(+ymd(d.ymd), flat);
-      byDay[d.ymd] = { hours: d.hours, regHours: reg, otHours: ot,
-                       gross: reg * r + ot * r * flat.otMultiplier };
+    planned.forEach(function(d){
+      var reg = Math.min(lim, d.hours), ot = Math.max(0, d.hours - lim), r = rateAt(+ymd(d.ymd), payCfg);
+      add(d.ymd, +ymd(d.ymd), { hours: d.hours, regHours: reg, otHours: ot,
+                                gross: reg * r + ot * r * payCfg.otMultiplier });
+    });
+    extra.forEach(function(h){
+      add(h.ymd, +ymd(h.ymd), { hours: h.hours, regHours: h.hours, otHours: 0,
+                                gross: h.hours * rateAt(+ymd(h.ymd), payCfg) }, 'hol');
     });
   } else {
-    var led = buildLedger(list.map(function(d){
-      var m = +ymd(d.ymd);
-      return { id: 'c' + d.ymd, start: m, end: m + d.hours * HOUR_MS };
-    }).concat(hols.map(function(h){
+    var typedShifts = planned.map(function(d){
+      var day = +ymd(d.ymd), m = hhmmToMin(timesOn(payCfg, day).start);
+      var start = phoneTime(day + (m == null ? 540 : m) * 60000, payCfg);
+      owner['c' + d.ymd] = d.ymd;
+      return { id: 'c' + d.ymd, start: start, end: start + d.hours * HOUR_MS, adj: { noLunch: true } };
+    });
+    var credits = logged.concat(bankCredits(cfg), extra.map(function(h){
       var m = +ymd(h.ymd);
-      return { id: 'h' + h.ymd, start: m, end: m + h.hours * HOUR_MS, paidLeave: true,
+      return { id: '__hol:' + h.ymd, start: m, end: m + h.hours * HOUR_MS, holiday: h.name,
                adj: h.ot === false ? { noOt: true, noLunch: true } : { straight: true, noLunch: true } };
-    })), flat);
-    list.forEach(function(d){
-      var t = sumSession(led.parts, 'c' + d.ymd);
-      byDay[d.ymd] = { hours: t.hours, regHours: t.regHours, otHours: t.otHours, gross: t.gross };
+    }));
+    credits.forEach(function(c){ c.paidLeave = true; });
+    var all = buildLedger(sessions.concat(typedShifts, credits),
+                          Object.assign({}, payCfg, { holidayCredit: false }), now).parts;
+    take(all);
+    /* Hours typed into an EARLIER day can push a logged shift into overtime. Its hours are
+       already counted from the log, so only the overtime uplift is added. */
+    var otBy = function(parts){
+      var o = {};
+      parts.forEach(function(x){ if (owner[x.sessionId]) o[x.sessionId] = (o[x.sessionId] || 0) + x.otHours; });
+      return o;
+    };
+    var before = otBy(worked), after2 = otBy(all);
+    sessions.forEach(function(s){
+      var more = (after2[s.id] || 0) - (before[s.id] || 0);
+      if (more <= 0.0001) return;
+      var pay = more * rateAt(s.start, cfg) * (cfg.otMultiplier - 1);
+      add(owner[s.id], s.start, { hours: 0, regHours: -more, otHours: more, gross: pay });
     });
   }
-
-  // Holiday pay lands on its own day, on top of anything typed there.
-  hols.forEach(function(h){
-    var t;
-    if (style === 'daily'){
-      var r = rateAt(+ymd(h.ymd), flat);
-      t = { hours: h.hours, regHours: h.hours, otHours: 0, gross: h.hours * r };
-    } else t = sumSession(led.parts, 'h' + h.ymd);
-    var b = byDay[h.ymd];
-    if (!b) b = byDay[h.ymd] = { hours: 0, regHours: 0, otHours: 0, gross: 0 };
-    b.hours += t.hours; b.regHours += t.regHours; b.otHours += t.otHours; b.gross += t.gross;
-    b.holiday = h.name; b.holHours = t.hours;
-  });
-  Object.keys(byDay).sort().forEach(function(key){
-    var p = periodInfo(+ymd(key), cfg), k = 'p' + p.index, b = byDay[key];
-    if (!byPeriod[k]) byPeriod[k] = { index: p.index, start: p.start, lastDay: p.lastDay,
-                                      payDate: p.payDate, hours: 0, otHours: 0, gross: 0, holHours: 0 };
-    byPeriod[k].hours += b.hours; byPeriod[k].otHours += b.otHours; byPeriod[k].gross += b.gross;
-    byPeriod[k].holHours += b.holHours || 0;
-  });
-  return { byDay: byDay, byPeriod: byPeriod };
+  return { byDay: byDay, byPeriod: byPeriod, actual: actual };
 }
 
 /* ---- callback minimums ----
@@ -7690,7 +7799,7 @@ function saveDayOff(){
   }
   show('offEdit', false);
   var was = offEditing; offEditing = null;
-  save(); renderBanks(); drawCal(true); render();
+  save(); renderBanks(); drawCal(); render();
   toast(was ? 'Day off updated.' : dayOffName(cfg, cfg.daysOff[cfg.daysOff.length - 1]) + ' booked for ' + fdate(ymd(date)) + '.');
 }
 
@@ -7968,13 +8077,13 @@ function saveHoliday(){
        surprise; saying so is the honest answer. */
     show('holEdit', false); holEditing = null;
     toast('That holiday was removed while you were editing it.');
-    renderHolidayList(); drawCal(true); render();
+    renderHolidayList(); drawCal(); render();
     return;
   } else {
     list.push(Object.assign({ id: uid(), on: true }, h));
   }
   show('holEdit', false);
-  save(); renderHolidayList(); drawCal(true); render();
+  save(); renderHolidayList(); drawCal(); render();
   toast(holEditing != null ? 'Holiday updated.' : 'Holiday added.');
   holEditing = null;
 }
@@ -8146,6 +8255,7 @@ function render(){
   // and auto-stop gets a chance to end it in the same pass when both times are behind us.
   if (checkPendingIn(now)) syncControls();
   if (checkAutoIn(now)) syncControls();
+  calRefresh();
   show('pendingRow', !!state.pendingIn && !state.activeStart);
   if (state.pendingIn) el('pendingTxt').textContent = 'Clocking in at ' + ptime(state.pendingIn);
   var active = state.activeStart;
@@ -10379,9 +10489,6 @@ function calCfg(){
 }
 function shiftMonth(y, m, n){ var d = new Date(y, m + n, 1); return { y: d.getFullYear(), m: d.getMonth() }; }
 
-var calMonths = [];           // rendered window, oldest first — view state, never persisted
-var CAL_SPAN = 4;             // months rendered up front; two fit on screen at a time
-
 function calDays(){
   var h = calCfg().hours, out = [];
   Object.keys(h).forEach(function(k){
@@ -10390,149 +10497,160 @@ function calDays(){
   });
   return out;
 }
-/* The calculator's own rate applies here too, and a rate typed for another job must
+/* The calculator's own rate applies to planned days, and a rate typed for another job must
    not be overridden by this job's raise history. */
 function calPayCfg(){
   var c = calcState(), cfg = state.cfg;
   return c.myRate ? cfg : Object.assign({}, cfg, { rate: calcRate(), rateHistory: [] });
 }
-function calPriced(){
-  var cc = calCfg();
-  return calendarPay(calDays(), calPayCfg(), cc.otStyle, cc.dailyAfter,
-                     { sessions: jobSessions(), now: Date.now() });
+/* The month or year on screen, and the day whose panel is open. View state, never saved. */
+var calView = null, calDrawn = '';
+function calAt(){
+  if (!calView){
+    var n = new Date();
+    calView = { y: n.getFullYear(), m: n.getMonth(), year: false, focus: null, day: null };
+  }
+  return calView;
+}
+function calData(){
+  var cc = calCfg(), now = Date.now(), list = jobSessions();
+  if (state.activeStart) list = list.concat([liveSession('__active', now)]);
+  return calendarPlan(calDays(), state.cfg, calPayCfg(), cc.otStyle, cc.dailyAfter, { sessions: list, now: now });
+}
+function calKey(){
+  return dataVer + '|' + state.activeJob + '|' + (state.activeStart ? Math.floor(Date.now() / 60000) : 0)
+       + '|' + new Date().toDateString();
+}
+function calShort(n){ return n >= 1000 ? '$' + (n / 1000).toFixed(1) + 'k' : money(n, 0); }
+function calHrsTxt(h){ return (+h.toFixed(2)) + ' h'; }
+function calTodayKey(){ var n = new Date(); return dkey(n.getFullYear(), n.getMonth(), n.getDate()); }
+/* Paydays that could fall in a month, each with the period it pays. */
+function calPaydays(y, m){
+  var out = {}, end = +new Date(y, m + 1, 7);
+  for (var d = new Date(y, m - 2, 1); +d <= end; d = addDays(d, 6)){
+    var p = periodInfo(+d, state.cfg);
+    out[dateInput(p.payDate)] = p;
+  }
+  return out;
+}
+/* What is special about each date: a holiday, a spent day off, a vacation. */
+function calMarks(y){
+  var cfg = state.cfg, marks = { hol: {}, off: {}, vac: {} };
+  holidaysInYear(cfg, y).forEach(function(h){ marks.hol[h.key] = h.name; });
+  (cfg.daysOff || []).forEach(function(d){ marks.off[d.date] = dayOffName(cfg, d); });
+  vacationCredits(cfg).forEach(function(v){
+    var d = new Date(v.start);
+    marks.vac[dkey(d.getFullYear(), d.getMonth(), d.getDate())] = v.vacation;
+  });
+  return marks;
 }
 
-function buildMonth(y, m){
+function buildMonth(y, m, data){
   var cc = calCfg(), cfg = state.cfg, ws = cfg.weekStartDay || 0;
   var wrap = document.createElement('div');
   wrap.className = 'calmon';
   wrap.dataset.mk = y + '-' + m;
-
   var dow = '';
   for (var i = 0; i < 7; i++) dow += '<span>' + DOW_MIN[(ws + i) % 7] + '</span>';
-
-  var first = new Date(y, m, 1), lead = ((first.getDay() - ws) % 7 + 7) % 7;
+  var lead = ((new Date(y, m, 1).getDay() - ws) % 7 + 7) % 7;
   var last = new Date(y, m + 1, 0).getDate();
-  var todayKey = dkey(new Date().getFullYear(), new Date().getMonth(), new Date().getDate());
-
-  // One lookup for the month rather than one per cell — holidaysInYear walks the whole
-  // list each time it is asked.
-  var hols = {};
-  holidaysInYear(cfg, y).forEach(function(h){ hols[h.key] = h; });
-  var offs = {};
-  (cfg.daysOff || []).forEach(function(d){ offs[d.date] = dayOffName(cfg, d); });
-  // Every rostered day inside a vacation block, so the calendar shows the shape of it.
-  var vacs = {};
-  vacationCredits(cfg).forEach(function(v){
-    var d = new Date(v.start);
-    vacs[dkey(d.getFullYear(), d.getMonth(), d.getDate())] = v.vacation;
-  });
+  var today = calTodayKey(), marks = calMarks(y), pays = calPaydays(y, m);
 
   var cells = '';
   for (var p = 0; p < lead; p++) cells += '<div class="calcell pad"></div>';
   for (var d = 1; d <= last; d++){
-    var k = dkey(y, m, d);
-    var per = periodInfo(+new Date(y, m, d), cfg);
-    var isStart = +per.start === +new Date(y, m, d);
-    var hol = hols[k], off = offs[k], vac = vacs[k];
-    cells += '<div class="calcell' + (k === todayKey ? ' today' : '') + (isStart ? ' pstart' : '')
-      + (hol ? ' hol' : '') + (off ? ' off' : '') + (vac ? ' vac' : '') + '" data-d="' + k + '"'
-      + (hol ? ' data-hol="' + esc(hol.name) + '"' : '')
-      + (vac ? ' data-vac="' + esc(vac) + '"' : '')
-      + (off ? ' data-off="' + esc(off) + '"' : '') + '>'
-      + (hol ? '<span class="holdot"></span>' : '')
-      + (off ? '<span class="offdot"></span>' : '')
-      + (vac ? '<span class="vacdot">v</span>' : '')
+    var k = dkey(y, m, d), at = new Date(y, m, d), b = data.byDay[k];
+    var worked = !!data.actual[k], typed = cc.hours[k] > 0;
+    var hol = marks.hol[k], off = marks.off[k], vac = marks.vac[k];
+    var vacOnly = vac && !worked && !typed;
+    var val = b && b.hours > 0 && !vacOnly ? (cc.show === 'money' ? calShort(b.gross) : calHrsTxt(b.hours)) : '';
+    cells += '<button type="button" class="calcell' + (worked ? ' worked' : typed ? ' planned' : '')
+      + (k === today ? ' today' : '') + (+periodInfo(+at, cfg).start === +at ? ' pstart' : '')
+      + (hol ? ' hol' : '') + (off ? ' off' : '') + (vac ? ' vac' : '')
+      + (b && b.holHours > 0 && b.holHours >= b.hours ? ' holonly' : '') + '" data-d="' + k + '"'
+      + (hol ? ' data-hol="' + esc(hol) + '"' : '') + (vac ? ' data-vac="' + esc(vac) + '"' : '')
+      + (off ? ' data-off="' + esc(off) + '"' : '')
+      + ' aria-label="' + esc(fdate(at) + (worked ? ', worked' : typed ? ', planned' : '') + (val ? ' ' + val : '')
+          + (hol ? ', ' + hol : '') + (vac ? ', ' + vac : '') + (off ? ', ' + off : '') + (pays[k] ? ', payday' : '')) + '">'
+      + (hol ? '<span class="holdot"></span>' : '') + (off ? '<span class="offdot"></span>' : '')
       + '<span class="dnum">' + d + '</span>'
-      + '<input type="number" min="0" max="24" step="0.25" inputmode="decimal" data-d="' + k + '"'
-      + ' value="' + (cc.hours[k] || '') + '" aria-label="Hours worked ' + k + '">'
-      + '<span class="calval" data-v="' + k + '"></span>'
-      + '<span class="calpay" data-p="' + k + '"></span>'
-      + '</div>';
+      + (vac ? '<span class="vacdot' + (val ? '">v' : ' big">Vac') + '</span>' : '')
+      + (val ? '<span class="calval" data-v="' + k + '">' + val + '</span>' : '')
+      + (pays[k] ? '<span class="calpay" data-p="' + k + '">PAY</span>' : '')
+      + '</button>';
   }
-  // Fill out the last week so the grid never shows a hole where its lines run through.
-  var trail = (7 - ((lead + last) % 7)) % 7;
-  for (var q = 0; q < trail; q++) cells += '<div class="calcell pad"></div>';
-
-  wrap.innerHTML = '<h4>' + MONTHS_FULL[m] + ' ' + y + '</h4>'
-    + '<div class="caldow">' + dow + '</div><div class="calgrid">' + cells + '</div>';
+  wrap.innerHTML = '<div class="caldow">' + dow + '</div><div class="calgrid">' + cells + '</div>';
   return wrap;
 }
 
-/* Structural redraw. Skipped while a cell has focus so a repaint can never yank the
-   field out from under you mid-entry. */
-function drawCal(force){
-  var sc = el('qCalScroll');
-  if (!force && sc.contains(document.activeElement)) return;
-  var fresh = !calMonths.length, keep = sc.scrollTop;
-  if (fresh){
-    // One month behind today, so opening the calendar starts already scrolled a little
-    // and going back is there if you want it — not forced on you the moment it opens.
-    var n = new Date();
-    for (var i = -1; i < CAL_SPAN - 1; i++) calMonths.push(shiftMonth(n.getFullYear(), n.getMonth(), i));
+function drawCal(){
+  if (!el('qCalScroll')) return;
+  var v = calAt(), data = calData(), n = new Date();
+  show('qCalMonth', !v.year); show('qCalYear', v.year);
+  var title = el('qCalTitle');
+  title.textContent = v.year ? String(v.y) : MONTHS_FULL[v.m] + ' ' + v.y;
+  title.classList.toggle('pick', !v.year);
+  show('qCalToday', v.y !== n.getFullYear() || v.m !== n.getMonth());
+  if (v.year) paintCalYear(data);
+  else {
+    var sc = el('qCalScroll');
+    sc.innerHTML = '';
+    sc.appendChild(buildMonth(v.y, v.m, data));
+    paintCalSum(data);
+    paintCalHols(v.y);
+    paintCalRule();
   }
-  sc.innerHTML = '';
-  calMonths.forEach(function(mm){ sc.appendChild(buildMonth(mm.y, mm.m)); });
-  paintCal();
-  if (fresh) calJumpToday(); else sc.scrollTop = keep;
+  if (v.day) paintCalDay(data);
+  calDrawn = calKey();
+}
+/* Called from every render: redraw only when it can be seen and something has changed. */
+function calRefresh(){
+  var sc = el('qCalScroll');
+  if (sc && sc.getClientRects().length && calDrawn !== calKey()) drawCal();
 }
 
-/* Figures only — never touches an input's value, so this is safe on every keystroke. */
-function paintCal(){
-  var cc = calCfg(), priced = calPriced(), sc = el('qCalScroll');
-  var payTo = {};        // payday -> the period total landing on it
-  Object.keys(priced.byPeriod).forEach(function(k){
-    var pr = priced.byPeriod[k];
-    payTo[dateInput(pr.payDate)] = pr;
-  });
-
-  [].forEach.call(sc.querySelectorAll('.calval'), function(sp){
-    var b = priced.byDay[sp.dataset.v];
-    sp.textContent = (b && cc.show === 'money') ? money(b.gross, 0) : '';
-    sp.style.display = (b && cc.show === 'money') ? '' : 'none';
-  });
-  [].forEach.call(sc.querySelectorAll('.calpay'), function(sp){
-    var pr = payTo[sp.dataset.p];
-    sp.textContent = pr ? money(pr.gross, 0) : '';
-    sp.style.display = pr ? '' : 'none';
-  });
-  [].forEach.call(sc.querySelectorAll('.calcell input'), function(inp){
-    var has = !!priced.byDay[inp.dataset.d];
-    inp.style.color = has ? 'var(--cal-fill)' : 'var(--muted)';
-  });
-
-  var keys = Object.keys(priced.byPeriod).sort(function(a, b){
-    return priced.byPeriod[a].index - priced.byPeriod[b].index;
-  });
-  el('qCalSums').innerHTML = keys.length
-    ? keys.map(function(k){
-        var pr = priced.byPeriod[k];
-        return '<div class="calsum"><span>' + fdate(pr.start) + ' – ' + fdate(pr.lastDay)
-             + ' &nbsp;·&nbsp; ' + pr.hours.toFixed(2) + ' h'
-             + (pr.otHours > 0.004 ? ' (' + pr.otHours.toFixed(2) + ' OT)' : '')
-             + (pr.holHours > 0.004 ? ' incl. ' + pr.holHours.toFixed(2) + ' holiday' : '')
-             + ' &nbsp;·&nbsp; paid ' + fdateY(pr.payDate) + '</span><b>' + money(pr.gross) + '</b></div>';
-      }).join('')
-    : '<div class="note">Type hours into any day and its pay period totals up here.</div>';
-
-  paintCalRule();
-  paintCalHols();
+/* The pay period of the day last opened, else today's, else the middle of the month. */
+function paintCalSum(data){
+  var v = calAt(), here = function(k){ return k && +ymd(k).getFullYear() === v.y && ymd(k).getMonth() === v.m; };
+  var k = here(v.focus) ? v.focus : here(calTodayKey()) ? calTodayKey() : dkey(v.y, v.m, 15);
+  var per = periodInfo(+ymd(k), state.cfg);
+  var t = data.byPeriod['p' + per.index] || { hours: 0, otHours: 0, gross: 0, holHours: 0 };
+  el('qCalSums').innerHTML = '<div class="calsum"><span class="r">' + fdate(per.start) + ' – ' + fdate(per.lastDay)
+    + '</span><b>' + money(t.gross) + '</b><span class="s">' + calHrsTxt(t.hours)
+    + (t.otHours > 0.004 ? ' · ' + calHrsTxt(t.otHours) + ' overtime' : '')
+    + (t.holHours > 0.004 ? ' · incl. ' + calHrsTxt(t.holHours) + ' holiday' : '')
+    + ' · Payday ' + fdateY(per.payDate) + '</span></div>';
 }
 
-/* This year's paid holidays, listed under the grid. A rule is only as good as the dates
+function paintCalYear(data){
+  var v = calAt(), cc = calCfg(), n = new Date(), all = 0, hours = 0, html = '';
+  for (var m = 0; m < 12; m++){
+    var pre = dkey(v.y, m, 1).slice(0, 8), g = 0, h = 0;
+    for (var k in data.byDay) if (k.indexOf(pre) === 0){ g += data.byDay[k].gross; h += data.byDay[k].hours; }
+    all += g; hours += h;
+    html += '<button type="button" data-m="' + m + '"'
+      + (v.y === n.getFullYear() && m === n.getMonth() ? ' class="on"' : '') + '><b>' + MONTHS_FULL[m].slice(0, 3)
+      + '</b><span>' + (h > 0 ? (cc.show === 'money' ? calShort(g) : calHrsTxt(h)) : '') + '</span></button>';
+  }
+  el('qCalYear').innerHTML = '<div class="calmonths">' + html + '</div><div class="calsum"><span class="r">Worked + planned in '
+    + v.y + '</span><b>' + money(all) + '</b><span class="s">' + calHrsTxt(hours) + '</span></div>';
+}
+
+/* The viewed year's paid holidays. A rule is only as good as the dates
    it produces, so the dates get shown plainly where they can be checked against a
    contract rather than left implied by a dot on a cell. */
-function paintCalHols(){
-  var cfg = state.cfg, now = Date.now(), y = new Date(now).getFullYear();
+function paintCalHols(y){
+  var cfg = state.cfg, now = Date.now();
   var list = holidayOutlook(jobSessions(), cfg, now).filter(function(h){
     return h.date.getFullYear() === y;
   });
+  show('qCalHolBox', list.length > 0);
   show('qCalHols', list.length > 0);
   if (!list.length) return;
   var today = +midnight(now);
   var WORD = { paid: 'EARNED', pending: 'PENDING', lost: 'MISSED', notrostered: 'DAY OFF',
                untracked: 'BEFORE TRACKING', noroster: '—' };
-  el('qCalHols').innerHTML = '<h5>Paid holidays ' + y + '</h5>' + list.map(function(h){
+  el('qCalHols').innerHTML = '<h5>' + y + '</h5>' + list.map(function(h){
     /* "Pending" says what is still needed rather than just that something is. A holiday
        you have not qualified for yet and one you can no longer qualify for look the same
        on a calendar and are not the same thing at all. */
@@ -10549,26 +10667,10 @@ function paintCalHols(){
   }).join('');
 }
 
-/* The line above the grid. While a day is open it names that day and what it is worth,
-   since a cell is small and every other cell looks the same; otherwise it states the
-   overtime rule. One owner, so a repaint mid-entry cannot wipe the label. */
 function paintCalRule(){
-  var sc = el('qCalScroll'), cc = calCfg();
-  var inp = sc.contains(document.activeElement)
-    ? document.activeElement.closest('input[data-d]') : null;
-  if (inp){
-    var b = calPriced().byDay[inp.dataset.d];
-    var cell = inp.closest('.calcell');
-    var hn = cell && cell.dataset.hol, on = cell && cell.dataset.off;
-    el('qCalRule').innerHTML = '<b style="color:var(--acc)">Editing ' + fdateY(ymd(inp.dataset.d)) + '</b>'
-      + (hn ? ' <b style="color:var(--cal-hol)">· ' + esc(hn) + '</b>' : '')
-      + (on ? ' <b style="color:var(--acc)">· ' + esc(on) + '</b>' : '')
-      + (b ? ' — ' + b.hours.toFixed(2) + ' h · ' + money(b.gross)
-             + (b.holHours ? ' (incl. ' + b.holHours.toFixed(2) + ' h holiday)' : '') : ' — no hours yet');
-    return;
-  }
+  var cc = calCfg();
   el('qCalRule').textContent = cc.otStyle === 'daily'
-    ? 'Anything past ' + (cc.dailyAfter || 8) + ' h in a day counts as overtime right away.'
+    ? 'Planned days: anything past ' + (cc.dailyAfter || 8) + ' h in a day counts as overtime right away. Worked days always follow your real rule.'
     : 'Overtime builds the way it really does — after ' + otThresholdOf(state.cfg) + ' h '
       + (state.cfg.otMode === 'shift' ? 'in a shift' : state.cfg.otMode === 'daily' ? 'in a day'
          : state.cfg.otMode === 'eighty80'
@@ -10578,35 +10680,76 @@ function paintCalRule(){
          : state.cfg.otMode === 'weekly' ? 'in a week' : 'in a pay period') + '.';
 }
 
-/* More months at either end as you reach them. Prepending shifts everything down, so
-   the scroll position is corrected by exactly the height that was added. */
-function calScrolled(){
-  var sc = el('qCalScroll');
-  if (sc.scrollTop + sc.clientHeight > sc.scrollHeight - 240){
-    var lastM = calMonths[calMonths.length - 1];
-    calMonths.push(shiftMonth(lastM.y, lastM.m, 1), shiftMonth(lastM.y, lastM.m, 2));
-    var addAfter = document.createDocumentFragment();
-    calMonths.slice(-2).forEach(function(mm){ addAfter.appendChild(buildMonth(mm.y, mm.m)); });
-    sc.appendChild(addAfter); paintCal();
-  } else if (sc.scrollTop < 240){
-    var firstM = calMonths[0];
-    var pre = [shiftMonth(firstM.y, firstM.m, -2), shiftMonth(firstM.y, firstM.m, -1)];
-    calMonths = pre.concat(calMonths);
-    var before = sc.scrollHeight;
-    var frag = document.createDocumentFragment();
-    pre.forEach(function(mm){ frag.appendChild(buildMonth(mm.y, mm.m)); });
-    sc.insertBefore(frag, sc.firstChild);
-    sc.scrollTop += sc.scrollHeight - before;      // stay where you were looking
-    paintCal();
+/* ---- one day ---- */
+function paintCalDay(data){
+  var v = calAt(), k = v.day, cc = calCfg(), d = ymd(k), b = data.byDay[k], worked = !!data.actual[k];
+  var marks = calMarks(d.getFullYear()), pay = calPaydays(d.getFullYear(), d.getMonth())[k];
+  el('calDayName').textContent = d.toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
+  var live = state.activeStart && k === calTodayKey() && worked;
+  el('calDayTag').textContent = [marks.hol[k], marks.vac[k], marks.off[k],
+    live ? 'On the clock now' : worked ? 'Worked, from your clock' : 'How many hours?'].filter(Boolean).join(' · ');
+  show('calDayEdit', !worked);
+  var inp = el('calHrs');
+  if (document.activeElement !== inp) inp.value = cc.hours[k] || '';
+  [].forEach.call(document.querySelectorAll('#calChips button'), function(c){
+    var on = +c.dataset.h === +cc.hours[k];
+    c.classList.toggle('on', on); c.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  var html = b && b.hours > 0
+    ? '<b>' + money(b.gross) + '</b>' + calHrsTxt(b.hours)
+      + (b.otHours > 0.004 ? ' · ' + calHrsTxt(b.otHours) + ' overtime' : '')
+      + (b.holHours > 0.004 ? ' · incl. ' + calHrsTxt(b.holHours) + ' holiday' : '')
+    : '';
+  if (pay){
+    var t = data.byPeriod['p' + pay.index];
+    html += '<div>Payday for ' + fdate(pay.start) + ' – ' + fdate(pay.lastDay) + ': ' + money(t ? t.gross : 0) + '</div>';
   }
+  if (worked) html += '<div class="note">To change it, edit the shift in your shift log.</div>';
+  el('calWorth').innerHTML = html;
+  show('calClearDay', !worked && cc.hours[k] > 0);
 }
-
-function calJumpToday(){
-  var sc = el('qCalScroll'), n = new Date(), mk = n.getFullYear() + '-' + n.getMonth();
-  var t = sc.querySelector('[data-mk="' + mk + '"]');
-  if (!t){ calMonths = []; drawCal(true); return; }        // drawCal jumps once it rebuilds
-  // Measured, not derived from offsetParent, so nesting inside the card cannot skew it.
-  sc.scrollTop += t.getBoundingClientRect().top - sc.getBoundingClientRect().top;
+function openCalDay(k){
+  calAt().day = k; calAt().focus = k;
+  show('calSheet', true);
+  drawCal();
+}
+function closeCalDay(){
+  if (!calView || !calView.day) return;
+  if (document.activeElement === el('calHrs')) el('calHrs').blur();
+  calView.day = null;
+  show('calSheet', false);
+  drawCal();
+}
+function calSet(k, n){
+  var h = calCfg().hours;
+  n = Math.min(24, Math.round(n * 100) / 100);
+  if (n > 0) h[k] = n; else delete h[k];
+  save(); drawCal();
+}
+function calStep(by){
+  var v = calAt();
+  if (v.year) v.y += by;
+  else { var to = shiftMonth(v.y, v.m, by); v.y = to.y; v.m = to.m; }
+  drawCal();
+}
+function calToday(){
+  var v = calAt(), n = new Date();
+  v.y = n.getFullYear(); v.m = n.getMonth(); v.year = false; v.focus = null;
+  drawCal();
+}
+function openCalFull(){
+  el('calSlot').appendChild(el('qCalBody'));
+  show('calFull', true);
+  document.body.classList.add('calopen');
+  calToday();
+  el('calFull').scrollTop = 0;
+}
+function closeCalFull(){
+  closeCalDay();
+  el('qCalHome').appendChild(el('qCalBody'));
+  show('calFull', false);
+  document.body.classList.remove('calopen');
+  calDrawn = '';
 }
 
 /* This calendar year's totals from an already-built ledger, live. */
@@ -11976,7 +12119,7 @@ document.getElementById('cHolList').addEventListener('change', function(e){
   var t = e.target;
   if (t.dataset.hon == null) return;
   var h = state.cfg.holidays[+t.dataset.hon];
-  if (h){ h.on = t.checked; save(); renderHolidayList(); drawCal(true); render(); }
+  if (h){ h.on = t.checked; save(); renderHolidayList(); drawCal(); render(); }
 });
 document.getElementById('cHolList').addEventListener('click', function(e){
   var b = e.target.closest('button'); if (!b) return;
@@ -11986,7 +12129,7 @@ document.getElementById('cHolList').addEventListener('click', function(e){
     if (!h) return;
     state.cfg.holidays.splice(i, 1);
     if (holEditing === h.id){ show('holEdit', false); holEditing = null; }
-    save(); renderHolidayList(); drawCal(true); render();
+    save(); renderHolidayList(); drawCal(); render();
     toast('Removed ' + h.name + '.');
   }
 });
@@ -12055,7 +12198,7 @@ document.getElementById('oDel').onclick = function(){
   if (!gone){ show('offEdit', false); offEditing = null; renderBanks(); return; }
   cfg.daysOff = (cfg.daysOff || []).filter(function(d){ return d.id !== id; });
   show('offEdit', false); offEditing = null;
-  save(); renderBanks(); drawCal(true); render();
+  save(); renderBanks(); drawCal(); render();
   toast(dayOffName(cfg, gone) + ' given back — it is available again.');
 };
 
@@ -12112,7 +12255,7 @@ document.getElementById('cBankList').addEventListener('click', function(e){
   var spent = (state.cfg.daysOff || []).filter(function(d){ return d.bank === bank.id; }).length;
   state.cfg.daysOff = (state.cfg.daysOff || []).filter(function(d){ return d.bank !== bank.id; });
   state.cfg.banks.splice(i, 1);
-  save(); renderBankCfg(); renderBanks(); drawCal(true); render();
+  save(); renderBankCfg(); renderBanks(); drawCal(); render();
   toast('Removed ' + bank.name + (spent ? ' and the ' + spent + ' day' + (spent === 1 ? '' : 's')
         + ' booked from it.' : '.'));
 });
@@ -12165,7 +12308,7 @@ document.getElementById('cHolPreset').onchange = function(e){
   e.target.value = '';
   if (!which) return;
   state.cfg.holidays = which === 'none' ? [] : holidaysFromCatalog(holidayPresetIds(which));
-  save(); renderHolidayList(); drawCal(true); render();
+  save(); renderHolidayList(); drawCal(); render();
   toast(which === 'none' ? 'Holidays cleared.'
       : state.cfg.holidays.length + ' holidays set — edit or add to match your contract.');
 };
@@ -12379,7 +12522,7 @@ el('missBtn').onclick = function(){ openMiss(el('missEdit').classList.contains('
 el('mClose').onclick = function(){ openMiss(false); };
 function missChanged(){
   save(); lastMoney = ''; lastHeavySig = ''; _ledCache = {};
-  renderBanks(); drawCal(true); render();
+  renderBanks(); drawCal(); render();
   fillMissKinds(); syncMissKind(); paintMissList();
 }
 el('mSave').onclick = function(){
@@ -12509,54 +12652,79 @@ el('qNetNote').addEventListener('click', function(e){
 });
 
 /* ---- calendar ---- */
-el('qCalOn').onchange = function(e){
-  calCfg().on = e.target.checked;
-  show('qCalBody', e.target.checked);
-  save();
-  if (e.target.checked){ drawCal(true); calJumpToday(); }
-};
 el('qCalShow').addEventListener('click', function(e){
   var b = e.target.closest('button'); if (!b) return;
   calCfg().show = b.dataset.s;
   [].forEach.call(el('qCalShow').querySelectorAll('button'), function(x){ x.classList.toggle('on', x === b); });
-  save(); paintCal();
+  save(); drawCal();
 });
 el('qCalOt').addEventListener('click', function(e){
   var b = e.target.closest('button'); if (!b) return;
   calCfg().otStyle = b.dataset.s;
   [].forEach.call(el('qCalOt').querySelectorAll('button'), function(x){ x.classList.toggle('on', x === b); });
-  save(); paintCal();
+  save(); drawCal();
 });
-el('qCalScroll').addEventListener('input', function(e){
-  var inp = e.target.closest('input[data-d]'); if (!inp) return;
-  var v = parseFloat(inp.value), h = calCfg().hours;
-  if (isFinite(v) && v > 0) h[inp.dataset.d] = Math.min(24, v); else delete h[inp.dataset.d];
-  save(); paintCal();                       // figures only — the field you are in is left alone
+el('openCal').onclick = openCalFull;
+el('calClose').onclick = closeCalFull;
+el('qCalPrev').onclick = function(){ calStep(-1); };
+el('qCalNext').onclick = function(){ calStep(1); };
+el('qCalTitle').onclick = function(){ calAt().year = !calAt().year; drawCal(); };
+el('qCalToday').onclick = calToday;
+el('qCalYear').addEventListener('click', function(e){
+  var b = e.target.closest('button[data-m]'); if (!b) return;
+  var v = calAt(); v.m = +b.dataset.m; v.year = false; v.focus = null; drawCal();
 });
-el('qCalScroll').addEventListener('scroll', calScrolled);
-/* A cell is small and the grid is a wall of numbers, so while one is open the line above
-   the calendar says which day it belongs to and what that day is worth. */
-el('qCalScroll').addEventListener('focusin', function(e){
-  if (e.target.closest('input[data-d]')) paintCalRule();
+/* A sideways swipe turns the month. The tap that ends a swipe must not open a day. */
+(function(){
+  var sc = el('qCalScroll'), x = null, y = 0, swiped = 0;
+  sc.addEventListener('touchstart', function(e){
+    x = e.touches.length === 1 ? e.touches[0].clientX : null; y = e.touches[0].clientY;
+  }, { passive: true });
+  sc.addEventListener('touchend', function(e){
+    if (x == null) return;
+    var dx = e.changedTouches[0].clientX - x, dy = e.changedTouches[0].clientY - y;
+    x = null;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > 2 * Math.abs(dy)){ swiped = Date.now(); calStep(dx < 0 ? 1 : -1); }
+  }, { passive: true });
+  sc.addEventListener('click', function(e){
+    var c = e.target.closest('button[data-d]');
+    if (c && Date.now() - swiped > 400) openCalDay(c.dataset.d);
+  });
+})();
+el('calHrs').addEventListener('input', function(e){
+  var v = calAt(); if (!v.day) return;
+  calSet(v.day, parseFloat(e.target.value) || 0);
 });
-el('qCalScroll').addEventListener('focusout', function(e){
-  if (!e.target.closest('input[data-d]')) return;
-  setTimeout(paintCalRule, 0);                 // let focus land on the next cell first
+el('calMinus').onclick = function(){ calNudge(-0.5); };
+el('calPlus').onclick = function(){ calNudge(0.5); };
+function calNudge(by){
+  var k = calAt().day; if (!k) return;
+  calSet(k, Math.max(0, (+calCfg().hours[k] || 0) + by));
+}
+el('calChips').addEventListener('click', function(e){
+  var b = e.target.closest('button[data-h]'); if (b && calAt().day) calSet(calAt().day, +b.dataset.h);
 });
-el('qCalToday').onclick = calJumpToday;
+el('calClearDay').onclick = function(){ if (calAt().day) calSet(calAt().day, 0); };
+el('calDone').onclick = closeCalDay;
+el('calSheet').addEventListener('click', function(e){ if (e.target === el('calSheet')) closeCalDay(); });
+document.addEventListener('keydown', function(e){
+  if (e.key !== 'Escape') return;
+  if (calView && calView.day) closeCalDay();
+  else if (!el('calFull').classList.contains('hide')) closeCalFull();
+});
 el('qCalClear').onclick = function(){
-  if (!Object.keys(calCfg().hours).length){ toast('The calendar is already empty.'); return; }
+  if (!Object.keys(calCfg().hours).length){ toast('There are no planned hours to clear.'); return; }
   if (el('qCalClear').dataset.armed){
     calCfg().hours = {}; delete el('qCalClear').dataset.armed;
-    el('qCalClear').textContent = 'Clear the calendar';
-    save(); drawCal(true); toast('Calendar cleared.');
+    el('qCalClear').textContent = 'Clear planned hours';
+    save(); drawCal(); toast('Planned hours cleared. Your logged shifts are untouched.');
     return;
   }
   el('qCalClear').dataset.armed = '1';
-  el('qCalClear').textContent = 'Tap again to clear every day';
+  el('qCalClear').textContent = 'Tap again to clear planned hours';
   setTimeout(function(){
     delete el('qCalClear').dataset.armed;
-    el('qCalClear').textContent = 'Clear the calendar';
+    el('qCalClear').textContent = 'Clear planned hours';
   }, 5000);
 };
 
@@ -14672,11 +14840,10 @@ function syncCalc(){
   renderCalc();
 
   var cal = calCfg();
-  el('qCalOn').checked = !!cal.on;
-  show('qCalBody', !!cal.on);
   [].forEach.call(document.querySelectorAll('#qCalShow button'), function(b){ b.classList.toggle('on', b.dataset.s === cal.show); });
   [].forEach.call(document.querySelectorAll('#qCalOt button'), function(b){ b.classList.toggle('on', b.dataset.s === cal.otStyle); });
-  if (cal.on) drawCal();
+  calDrawn = '';
+  calRefresh();
 }
 
 /* Repaint fast enough that per-second stepping looks alive. Every figure is derived from

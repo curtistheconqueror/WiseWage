@@ -48,6 +48,7 @@ async function boot(ctx, seed, atMs){
   await p.waitForTimeout(250);
   return p;
 }
+const view = (pg, y, m) => pg.evaluate(([y, m]) => { const v = calAt(); v.y = y; v.m = m; drawCal(); }, [y, m]);
 const st = p => p.evaluate(()=>JSON.parse(localStorage.getItem('payclock.v1')));
 const ctx = await b.newContext({viewport:{width:1100,height:2600},timezoneId:'America/New_York',locale:'en-US'});
 
@@ -99,6 +100,7 @@ ok('every 2026 date is right', bad.length===0, bad.join('; '));
 console.log('\n━━ Marked on the calendar ━━');
 await p.evaluate(()=>document.getElementById('calc').classList.add('open'));
 await p.waitForTimeout(400);
+await view(p, 2026, 8);
 const marked = await p.evaluate(()=>[...document.querySelectorAll('.calcell.hol')]
   .map(c=>({d:c.dataset.d, n:c.dataset.hol, dot:!!c.querySelector('.holdot')})));
 console.log('       marked: ' + marked.map(m=>m.d+' '+m.n).join(', '));
@@ -119,16 +121,15 @@ ok('with real dates', leg.some(l=>l.includes('Labor Day') && l.includes('Sep 7')
 ok('in date order', leg[0].includes("New Year") && leg[5].includes('Christmas'), leg.join(' | '));
 
 console.log('\n━━ Tapping a holiday says which one it is ━━');
-await p.locator('.calcell[data-d="2026-09-07"] input').scrollIntoViewIfNeeded();
-await p.locator('.calcell[data-d="2026-09-07"] input').click();
-await p.waitForTimeout(300);
-let rule = await p.textContent('#qCalRule');
-ok('the line names the holiday', rule.includes('Labor Day'), rule);
-ok('alongside the date', rule.includes('Sep 7'), rule);
-await p.locator('.calcell[data-d="2026-09-08"] input').click(); await p.waitForTimeout(250);
-ok('an ordinary day names no holiday', !(await p.textContent('#qCalRule')).includes('Labor Day'),
-   await p.textContent('#qCalRule'));
-await p.locator('.calcell[data-d="2026-09-08"] input').blur(); await p.waitForTimeout(200);
+await p.click('.calcell[data-d="2026-09-07"]'); await p.waitForTimeout(300);
+let rule = await p.textContent('#calDayTag');
+ok('the day panel names the holiday', rule.includes('Labor Day'), rule);
+ok('alongside the date', (await p.textContent('#calDayName')).includes('Sep 7'), await p.textContent('#calDayName'));
+await p.click('#calDone');
+await p.click('.calcell[data-d="2026-09-08"]'); await p.waitForTimeout(250);
+ok('an ordinary day names no holiday', !(await p.textContent('#calDayTag')).includes('Labor Day'),
+   await p.textContent('#calDayTag'));
+await p.click('#calDone');
 
 console.log('\n━━ Switching one off ━━');
 await p.evaluate(()=>{ document.querySelectorAll('#cfg details').forEach(d=>d.open=true); });
@@ -251,6 +252,7 @@ await p.waitForTimeout(400);
 ok('six holidays still there', (await p.locator('#cHolList .holrow').count())===6);
 ok('10 h still set', (await p.inputValue('#cHolHours'))==='10');
 ok('roster still Sun–Thu', (await p.locator('#cWorkDays button.on').count())===5);
+await view(p, 2026, 8);
 ok('calendar still marks them', (await p.locator('.calcell.hol').count())>0);
 
 console.log('\n━━ Nothing has touched your pay yet ━━');

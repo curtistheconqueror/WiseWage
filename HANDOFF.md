@@ -4,7 +4,7 @@
 architecture.** This file is the current state and the road ahead. `PLAN.md` is the
 professions/multi-job design and has not changed.
 
-Current build: **v108**. 18 guards, 1038 engine assertions, 84 UI suites. All three run in CI on every push.
+Current build: **v108**. 18 guards, 1049 engine assertions, 84 UI suites. All three run in CI on every push.
 
 ---
 
@@ -382,6 +382,23 @@ dropped if they punch out before it ends.
 
 Not done: the time-card scanner reads a split day as two separate shifts, and the first-run
 setup does not ask about either option.
+
+---
+
+## The calendar (v108)
+
+One month at a time, turned with the arrows or a sideways swipe. There is deliberately no
+scrolling list of months: that is what walked years into the past under iOS momentum.
+
+It lives in the Calculator section. The payday line on the clock card opens it full screen
+(`#openCal` → `#calFull`); `#qCalBody` is **moved** between the two places, so there is one
+calendar, not two. It is always on; `calCal.on` is no longer read.
+
+`calendarPlan()` (engine) is the only source of its figures. A day with a logged or running
+shift is **worked**: priced by the real ledger with the real settings, so it matches the clock
+screen, and whatever was typed there is ignored (not deleted). Any other day with typed hours
+is **planned**: a synthetic shift at the scheduled start, lunch not deducted, priced on top of
+the log so weekly overtime lands where it really would. Tapping the month name shows the year.
 
 ---
 
