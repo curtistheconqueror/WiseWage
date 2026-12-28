@@ -1364,6 +1364,13 @@
     color:var(--ink);padding:11px 20px;border-radius:12px;font-size:13.6px;font-weight:600;opacity:0;pointer-events:none;transition:.3s;z-index:70;
     box-shadow:0 10px 40px rgba(0,0,0,.6);max-width:88vw;text-align:center}
   .toast.show{opacity:1;transform:translate(-50%,0)}
+  /* Our own pull to refresh, so the browser's is turned off rather than run as well. */
+  html,body{overscroll-behavior-y:contain}
+  .pulltip{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translate(-50%,-12px);z-index:65;
+    padding:10px 18px;border-radius:999px;border:1px solid var(--border);background:var(--card-solid,var(--bg0));
+    color:var(--ink);font-size:14px;font-weight:800;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .15s,transform .15s}
+  .pulltip.show{opacity:1;transform:translate(-50%,0)}
+  .pulltip.ready{border-color:var(--ok);color:var(--ok)}
   @media(max-width:560px){
     /* Keep the safe-area insets the wider layout already respects — a flat pixel padding
        here threw them away on exactly the screens that have a notch, so the title sat
@@ -1384,31 +1391,46 @@
     .logscroll{overflow-x:visible}
     #logBody table,#logBody tbody,#logBody tfoot,#logBody tr,#logBody td{display:block;width:auto}
     #logBody thead{display:none}
-    #logBody tbody tr{display:flex;flex-wrap:wrap;align-items:center;gap:2px 9px;
-      padding:11px 0;border-top:1px solid var(--border)}
+    /* Three lines, read top to bottom: the day and what it paid, the times and hours, then
+       anything unusual about it, each saying what it is. */
+    #logBody tbody tr{display:flex;flex-wrap:wrap;align-items:center;column-gap:6px;
+      padding:13px 4px;border-top:1px solid var(--border)}
     #logBody tbody td{padding:0;border:0;text-align:left}
-    #logBody td.c-day{order:1;font-weight:800;color:var(--ink)}
-    #logBody td.act{order:2;margin-left:auto;position:static;background:none;box-shadow:none}
-    #logBody tbody tr::after{content:"";order:3;flex-basis:100%;height:0}
-    #logBody td.c-in{order:4}
-    #logBody td.c-out{order:5}
+    #logBody tbody tr::before,#logBody tfoot tr::before{content:"";order:3;flex-basis:100%;height:5px}
+    #logBody tbody tr::after,#logBody tfoot tr::after{content:"";order:6;flex-basis:100%;height:0}
+    #logBody td.c-day{order:1;flex:1;min-width:0;font-size:16px;font-weight:800;color:var(--ink)}
+    #logBody td.c-gross{order:2;font-size:17px;font-weight:800;color:var(--ok)}
+    #logBody td.c-in{order:4;font-size:14.5px}
+    #logBody td.c-out{order:4;font-size:14.5px}
     #logBody td.c-out::before{content:"– "}
-    #logBody td.c-hours{order:6}
-    #logBody td.c-hours::before{content:"·  "}
+    #logBody td.c-out:empty{display:none}
+    #logBody td.c-hours{order:5;margin-left:auto;font-size:14.5px;font-weight:800}
     #logBody td.c-hours::after{content:" h"}
-    /* The block layout has room for overtime again, so it comes back — but only on the
-       shifts that actually have any, rather than a dash on every line. */
-    #logBody tbody td.otcol{order:7}
-    #logBody td.otcol{display:block}
-    #logBody td.otcol::before{content:"·  ";color:var(--muted);font-weight:400}
-    #logBody td.otcol::after{content:" OT"}
-    #logBody td.noot{display:none}
-    #logBody td.c-gross{order:8;color:var(--ok);font-weight:800}
-    #logBody td.c-gross::before{content:"·  ";color:var(--muted);font-weight:400}
-    #logBody tfoot tr{display:flex;align-items:center;gap:10px;padding-top:11px;
-      border-top:1px solid var(--border);margin-top:2px}
+    #logBody td.otcol,#logBody td.bacol{display:block;margin-top:7px;padding:3px 9px;border-radius:999px;
+      border:1px solid var(--border);font-size:12px;font-weight:700}
+    #logBody td.otcol{order:7;color:var(--warn);border-color:color-mix(in srgb,var(--warn) 45%,transparent)}
+    #logBody td.otcol::after{content:" h overtime"}
+    #logBody td.bacol{color:var(--muted)}
+    #logBody td.bacol.b{order:8}
+    #logBody td.bacol.a{order:9}
+    #logBody td.bacol.b::after{content:" h before shift"}
+    #logBody td.bacol.a::after{content:" h after shift"}
+    #logBody td.bacol.whole{order:8}
+    #logBody td.bacol.whole .wlbl{font-size:inherit;letter-spacing:0;text-transform:none;opacity:1}
+    #logBody td.noot,#logBody td.bacol.none{display:none}
+    #logBody td.act{order:10;margin:7px 0 0 auto;position:static;background:none;box-shadow:none}
+    #logBody td.act:empty{display:none}
+    #logBody tfoot tr{display:flex;flex-wrap:wrap;align-items:center;column-gap:6px;padding:13px 4px 0;
+      border-top:2px solid var(--border);margin-top:2px}
     #logBody tfoot td{padding:0;border:0}
-    #logBody tfoot td:first-child{flex:1}
+    #logBody tfoot td:first-child{order:1;flex:1;font-size:16px}
+    #logBody tfoot td.f-gross{order:2;font-size:19px;color:var(--ok)}
+    #logBody tfoot td.f-hours{order:5;margin-left:auto;font-size:14.5px}
+    #logBody tfoot td.f-hours::after{content:" h"}
+    #logBody tfoot tr.wholerow{border-top:0;padding-top:6px;color:var(--muted);font-size:12.3px}
+    #logBody tfoot tr.wholerow::before,#logBody tfoot tr.wholerow::after{display:none}
+    #logBody tfoot tr.wholerow td:first-child{font-size:inherit}
+    #logBody tfoot tr.wholerow td.bacol{margin-top:0;order:2}
     #logBody tfoot td.act{display:none}}
   /* Touch devices: every control needs a finger-sized target, not a cursor-sized one. */
   @media(pointer:coarse){
@@ -3282,6 +3304,7 @@
      them lives on the setup screen while settings is hidden — a file input inside a
      display:none ancestor cannot be relied on to open a picker when clicked from script. -->
 <input type="file" id="restoreFile" accept="application/json,.json" class="hide">
+<div class="pulltip" id="pullTip" aria-hidden="true"></div>
 <div class="calfull hide" id="calFull" role="dialog" aria-modal="true" aria-label="Calendar">
   <div class="calfull-in">
     <div class="calfull-top"><b>Calendar</b><button type="button" id="calClose" aria-label="Close the calendar">&#10005;</button></div>
@@ -7185,7 +7208,7 @@ var APP_NAME = 'WiseWage';
 /* Shown in the footer so "am I actually running the new build?" is answerable without
    guessing from whether a feature looks different. Must match CACHE in sw.js; a test
    asserts it, because a version marker that lies is worse than none. */
-var APP_BUILD = 'v109';
+var APP_BUILD = 'v110';
 var APP_ID   = 'wisewage';
 var APP_IDS  = { wisewage: 1, 'pay-clock': 1 };
 
@@ -9459,15 +9482,15 @@ function renderTimeCard(ledger, now){
    as one figure spanning both columns rather than as two zeros that look like nothing was
    owed. */
 function baCells(r, synth, tot){
-  if (synth || !r) return '<td class="num bacol">—</td><td class="num bacol">—</td>';
+  if (synth || !r) return '<td class="num bacol none">—</td><td class="num bacol none">—</td>';
   if (!r.rostered){
     tot.whole += r.extra;
     return '<td class="num bacol whole" colspan="2">' + r.extra.toFixed(2)
          + ' <span class="wlbl">whole day</span></td>';
   }
   tot.before += r.before; tot.after += r.after;
-  return '<td class="num bacol b">' + (r.before >= 0.005 ? r.before.toFixed(2) : '—') + '</td>'
-       + '<td class="num bacol a">' + (r.after  >= 0.005 ? r.after.toFixed(2)  : '—') + '</td>';
+  return '<td class="num bacol b' + (r.before >= 0.005 ? '">' + r.before.toFixed(2) : ' none">—') + '</td>'
+       + '<td class="num bacol a' + (r.after  >= 0.005 ? '">' + r.after.toFixed(2)  : ' none">—') + '</td>';
 }
 
 /* ---- which pay period the log is showing ----
@@ -9675,8 +9698,8 @@ function renderLog(ledger, period, active, now){
      to silently move every total one place to the right. */
   html += '</tbody><tfoot><tr><td colspan="3"><b>Period total</b></td>'
        + '<td class="num f-hours"><b>' + tot.hours.toFixed(2) + '</b></td>'
-       + '<td class="num bacol b f-before"><b>' + (tot.before >= 0.005 ? tot.before.toFixed(2) : '—') + '</b></td>'
-       + '<td class="num bacol a f-after"><b>' + (tot.after  >= 0.005 ? tot.after.toFixed(2)  : '—') + '</b></td>'
+       + '<td class="num bacol b f-before' + (tot.before >= 0.005 ? '' : ' none') + '"><b>' + (tot.before >= 0.005 ? tot.before.toFixed(2) : '—') + '</b></td>'
+       + '<td class="num bacol a f-after' + (tot.after >= 0.005 ? '' : ' none') + '"><b>' + (tot.after  >= 0.005 ? tot.after.toFixed(2)  : '—') + '</b></td>'
        + '<td class="num g otcol f-ot' + (tot.otHours > 0.0001 ? '' : ' noot') + '"><b>'
        + (tot.otHours > 0.0001 ? tot.otHours.toFixed(2) : '—') + '</b></td>'
        + '<td class="num f-gross"><b>' + money(tot.gross) + '</b></td><td class="act"></td></tr>'
@@ -15075,7 +15098,7 @@ syncControls();
   var btn = document.getElementById('appRefresh');
   if (!btn) return;
   document.getElementById('appBuild').textContent = APP_BUILD;
-  btn.onclick = function(){
+  var fetchNewest = function(){
     if (navigator.onLine === false){ toast('No connection, so there is nothing new to fetch.'); return; }
     btn.disabled = true;
     var gone = false;
@@ -15086,6 +15109,46 @@ syncControls();
         .then(function(r){ return r && r.update(); }).then(go, go);
     } catch(e){ go(); }
   };
+  btn.onclick = fetchNewest;
+
+  /* The same thing by pulling the page down from the top, which is where a thumb goes first.
+     A home-screen app on an iPhone has no pull of its own. The Android app has nothing to
+     fetch, its page being inside it. */
+  if (ARRIVE) return;
+  var tip = document.getElementById('pullTip'), NEED = 110, from = null, far = 0;
+  /* A reload throws away anything typed and not yet saved, so it is only offered when
+     nothing is open to type into. */
+  var free = function(target){
+    if (btn.disabled || !state.configured || window.scrollY > 0) return false;
+    if (document.querySelector('.editor:not(.hide),.atsheet:not(.hide),.calfull:not(.hide),.shview:not(.hide),'
+      + '#scanBusy:not(.hide),#scanResult:not(.hide)')) return false;
+    var f = document.activeElement;
+    if (f && /^(INPUT|SELECT|TEXTAREA)$/.test(f.tagName)) return false;
+    for (var n = target; n && n !== document.body; n = n.parentElement) if (n.scrollTop > 0) return false;
+    return true;
+  };
+  var put = function(){ from = null; far = 0; tip.classList.remove('show', 'ready'); };
+  window.addEventListener('touchstart', function(e){
+    put();
+    if (e.touches.length === 1 && free(e.target)) from = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+  }, { passive: true });
+  window.addEventListener('touchmove', function(e){
+    if (!from) return;
+    var dx = e.touches[0].clientX - from.x, dy = e.touches[0].clientY - from.y;
+    // Sideways, upwards or a second finger is some other gesture.
+    if (e.touches.length !== 1 || window.scrollY > 0 || (!far && Math.abs(dx) > Math.abs(dy))){ put(); return; }
+    far = dy;
+    var ready = far >= NEED;
+    tip.classList.toggle('show', far > 30);
+    tip.classList.toggle('ready', ready);
+    tip.textContent = ready ? '\u21bb Release to refresh' : '\u2193 Pull to refresh';
+  }, { passive: true });
+  window.addEventListener('touchend', function(){
+    var go = from && far >= NEED;
+    put();
+    if (go) fetchNewest();
+  });
+  window.addEventListener('touchcancel', put);
 })();
 
 /* ============================ scan a time card ============================
