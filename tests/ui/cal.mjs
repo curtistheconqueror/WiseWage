@@ -41,6 +41,8 @@ async function boot(ctx, seed, at='2026-08-11T17:00:00Z'){
   },[KEY,seed]);
   await p.clock.install({time:new Date(at)});
   await p.goto('http://localhost:8102/'); await p.waitForTimeout(400); await openAll(p);
+  // The calendar draws on the next render after its section opens, so wait for it rather than guess.
+  await p.waitForSelector('.calmon');
   return p;
 }
 // Period anchored Sun Aug 2 2026, 14 days -> Aug 2–15, payday +13 = Fri Aug 28. $38/hr, weekly 40h.
@@ -169,7 +171,7 @@ ok('rows total is unchanged by calendar entries', res.includes('8.00 h — gross
 ok('no real shifts were created', (await p.evaluate(()=>JSON.parse(localStorage.getItem('payclock.v1')).sessions.length))===0);
 
 console.log('\n━━ Survives a reload ━━');
-await p.reload(); await p.waitForTimeout(500); await openAll(p); await p.waitForTimeout(300);
+await p.reload(); await p.waitForTimeout(500); await openAll(p); await p.waitForSelector('.calval');
 ok('hours still there', (await val(p,'2026-08-10'))==='$380' && (await saved(p))['2026-08-10']===10, JSON.stringify(await saved(p)));
 ok('totals still there', (await p.textContent('#qCalSums')).includes('57.25 h'), await p.textContent('#qCalSums'));
 
