@@ -3375,6 +3375,16 @@ group('Robustness');
   /* 5 x 8 typed = 40, then Friday: holiday pay does not push anything into overtime. */
   r = E.calendarPlan([d(20, 8), d(21, 8), d(22, 8), d(23, 8), d(24, 8)], c, c, 'accrue', 8, real).byDay;
   ok('holiday hours are not overtime hours', Object.values(r).every(x => x.otHours === 0));
+
+  /* Sun Dec 27 2026 to Sat Jan 9 2027 is one pay period: typing only December days must still
+     count a January holiday that falls in it. */
+  const ny = { ...c, periodAnchor: '2026-12-27', workDays: [true,true,true,true,true,true,true],
+               holidays: [{ id: 'ny', name: "New Year's Day", rule: { kind: 'md', month: 0, day: 1 }, on: true, ot: false }] };
+  const days = ['2026-12-31', '2027-01-02'].map(ymd => ({ ymd, hours: 8 }));
+  const both = E.calendarPlan(days, ny, ny, 'accrue', 8, real).byDay['2027-01-01'];
+  const dec = E.calendarPlan(days.slice(0, 1), { ...ny, holidayNeedsAdjacent: false }, ny, 'accrue', 8, real).byDay['2027-01-01'];
+  ok('a New Year holiday counts with both sides typed', both && both.holHours === 8);
+  ok('and with only December typed', dec && dec.holHours === 8, JSON.stringify(dec));
 }
 
 /* ================== the calendar: worked days from the log, the rest typed ================== */

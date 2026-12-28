@@ -249,7 +249,7 @@ console.log('\n━━ A whole period of vacation says so ━━');
     const v = calAt(); v.y = 2026; v.m = m; drawCal();
     return all.concat([...document.querySelectorAll('.calcell.vac')].map(c => c.dataset.d));
   }, []));
-  ok('the calendar marks every rostered day', marked.length === 10, String(marked.length));
+  ok('the calendar marks every rostered day', new Set(marked).size === 10, String(new Set(marked).size));
   ok('starting the Sunday it began', marked.indexOf('2026-09-20') > -1, marked.join(' '));
   ok('and ending the Thursday it ran out', marked.indexOf('2026-10-01') > -1);
   ok('leaving the unrostered days alone', marked.indexOf('2026-09-25') < 0

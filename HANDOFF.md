@@ -4,7 +4,7 @@
 architecture.** This file is the current state and the road ahead. `PLAN.md` is the
 professions/multi-job design and has not changed.
 
-Current build: **v109**. 18 guards, 1053 engine assertions, 84 UI suites. All three run in CI on every push.
+Current build: **v109**. 18 guards, 1055 engine assertions, 84 UI suites. All three run in CI on every push.
 
 ---
 
@@ -406,6 +406,16 @@ holidays, listing the viewed year's even when nothing was logged in it. `tests/u
 three years at 320 and 390 px to hold this.
 
 ---
+
+- **One pay period is picked out** on the grid (`calSelected`): the last one touched if on
+  screen, else today's, else mid-month. The card's arrows (`calPeriodStep`) walk the periods and
+  turn the month only when the next one would not all be on it. The grid is always six full
+  weeks, neighbours' days included, so a period is never cut at a month end.
+- **"What if I work all my days?"** types hours into the period's rostered days still to come
+  (`calFillable`, which leans on `restOfPeriod`, so leave, absences and worked time come off).
+  Holidays are left to the holiday rule. When nothing is left to fill, the same button clears
+  that period's what-ifs, on a second tap.
+- The full-screen header is sticky: the ✕ used to scroll under the iPhone's clock.
 
 ## The holiday rule
 
