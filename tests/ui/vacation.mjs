@@ -107,8 +107,7 @@ ok('no Friday or Saturday among them',
    JSON.stringify(rows.filter(r=>r.cls.includes('vacrowlog')).map(r=>r.day)));
 
 console.log('\n━━ Highlighted on the calendar ━━');
-await p.evaluate(()=>{ document.getElementById('qCalOn').checked=true;
-  document.getElementById('qCalOn').dispatchEvent(new Event('change',{bubbles:true})); });
+await p.evaluate(()=>{ document.getElementById('calc').classList.add('open'); const v = calAt(); v.y = 2026; v.m = 8; drawCal(); });
 await p.waitForTimeout(600);
 const cal = await p.evaluate(()=>{
   const on=[...document.querySelectorAll('.calcell.vac')].map(c=>c.dataset.d);
@@ -245,8 +244,11 @@ console.log('\n━━ A whole period of vacation says so ━━');
   const week = (await pv.textContent('#wDet')).replace(/\s+/g, ' ');
   ok('the week tile says vacation too', /vacation/i.test(week), week.trim());
 
-  const marked = await pv.evaluate(() =>
-    [...document.querySelectorAll('.calcell.vac')].map(c => c.dataset.d));
+  /* One month is on screen at a time, so look at both the vacation covers. */
+  const marked = await pv.evaluate(() => [8, 9].reduce((all, m) => {
+    const v = calAt(); v.y = 2026; v.m = m; drawCal();
+    return all.concat([...document.querySelectorAll('.calcell.vac')].map(c => c.dataset.d));
+  }, []));
   ok('the calendar marks every rostered day', marked.length === 10, String(marked.length));
   ok('starting the Sunday it began', marked.indexOf('2026-09-20') > -1, marked.join(' '));
   ok('and ending the Thursday it ran out', marked.indexOf('2026-10-01') > -1);

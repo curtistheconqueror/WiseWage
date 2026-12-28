@@ -51,7 +51,7 @@ const E = new Function(m[1] + `
            forgottenShift, FORGOT_FALLBACK_H, shiftShape,
            schedOutAt, autoOutAt, runawayOutAt, shiftCutAt, otAskUntil, RUNAWAY_H,
            schedDrift, SCHED_DRIFT_MIN,
-           timesOn, splitOn, splitSpan, schedHoursOn, schedEndMs, calendarPay, stubKind, parseStubText, stubPlan, restOfPeriod,
+           timesOn, splitOn, splitSpan, schedHoursOn, schedEndMs, calendarPlan, stubKind, parseStubText, stubPlan, restOfPeriod,
            pctSplit, itemBasis,
            fedNotWithheld, netBreakdown, periodNetView,
            TAX_YEAR, TAX2026, bracketTax, fedWithholding };
@@ -3363,18 +3363,76 @@ group('Robustness');
 
   /* The calendar: typing hours on Christmas is working it. */
   const real = { sessions: [], now: at(11, 23, 9) };
-  const price = days => E.calendarPay(days, c, 'accrue', 8, real).byDay;
+  const price = days => E.calendarPlan(days, c, c, 'accrue', 8, real).byDay;
   const d = (day, hours) => ({ ymd: '2026-12-' + day, hours });
   let r = price([d(24, 8), d(25, 8)]);
   ok('calendar adds 8 h holiday to the 8 typed', r['2026-12-25'].hours === 16 && r['2026-12-25'].holHours === 8
      && Math.abs(r['2026-12-25'].gross - 640) < 0.001, JSON.stringify(r['2026-12-25']));
   ok('nothing on a day off left blank', !price([d(24, 8)])['2026-12-25']);
   const thx = { ...c, holidays: [{ id: 't', name: 'Thanksgiving', rule: { kind: 'md', month: 11, day: 24 }, on: true, ot: false }] };
-  r = E.calendarPay([d(23, 8)], thx, 'accrue', 8, real).byDay;
+  r = E.calendarPlan([d(23, 8)], thx, thx, 'accrue', 8, real).byDay;
   ok('a scheduled holiday left blank is still paid', r['2026-12-24'] && r['2026-12-24'].holHours === 8, JSON.stringify(r['2026-12-24']));
   /* 5 x 8 typed = 40, then Friday: holiday pay does not push anything into overtime. */
-  r = E.calendarPay([d(20, 8), d(21, 8), d(22, 8), d(23, 8), d(24, 8)], c, 'accrue', 8, real).byDay;
+  r = E.calendarPlan([d(20, 8), d(21, 8), d(22, 8), d(23, 8), d(24, 8)], c, c, 'accrue', 8, real).byDay;
   ok('holiday hours are not overtime hours', Object.values(r).every(x => x.otHours === 0));
+}
+
+/* ================== the calendar: worked days from the log, the rest typed ================== */
+{
+  const c = { ...E.DEFAULTS, rate: 25, otMultiplier: 1.5, otMode: 'eight40', weeklyThreshold: 40, lunchMins: 30,
+              periodLengthDays: 14, periodAnchor: '2026-11-08', workDays: [true, true, true, true, true, false, false],
+              schedStart: '14:00', schedEnd: '22:30', holidays: [], banks: [], daysOff: [], vacations: [] };
+  const at = (day, h, m = 0) => +new Date(2026, 11, day, h, m);
+  const shift = (day, to = 22.5) => ({ id: 's' + day, start: at(day, 14), end: at(day, 0) + to * 3600e3 });
+  const typed = (day, hours) => ({ ymd: '2026-12-' + day, hours });
+  const real = { sessions: [shift(20), shift(21), shift(22), shift(23)], now: at(24, 9) };
+  const plan = (days, style = 'accrue', pay = c) => E.calendarPlan(days, c, pay, style, 8, real);
+
+  let r = plan([typed(24, 8)]);
+  ok('a worked day comes from the log, lunch and all', r.actual['2026-12-20'] && r.byDay['2026-12-20'].hours === 8
+     && Math.abs(r.byDay['2026-12-20'].gross - 200) < 0.001, JSON.stringify(r.byDay['2026-12-20']));
+  ok('a typed day is priced beside it', !r.actual['2026-12-24'] && Math.abs(r.byDay['2026-12-24'].gross - 200) < 0.001);
+  ok('typed hours on a worked day are ignored', plan([typed(20, 12)]).byDay['2026-12-20'].hours === 8);
+  r = plan([typed(24, 8), typed(26, 8)]);
+  ok('the week already logged carries the typed days into overtime',
+     r.byDay['2026-12-26'].otHours === 8 && Math.abs(r.byDay['2026-12-26'].gross - 300) < 0.001, JSON.stringify(r.byDay['2026-12-26']));
+  const p = Object.values(r.byPeriod).find(x => x.hours > 0);
+  ok('the period adds both up', p.hours === 48 && Math.abs(p.gross - 1300) < 0.001, JSON.stringify([p.hours, p.gross]));
+  const worked = E.sumRange(E.buildLedger(real.sessions, c).parts, at(20, 0), at(34, 0)).gross;
+  ok('and worked days match the clock screen to the cent',
+     Math.abs(Object.values(plan([]).byPeriod).reduce((t, x) => t + x.gross, 0) - worked) < 0.001);
+  const whatIf = { ...c, rate: 40, rateHistory: [] };
+  r = plan([typed(24, 8)], 'accrue', whatIf);
+  ok('a what-if rate prices typed days only', Math.abs(r.byDay['2026-12-24'].gross - 320) < 0.001
+     && Math.abs(r.byDay['2026-12-20'].gross - 200) < 0.001);
+  r = plan([typed(24, 10)], 'daily');
+  ok('past 8 h a day applies to the typed day', r.byDay['2026-12-24'].otHours === 2 && r.byDay['2026-12-20'].otHours === 0);
+  const hc = { ...c, holidays: [{ id: 't', name: 'Thursday Day', rule: { kind: 'md', month: 11, day: 24 }, on: true, ot: false }] };
+  const held = now => E.calendarPlan([typed(27, 8)], hc, hc, 'accrue', 8, { sessions: [shift(23)], now }).byDay['2026-12-24'];
+  ok('yesterday\'s holiday still counts while the next rostered day is ahead', held(at(25, 9))?.holHours === 8);
+  ok('and is gone once that day has passed unworked', !E.calendarPlan([], hc, hc, 'accrue', 8, { sessions: [shift(23)], now: at(29, 9) }).byDay['2026-12-24']);
+  /* The uplift on a logged shift carries premiums and per-shift rate changes: the plan must
+     equal the same week with that earlier day actually logged. */
+  {
+    const week = extra => [21, 22, 23, 24, 25].map(d => ({ ...shift(d), ...extra }));
+    const as = { id: 'x', start: at(20, 14), end: at(20, 22), adj: { noLunch: true } };
+    const night = { ...c, premiums: [{ id: 'p', name: 'Night', rate: 4, from: '18:00', to: '06:00' }] };
+    for (const [name, cfg, extra, pay] of [['a night premium', night, {}], ['a shift differential', c, { adj: { diff: 4 } }],
+         ['a shift multiplier', c, { adj: { mult: 1.5 } }], ['a what-if rate', night, {}, { ...night, rate: 40, rateHistory: [] }]]){
+      const logged = week(extra);
+      const plan = E.calendarPlan([typed(20, 8)], cfg, pay || cfg, 'accrue', 8, { sessions: logged, now: at(27, 9) });
+      const truth = E.buildLedger(logged.concat(as), cfg).parts.filter(x => x.sessionId !== 'x')
+                     .reduce((t, x) => t + x.gross, 0);
+      const got = ['21', '22', '23', '24', '25'].reduce((t, d) => t + plan.byDay['2026-12-' + d].gross, 0);
+      ok('earlier typed day, ' + name + ': logged shifts match the ledger',
+         plan.byDay['2026-12-25'].otHours === 8 && Math.abs(got - truth) < 0.001, got.toFixed(2) + ' vs ' + truth.toFixed(2));
+    }
+  }
+  /* Sunday typed, Monday to Friday logged: the 40 h line is crossed on the logged Friday. */
+  const later = E.calendarPlan([typed(20, 8)], c, c, 'accrue', 8, { sessions: [21, 22, 23, 24, 25].map(d => shift(d)), now: at(27, 9) });
+  const all = Object.values(later.byPeriod).find(x => x.hours > 0);
+  ok('an earlier typed day still brings the overtime it causes',
+     all.hours === 48 && all.otHours === 8 && Math.abs(all.gross - 1300) < 0.001, JSON.stringify([all.hours, all.otHours, all.gross]));
 }
 
 /* ================== the cheque this period is on course for ================== */

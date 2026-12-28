@@ -131,17 +131,16 @@ ok('the pay-period tile agrees', (await p.textContent('#permoney')).includes('60
    await p.textContent('#permoney'));
 
 console.log('\n━━ On the calendar ━━');
-await p.evaluate(()=>document.getElementById('calc').classList.add('open'));
+await p.evaluate(()=>{ document.getElementById('calc').classList.add('open'); const v = calAt(); v.y = 2026; v.m = 0; drawCal(); });
 await p.waitForTimeout(400);
 ok('the day is marked', await p.evaluate(()=>
    document.querySelector('.calcell[data-d="2026-01-19"]')?.classList.contains('off')));
 ok('carrying its name', (await p.getAttribute('.calcell[data-d="2026-01-19"]','data-off'))==='MLK Day',
    await p.getAttribute('.calcell[data-d="2026-01-19"]','data-off'));
-await p.locator('.calcell[data-d="2026-01-19"] input').scrollIntoViewIfNeeded();
-await p.locator('.calcell[data-d="2026-01-19"] input').click(); await p.waitForTimeout(300);
-ok('tapping it says which day it is', (await p.textContent('#qCalRule')).includes('MLK Day'),
-   await p.textContent('#qCalRule'));
-await p.locator('.calcell[data-d="2026-01-19"] input').blur(); await p.waitForTimeout(200);
+await p.click('.calcell[data-d="2026-01-19"]'); await p.waitForTimeout(300);
+ok('tapping it says which day it is', (await p.textContent('#calDayTag')).includes('MLK Day'),
+   await p.textContent('#calDayTag'));
+await p.click('#calDone');
 
 console.log('\n━━ Scheduling a sick day ahead of time ━━');
 await p.click('#offAdd'); await p.waitForTimeout(300);

@@ -4,7 +4,7 @@
 architecture.** This file is the current state and the road ahead. `PLAN.md` is the
 professions/multi-job design and has not changed.
 
-Current build: **v107**. 18 guards, 1038 engine assertions, 83 UI suites. All three run in CI on every push.
+Current build: **v108**. 18 guards, 1053 engine assertions, 84 UI suites. All three run in CI on every push.
 
 ---
 
@@ -92,6 +92,21 @@ every one first presented as a money bug:
 
 If a test fails on a timing or money assertion, check contention first, then look for a
 stale read, before touching the engine.
+
+---
+
+## The Android test app (android/)
+
+The web page packaged in a small native app, so it can ask "You're at work. Clock in?" when the
+phone arrives at a saved spot. See `android/README.md` for install, privacy and signing.
+
+- The page knows it is inside the app by `window.WiseWageAndroid` (`ARRIVE`). Every arrival screen
+  is gated on it, so browsers and the iPhone Home Screen app are unchanged.
+- The phone never tells the page where it is. The page tells the phone only: clocked in or not,
+  and each weekday's start.
+- `tests/ui/atwork.mjs` covers the page side with a stand-in bridge. **The native side (permissions,
+  geofence, notification) can only be tested on a real Android phone.**
+- `.github/workflows/android.yml` builds the APK and posts it to the `android-test` pre-release.
 
 ---
 
@@ -306,8 +321,8 @@ period so far. NET is the **paycheck the period is on course for**, with "expect
 beneath: `restOfPeriod()` (engine) adds the standard hours still to come to the real log, so it
 starts at 80 h and every fixed deduction comes off in full. A rostered day that has ended is
 judged on the log; booked paid leave and holidays fill their own day; anything recorded as an
-absence ("Call off or schedule off?", or FMLA) comes off ahead of time.
-"Call off or schedule off?" lists the leave balances first (sick elective, floater, with what is left),
+absence ("Call or Schedule off?", or FMLA) comes off ahead of time.
+"Call or Schedule off?" lists the leave balances first (sick elective, floater, with what is left),
 then unexcused and excused absence; a balance books a paid day through the same
 `dayOffProblem()` rule as the Paid days off card. A sick elective is straight and earns no
 overtime credit; a floater does. Stored balances still named "Sick day" or "Floating holiday"
@@ -367,6 +382,23 @@ dropped if they punch out before it ends.
 
 Not done: the time-card scanner reads a split day as two separate shifts, and the first-run
 setup does not ask about either option.
+
+---
+
+## The calendar (v108)
+
+One month at a time, turned with the arrows or a sideways swipe. There is deliberately no
+scrolling list of months: that is what walked years into the past under iOS momentum.
+
+It lives in the Calculator section. The payday line on the clock card opens it full screen
+(`#openCal` → `#calFull`); `#qCalBody` is **moved** between the two places, so there is one
+calendar, not two. It is always on; `calCal.on` is no longer read.
+
+`calendarPlan()` (engine) is the only source of its figures. A day with a logged or running
+shift is **worked**: priced by the real ledger with the real settings, so it matches the clock
+screen, and whatever was typed there is ignored (not deleted). Any other day with typed hours
+is **planned**: a synthetic shift at the scheduled start, lunch not deducted, priced on top of
+the log so weekly overtime lands where it really would. Tapping the month name shows the year.
 
 ---
 
