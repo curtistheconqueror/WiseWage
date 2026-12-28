@@ -4,7 +4,7 @@
 architecture.** This file is the current state and the road ahead. `PLAN.md` is the
 professions/multi-job design and has not changed.
 
-Current build: **v110**. 18 guards, 1059 engine assertions, 85 UI suites. All three run in CI on every push.
+Current build: **v111**. 18 guards, 1065 engine assertions, 86 UI suites. All three run in CI on every push.
 
 ---
 
@@ -627,3 +627,11 @@ session** — the app is on the owner's machine and not in this repository.
   editor, sheet, full-screen view or scan is open, or a field has focus, because a reload throws
   away anything not yet saved. Off in the Android app.
 
+## The month's earnings line (v111)
+
+`#monthLine`, under the week rows in Pay period progress. `monthPay` (engine) takes the month the
+current period is **paid** in and adds up every period paid that month: a period that is over
+counts what was logged, the running and later ones add the schedule still to come
+(`restOfPeriod(..., whole)`). Each cheque is listed under the total so a period with shifts
+missing from the log is visible. Gross in both views. In a what-if or month estimate, a holiday
+now takes the whole of a shift longer than 8 h, as booked leave does. Test: `tests/ui/monthpay.mjs`.

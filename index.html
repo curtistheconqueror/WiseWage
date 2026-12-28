@@ -1204,6 +1204,12 @@
 
   /* ---- period progress ---- */
   #progress{--ca:var(--ok)}
+  .monthline{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:4px 0 14px;
+    padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--ink) 6%,transparent)}
+  .monthline b{display:block;font-size:14px}
+  .monthline span{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+  .monthline .amt{text-align:right}
+  .monthline strong{font-size:19px;font-variant-numeric:tabular-nums;white-space:nowrap}
   .cume{text-align:center;padding:6px 0 18px}
   .cumelbl{color:var(--muted);font-size:11px;letter-spacing:2.2px;text-transform:uppercase;font-weight:800}
   .cumeval{font-size:clamp(34px,9.5vw,50px);font-weight:800;line-height:1.1;margin:9px 0 4px;
@@ -2141,6 +2147,10 @@
       <div class="cumesub" id="cumeSub">0.00 h</div>
     </div>
     <div class="weeks" id="weeks"></div>
+    <div class="monthline" id="monthLine">
+      <div><b id="monthLbl"></b><span id="monthSub"></span></div>
+      <div class="amt"><strong id="monthVal"></strong><span>projected</span></div>
+    </div>
     <div class="otbar">
       <div class="lbl"><span id="p80Lbl">Toward 80 h</span><span id="p80Num"></span></div>
       <div class="bar"><i class="reg" id="p80Reg"></i><i class="otf" id="p80Ot"></i></div>
@@ -5312,11 +5322,34 @@ function restOfPeriod(sessions, cfg, absences, period, nowMs, whole){
   });
   return due.filter(function(x){
     if (!hol[x.day]) return true;
-    var h = (x.end - x.start - (x.gap || 0)) / HOUR_MS - hol[x.day];
+    var len = (x.end - x.start - (x.gap || 0)) / HOUR_MS;
+    if (whole && hol[x.day] >= Math.min(len, 8) - 0.01) return false;
+    var h = len - hol[x.day];
     delete x.split;
     x.end = x.start + h * HOUR_MS;
     return h >= 0.01;
   });
+}
+
+/* ---- what a month's paycheques come to ----
+   The month is the one the current period is paid in, since that is when the money arrives.
+   A period already over counts what was logged. The one running, and any still to come, add
+   the scheduled shifts not yet worked. */
+function monthPay(sessions, cfg, absences, period, nowMs){
+  var y = period.payDate.getFullYear(), m = period.payDate.getMonth();
+  var at = function(k){ return periodInfo(+addDays(ymd(cfg.periodAnchor), k * cfg.periodLengthDays), cfg); };
+  var same = function(p){ return p.payDate.getFullYear() === y && p.payDate.getMonth() === m; };
+  var list = [period], i;
+  for (i = 1; i < 40 && same(at(period.index - i)); i++) list.unshift(at(period.index - i));
+  for (i = 1; i < 40 && same(at(period.index + i)); i++) list.push(at(period.index + i));
+  var out = { year: y, month: m, gross: 0, checks: [] };
+  list.forEach(function(p){
+    var rest = p.endMs <= nowMs ? [] : restOfPeriod(sessions, cfg, absences, p, nowMs, true);
+    var gross = sumRange(buildLedger(sessions.concat(rest), cfg).parts, p.startMs, p.endMs).gross;
+    out.gross += gross;
+    out.checks.push({ payDate: p.payDate, gross: gross });
+  });
+  return out;
 }
 
 /* ---- the make-up balance ----
@@ -7210,7 +7243,7 @@ var APP_NAME = 'WiseWage';
 /* Shown in the footer so "am I actually running the new build?" is answerable without
    guessing from whether a feature looks different. Must match CACHE in sw.js; a test
    asserts it, because a version marker that lies is worse than none. */
-var APP_BUILD = 'v110';
+var APP_BUILD = 'v111';
 var APP_ID   = 'wisewage';
 var APP_IDS  = { wisewage: 1, 'pay-clock': 1 };
 
@@ -9040,6 +9073,29 @@ function saveYtdBase(){
 
 /* Pay-period progress: what each week contributed, and the running period total that
    never resets mid-period — the number that keeps climbing until payday. */
+/* The month's total, under the weeks. Gross in both views: it is a total to plan against. */
+function paintMonthLine(period, now){
+  var on = jobModel() === 'clock';
+  show('monthLine', on);
+  if (!on) return;
+  var active = state.activeStart;
+  var m = cachedLedger('month', dataVer + '|' + state.activeJob + '|' + period.index + '|'
+                                + Math.floor(now / 60000), function(){
+    var all = jobSessions();
+    if (active) all = all.concat([liveSession('__mq', now)]);
+    return monthPay(all, state.cfg, jobAbsences(), period, now);
+  });
+  var extra = extraLunchMoney(), nc = netCfg();
+  var each = m.checks.map(function(c){
+    return MON[c.payDate.getMonth()] + ' ' + c.payDate.getDate() + ' ' + money(c.gross - extra, 0);
+  });
+  el('monthLbl').textContent = MONTHS_FULL[m.month] + ' earnings';
+  // Each cheque is listed, so a pay period with shifts missing from the log shows itself.
+  el('monthSub').textContent = (nc.enabled && nc.configured ? 'Gross \u00b7 ' : '')
+    + each.join(' + ');
+  el('monthVal').textContent = money(m.gross - extra * m.checks.length);
+}
+
 function renderProgress(ledger, period, now){
   var cfg = state.cfg;
   var cume = sumRange(ledger.parts, period.startMs, period.endMs);
@@ -9086,6 +9142,7 @@ function renderProgress(ledger, period, now){
     cursor = to;
   }
   document.getElementById('weeks').innerHTML = html;
+  paintMonthLine(period, now);
 
   /* Progress toward the period's eighty-hour mark — or, under 8 and 40, toward the forty
      STRAIGHT-TIME hours of the current week, which is the rule actually in force. Leaving
