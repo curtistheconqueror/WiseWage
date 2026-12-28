@@ -3474,6 +3474,18 @@ group('Robustness');
      run([], at(15, 8), paid).hours);
   const long = Object.assign({}, c, { schedStart: '13:00', schedEnd: '01:00' });
   ok('a long rostered day still counts as its share of eighty', near(run([], at(15, 8), long).hours, 80));
+
+  /* The calendar's what-if asks for the whole shift, not the cheque's share of forty a week. */
+  const plan = (cfg, abs = []) => E.restOfPeriod([], cfg, abs, per, at(15, 8), true)
+    .map(x => (x.end - x.start - (x.gap || 0)) / 3600e3);
+  const sum = a => a.reduce((t, h) => t + h, 0);
+  const tens = Object.assign({}, c, { workDays: [false, true, true, true, true, true, false], schedStart: '08:00', schedEnd: '18:00', lunchMins: 0 });
+  ok('what-if: ten 10 h days are 100 h', plan(tens).length === 10 && near(sum(plan(tens)), 100), plan(tens).join());
+  const sixDays = Object.assign({}, c, { workDays: [false, true, true, true, true, true, true] });
+  ok('what-if: a six-day week is 96 h', plan(sixDays).length === 12 && near(sum(plan(sixDays)), 96), plan(sixDays).join());
+  const gone = [{ date: '2026-11-19', hours: 8, kind: 'sick' }], part = [{ date: '2026-11-19', hours: 4, kind: 'left' }];
+  ok('what-if: a day booked off is off, even on a 10 h shift', near(sum(plan(tens, gone)), 90), sum(plan(tens, gone)));
+  ok('what-if: part of a day off comes off the shift', near(sum(plan(tens, part)), 96), sum(plan(tens, part)));
   const thx = Object.assign({}, c, { holidays: E.holidaysFromCatalog(['thanks']) });
   ok('a paid holiday takes the place of that day, not adds to it', near(run([], at(15, 8), thx).hours, 80) && near(run([], at(15, 8), thx).gross, 2000),
      [run([], at(15, 8), thx).hours, run([], at(15, 8), thx).gross]);

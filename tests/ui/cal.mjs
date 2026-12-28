@@ -288,7 +288,7 @@ let h = await saved(p);
 ok('fills the scheduled days still to come', ['2026-08-11','2026-08-12','2026-08-13'].every(k=>h[k]===8), JSON.stringify(h));
 ok('and no others', Object.keys(h).length===4 && !h['2026-08-07'] && !h['2026-08-09'] && !h['2026-08-14'], JSON.stringify(h));
 ok('total counts them', (await p.textContent('#qCalSums')).includes('31.5 h'), await p.textContent('#qCalSums'));
-ok('the button now offers to clear', (await p.textContent('#qCalFill')).includes('Clear this period'));
+ok('the button now offers to clear', (await p.textContent('#qCalFill')).includes('planned hours'), await p.textContent('#qCalFill'));
 await p.click('#qCalFill');
 ok('one tap only arms it', (await p.textContent('#qCalFill')).includes('Tap again') && (await saved(p))['2026-08-11']===8);
 await p.click('#qCalFill'); await p.waitForTimeout(150);
@@ -297,6 +297,19 @@ ok('second tap clears this period only', Object.keys(h).length===1 && h['2026-08
 await p.click('#qPerPrev');
 ok('a finished period has nothing to fill', await p.isDisabled('#qCalFill'));
 ok('no shifts were created', (await p.evaluate(()=>JSON.parse(localStorage.getItem('payclock.v1')).sessions.length))===1);
+
+console.log('\n━━ A week longer than 40 hours ━━');
+await p.close();
+ctx = await b.newContext(PHONE);
+/* Mon–Fri 08:00–18:00, no lunch. Aug 2–15 has ten such days; today is Sun Aug 2. */
+p = await boot(ctx, {...base, cfg:{...base.cfg, workDays:[false,true,true,true,true,true,false], schedStart:'08:00', schedEnd:'18:00',
+  lunchMins:0, vacations:[{id:'v1',name:'Vacation',from:'2026-08-05',to:'2026-08-05',hours:8}]}}, '2026-08-02T12:00:00Z');
+await p.click('#qCalFill'); await p.waitForTimeout(200);
+h = await saved(p);
+ok('each day is the whole scheduled shift', Object.keys(h).length===9 && Object.values(h).every(v=>v===10), JSON.stringify(h));
+ok('a vacation day is left alone', !h['2026-08-05']);
+sums = await p.textContent('#qCalSums');
+ok('90 h worked and 8 h of vacation, with the overtime', sums.includes('98 h') && sums.includes('overtime'), sums);
 
 console.log('\n━━ The way out stays put ━━');
 await p.click('#openCal'); await p.waitForTimeout(300);

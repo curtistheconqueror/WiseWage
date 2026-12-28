@@ -5227,8 +5227,11 @@ function scheduleGaps(sessions, cfg, absences, fromMs, toMs, nowMs){
      Each rostered day is its share of the standard hours (8 h on a five-day week).
      A rostered day whose shift has ended is judged on what is in the log, so missing one
      takes it off. Today and the days ahead count in full, less what is already worked,
-     booked as paid leave, recorded as an absence, or covered by a paid holiday. */
-function restOfPeriod(sessions, cfg, absences, period, nowMs){
+     booked as paid leave, recorded as an absence, or covered by a paid holiday.
+
+   With `whole`, for the calendar's what-if, each day is its full scheduled shift instead,
+   however many hours that makes the week, and a day booked off is off altogether. */
+function restOfPeriod(sessions, cfg, absences, period, nowMs, whole){
   var std = Math.max(1, Math.round((cfg.periodLengthDays || 14) / 7) * 40);
   var days = [], d = midnight(period.startMs);
   while (+d < period.endMs){
@@ -5246,7 +5249,7 @@ function restOfPeriod(sessions, cfg, absences, period, nowMs){
   days.forEach(function(day){
     if (schedEndMs(cfg, day) <= nowMs) return;
     var sched = schedHoursOn(cfg, day);
-    var full = Math.min(share, sched > 0 ? sched : share);
+    var full = whole ? (sched > 0 ? sched : 8) : Math.min(share, sched > 0 ? sched : share);
     var at = hhmmToMin(timesOn(cfg, day).start);
     var from = day + (at == null ? 9 * 60 : at) * 60000;
     /* Worked against THIS rostered shift, told by when it started. The log's majority-day
@@ -5257,7 +5260,10 @@ function restOfPeriod(sessions, cfg, absences, period, nowMs){
       if (!(s.end > s.start) || off < -6 * HOUR_MS || off >= 18 * HOUR_MS) return;
       paidSpans(s, cfg).forEach(function(p){ worked += (p.end - p.start) / HOUR_MS; });
     });
-    var h = full - worked - (leave[day] || 0) - absenceHoursOn(absences, day);
+    var booked = (leave[day] || 0) + absenceHoursOn(absences, day);
+    // A vacation day is paid as 8 h: on a 10 h shift that leaves no 2 h to go in and work.
+    if (whole && booked >= Math.min(full, 8) - 0.01) return;
+    var h = full - worked - booked;
     if (h < 0.01) return;
     /* The hours go where the roster puts them, never "from now": looked at late in the day,
        eight hours from now run past midnight, off the end of the period or into tomorrow's
@@ -10601,7 +10607,7 @@ function calPeriodStep(by){
 function calFillable(per, data){
   var cc = calCfg(), sessions = jobSessions(), now = Date.now();
   if (state.activeStart) sessions = sessions.concat([liveSession('__active', now)]);
-  return restOfPeriod(sessions, state.cfg, jobAbsences(), per, now).map(function(x){
+  return restOfPeriod(sessions, state.cfg, jobAbsences(), per, now, true).map(function(x){
     var d = new Date(x.day), k = dkey(d.getFullYear(), d.getMonth(), d.getDate());
     return { ymd: k, hours: Math.round((x.end - x.start - (x.gap || 0)) / HOUR_MS * 100) / 100,
              hol: holidaysInYear(state.cfg, d.getFullYear()).some(function(h){ return h.key === k; }) };
@@ -10718,7 +10724,7 @@ function paintCalSum(data, per){
     + '</span><span class="s">Payday ' + fdateY(per.payDate) + '</span></div>'
     + '<button type="button" class="wcal-fill" id="qCalFill" data-mode="' + mode + '"'
     + (mode === 'none' ? ' disabled' : '') + '>'
-    + (mode === 'clear' ? 'Clear this period\u2019s what-ifs' : 'What if I work all my days?') + '</button>';
+    + (mode === 'clear' ? 'Clear this period\u2019s planned hours' : 'What if I work all my days?') + '</button>';
 }
 function calFill(btn){
   var data = calData(), per = calSelected(), h = calCfg().hours;
