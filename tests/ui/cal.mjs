@@ -59,11 +59,11 @@ ok('one month on screen', (await p.locator('.calmon').count())===1);
 ok('and it is this month', (await p.textContent('#qCalTitle'))==='August 2026', await p.textContent('#qCalTitle'));
 const gridInfo = await p.evaluate(()=>{
   const cells=[...document.querySelector('.calmon .calgrid').children];
-  let lead=0; while(cells[lead] && cells[lead].classList.contains('pad')) lead++;
+  let lead=0; while(cells[lead] && cells[lead].classList.contains('out')) lead++;
   return { lead };
 });
-ok('August 2026 starts with 6 blanks (Aug 1 is a Saturday)', gridInfo.lead===6, String(gridInfo.lead));
-ok('August has 31 day cells', (await p.locator('.calcell[data-d]').count())===31);
+ok('August 2026 starts with 6 days of July (Aug 1 is a Saturday)', gridInfo.lead===6, String(gridInfo.lead));
+ok('six whole weeks, 31 of them August', (await p.locator('.calcell[data-d]').count())===42 && (await p.locator('.calcell:not(.out)').count())===31);
 ok('today is marked', (await p.locator('.calcell.today').getAttribute('data-d'))==='2026-08-11');
 ok('pay period start Aug 2 is flagged', (await p.locator(day('2026-08-02')).getAttribute('class')).includes('pstart'));
 ok('payday Aug 14 is badged', (await p.locator('.calpay[data-p="2026-08-14"]').textContent())==='PAY');
@@ -85,7 +85,7 @@ ok('day shows its money', (await val(p,'2026-08-10'))==='$304', await val(p,'202
 ok('and is dashed as planned', (await p.locator(day('2026-08-10')).getAttribute('class')).includes('planned'));
 let sums = await p.textContent('#qCalSums');
 ok('period total under the month', sums.includes('$304.00') && sums.includes('8 h'), sums);
-ok('with its range and payday', sums.includes('Sun Aug 2') && sums.includes('Sat Aug 15') && sums.includes('Fri Aug 28, 2026'), sums);
+ok('with its range and payday', sums.includes('Aug 2 – Aug 15') && sums.includes('Fri Aug 28, 2026'), sums);
 await openDay(p, '2026-08-28');
 ok('a payday says what it pays', (await p.textContent('#calWorth')).includes('Payday for Sun Aug 2'), await p.textContent('#calWorth'));
 await p.click('#calDone');
@@ -142,7 +142,7 @@ ok('in either direction', JSON.stringify(await spots())===JSON.stringify(still),
 await p.click('#qCalNext'); await p.click('#qCalNext');
 await setHours(p, '2026-09-01', 8);
 sums = await p.textContent('#qCalSums');
-ok('the card follows the day just filled', sums.includes('Sun Aug 30') && sums.includes('Fri Sep 25, 2026'), sums);
+ok('the card follows the day just filled', sums.includes('Aug 30 – Sep 12') && sums.includes('Fri Sep 25, 2026'), sums);
 const swipe = dx => p.evaluate(dx => {
   const el = document.getElementById('qCalScroll'), t = x => new Touch({identifier:1, target:el, clientX:x, clientY:300});
   el.dispatchEvent(new TouchEvent('touchstart', {touches:[t(200)], bubbles:true}));
@@ -205,12 +205,42 @@ ok('second tap clears', Object.keys(await saved(p)).length===0 && (await p.locat
 
 console.log('\n━━ Calendar colours are themeable ━━');
 for (const tk of ['calbg','calgrid','calfill']) ok(tk+' swatch exists', (await p.locator(`input[data-tk="${tk}"]`).count())===1);
-const bg = () => p.evaluate(()=>getComputedStyle(document.querySelector('.calcell:not(.pad)')).backgroundColor);
+const bg = () => p.evaluate(()=>getComputedStyle(document.querySelector('.calcell:not(.pp)')).backgroundColor);
 ok('paper is black by default', (await bg())==='rgb(0, 0, 0)', await bg());
 await p.evaluate(()=>{ const i=document.querySelector('input[data-tk="calbg"]');
   i.value='#221133'; i.dispatchEvent(new Event('input',{bubbles:true})); });
 await p.waitForTimeout(300);
 ok('picking a colour repaints the calendar', (await bg())==='rgb(34, 17, 51)', await bg());
+
+console.log('\n━━ Nothing under the grid moves, across months and years ━━');
+await p.close();
+/* Holidays on, nothing logged at all, and every day of 2027 typed long, so the card carries its
+   longest line (overtime and holiday together) and next year has no shifts behind it. */
+const long = {};
+for (let t = Date.UTC(2027,0,1); t < Date.UTC(2028,0,1); t += 864e5) long[new Date(t).toISOString().slice(0,10)] = 12.25;
+const HOLS = [{id:'ny',name:"New Year's Day",rule:{kind:'md',month:0,day:1},on:true,ot:false},
+  {id:'tg',name:'Thanksgiving Day',rule:{kind:'nth',month:10,n:4,dow:4},on:true,ot:false}];
+for (const width of [320, 390]){
+  ctx = await b.newContext({...PHONE, viewport:{width,height:844}});
+  p = await boot(ctx, {...base, cfg:{...base.cfg, holidays:HOLS}, calCal:{show:'money',otStyle:'accrue',dailyAfter:8,hours:long}}, '2026-12-15T17:00:00Z');
+  const moved = await p.evaluate(()=>{
+    const sel=['#qCalShow','#qCalScroll','#qCalSums','#qCalHolBox','.wcal-more:not(#qCalHolBox)'];
+    const root=document.getElementById('qCalBody'), first=[], out=[];
+    for (const y of [2026,2027,2028]) for (let m=0;m<12;m++) for (const d of [1,15,28]){
+      const v=calAt(); v.y=y; v.m=m; v.focus=y+'-'+String(m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0'); drawCal();
+      const top=root.getBoundingClientRect().top;
+      sel.forEach((s,i)=>{ const t=Math.round(root.querySelector(s).getBoundingClientRect().top-top);
+        if (first[i]==null) first[i]=t; else if (Math.abs(t-first[i])>1) out.push(y+'-'+(m+1)+' '+s+' '+(t-first[i])); });
+    }
+    return out;
+  });
+  ok(`${width}px: nothing moves over three years`, moved.length===0, moved.slice(0,4).join(' | '));
+  const listed = await p.evaluate(()=>{ const v=calAt(); v.y=2028; v.m=0; drawCal(); return document.getElementById('qCalHols').textContent; });
+  ok(`${width}px: a year with no shifts still lists its holidays`, listed.includes('2028') && listed.includes("New Year's Day") && listed.includes('Thanksgiving')
+     && !listed.includes('BEFORE TRACKING'), listed);
+  await p.close();
+}
+p = await (await b.newContext(PHONE)).newPage();
 
 console.log('\n━━ Worked days come from the clock ━━');
 await p.close();
@@ -225,6 +255,69 @@ ok('the card adds worked and planned', (await p.textContent('#qCalSums')).includ
 await openDay(p, '2026-08-10');
 ok('a worked day is not edited here', !(await p.isVisible('#calHrs')) && (await p.textContent('#calDayTag')).includes('from your clock'));
 await p.click('#calDone');
+
+console.log('\n━━ One pay period picked out ━━');
+await p.close();
+ctx = await b.newContext(PHONE);
+p = await boot(ctx, {...base, cfg:{...base.cfg, workDays:[true,true,true,true,true,false,false], schedStart:'09:00', schedEnd:'17:30', lunchMins:30},
+  sessions:[{id:'a',start:at('10','09'),end:at('10','17')}], calCal:{show:'hours',otStyle:'accrue',dailyAfter:8,hours:{'2026-08-20':5}}});
+const picked = () => p.evaluate(()=>[...document.querySelectorAll('.calcell.pp')].map(c=>c.dataset.d));
+let pp = await picked();
+ok('the 14 days of this period', pp.length===14 && pp[0]==='2026-08-02' && pp[13]==='2026-08-15', pp.join());
+ok('the rest step back', +(await p.locator(day('2026-08-20')).evaluate(e=>getComputedStyle(e).opacity)) < 0.5);
+ok('arrows are thumb sized', (await p.locator('#qPerNext').boundingBox()).width>=44);
+await p.click('#qPerNext');
+pp = await picked();
+ok('› takes the next period', pp.length===14 && pp[0]==='2026-08-16' && (await p.textContent('#qCalSums')).includes('Aug 16 – Aug 29'), pp.join());
+ok('still on August', (await p.textContent('#qCalTitle'))==='August 2026');
+await p.click('#qPerNext');
+pp = await picked();
+ok('a period over the month end is whole', pp.length===14 && pp[0]==='2026-08-30' && pp[13]==='2026-09-12', pp.join());
+await p.click('#qPerPrev'); await p.click('#qPerPrev'); await p.click('#qPerPrev');
+ok('‹ walks back', (await p.textContent('#qCalSums')).includes('Jul 19 – Aug 1'), await p.textContent('#qCalSums'));
+ok('Today is live on another period', await p.isEnabled('#qCalToday'));
+await p.click('#qCalToday');
+ok('and comes back to this one', (await picked())[0]==='2026-08-02' && await p.isDisabled('#qCalToday'));
+await openDay(p, '2026-08-18'); await p.click('#calDone'); await p.waitForTimeout(150);
+ok('tapping a day picks its period', (await picked())[0]==='2026-08-16');
+
+console.log('\n━━ What if I work all my days? ━━');
+await p.click('#qCalToday');
+await p.click('#qCalFill'); await p.waitForTimeout(200);
+let h = await saved(p);
+ok('fills the scheduled days still to come', ['2026-08-11','2026-08-12','2026-08-13'].every(k=>h[k]===8), JSON.stringify(h));
+ok('and no others', Object.keys(h).length===4 && !h['2026-08-07'] && !h['2026-08-09'] && !h['2026-08-14'], JSON.stringify(h));
+ok('total counts them', (await p.textContent('#qCalSums')).includes('31.5 h'), await p.textContent('#qCalSums'));
+ok('the button now offers to clear', (await p.textContent('#qCalFill')).includes('planned hours'), await p.textContent('#qCalFill'));
+await p.click('#qCalFill');
+ok('one tap only arms it', (await p.textContent('#qCalFill')).includes('Tap again') && (await saved(p))['2026-08-11']===8);
+await p.click('#qCalFill'); await p.waitForTimeout(150);
+h = await saved(p);
+ok('second tap clears this period only', Object.keys(h).length===1 && h['2026-08-20']===5, JSON.stringify(h));
+await p.click('#qPerPrev');
+ok('a finished period has nothing to fill', await p.isDisabled('#qCalFill'));
+ok('no shifts were created', (await p.evaluate(()=>JSON.parse(localStorage.getItem('payclock.v1')).sessions.length))===1);
+
+console.log('\n━━ A week longer than 40 hours ━━');
+await p.close();
+ctx = await b.newContext(PHONE);
+/* Mon–Fri 08:00–18:00, no lunch. Aug 2–15 has ten such days; today is Sun Aug 2. */
+p = await boot(ctx, {...base, cfg:{...base.cfg, workDays:[false,true,true,true,true,true,false], schedStart:'08:00', schedEnd:'18:00',
+  lunchMins:0, vacations:[{id:'v1',name:'Vacation',from:'2026-08-05',to:'2026-08-05',hours:8}]}}, '2026-08-02T12:00:00Z');
+await p.click('#qCalFill'); await p.waitForTimeout(200);
+h = await saved(p);
+ok('each day is the whole scheduled shift', Object.keys(h).length===9 && Object.values(h).every(v=>v===10), JSON.stringify(h));
+ok('a vacation day is left alone', !h['2026-08-05']);
+sums = await p.textContent('#qCalSums');
+ok('90 h worked and 8 h of vacation, with the overtime', sums.includes('98 h') && sums.includes('overtime'), sums);
+
+console.log('\n━━ The way out stays put ━━');
+await p.click('#openCal'); await p.waitForTimeout(300);
+const close = () => p.locator('#calClose').boundingBox();
+const y0 = (await close()).y;
+await p.evaluate(()=>{ document.getElementById('calFull').scrollTop = 9999; }); await p.waitForTimeout(150);
+ok('✕ does not scroll away', (await p.evaluate(()=>document.getElementById('calFull').scrollTop))>0 && Math.abs((await close()).y - y0)<1,
+   String((await close()).y - y0));
 
 console.log(`\n${fails===0?'✅':'❌'}  ${fails===0?'all passed':fails+' failed'}`);
 await b.close(); srv.close();

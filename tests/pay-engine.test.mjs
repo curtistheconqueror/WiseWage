@@ -3375,6 +3375,16 @@ group('Robustness');
   /* 5 x 8 typed = 40, then Friday: holiday pay does not push anything into overtime. */
   r = E.calendarPlan([d(20, 8), d(21, 8), d(22, 8), d(23, 8), d(24, 8)], c, c, 'accrue', 8, real).byDay;
   ok('holiday hours are not overtime hours', Object.values(r).every(x => x.otHours === 0));
+
+  /* Sun Dec 27 2026 to Sat Jan 9 2027 is one pay period: typing only December days must still
+     count a January holiday that falls in it. */
+  const ny = { ...c, periodAnchor: '2026-12-27', workDays: [true,true,true,true,true,true,true],
+               holidays: [{ id: 'ny', name: "New Year's Day", rule: { kind: 'md', month: 0, day: 1 }, on: true, ot: false }] };
+  const days = ['2026-12-31', '2027-01-02'].map(ymd => ({ ymd, hours: 8 }));
+  const both = E.calendarPlan(days, ny, ny, 'accrue', 8, real).byDay['2027-01-01'];
+  const dec = E.calendarPlan(days.slice(0, 1), { ...ny, holidayNeedsAdjacent: false }, ny, 'accrue', 8, real).byDay['2027-01-01'];
+  ok('a New Year holiday counts with both sides typed', both && both.holHours === 8);
+  ok('and with only December typed', dec && dec.holHours === 8, JSON.stringify(dec));
 }
 
 /* ================== the calendar: worked days from the log, the rest typed ================== */
@@ -3464,6 +3474,18 @@ group('Robustness');
      run([], at(15, 8), paid).hours);
   const long = Object.assign({}, c, { schedStart: '13:00', schedEnd: '01:00' });
   ok('a long rostered day still counts as its share of eighty', near(run([], at(15, 8), long).hours, 80));
+
+  /* The calendar's what-if asks for the whole shift, not the cheque's share of forty a week. */
+  const plan = (cfg, abs = []) => E.restOfPeriod([], cfg, abs, per, at(15, 8), true)
+    .map(x => (x.end - x.start - (x.gap || 0)) / 3600e3);
+  const sum = a => a.reduce((t, h) => t + h, 0);
+  const tens = Object.assign({}, c, { workDays: [false, true, true, true, true, true, false], schedStart: '08:00', schedEnd: '18:00', lunchMins: 0 });
+  ok('what-if: ten 10 h days are 100 h', plan(tens).length === 10 && near(sum(plan(tens)), 100), plan(tens).join());
+  const sixDays = Object.assign({}, c, { workDays: [false, true, true, true, true, true, true] });
+  ok('what-if: a six-day week is 96 h', plan(sixDays).length === 12 && near(sum(plan(sixDays)), 96), plan(sixDays).join());
+  const gone = [{ date: '2026-11-19', hours: 8, kind: 'sick' }], part = [{ date: '2026-11-19', hours: 4, kind: 'left' }];
+  ok('what-if: a day booked off is off, even on a 10 h shift', near(sum(plan(tens, gone)), 90), sum(plan(tens, gone)));
+  ok('what-if: part of a day off comes off the shift', near(sum(plan(tens, part)), 96), sum(plan(tens, part)));
   const thx = Object.assign({}, c, { holidays: E.holidaysFromCatalog(['thanks']) });
   ok('a paid holiday takes the place of that day, not adds to it', near(run([], at(15, 8), thx).hours, 80) && near(run([], at(15, 8), thx).gross, 2000),
      [run([], at(15, 8), thx).hours, run([], at(15, 8), thx).gross]);
