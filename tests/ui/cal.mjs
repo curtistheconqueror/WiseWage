@@ -115,13 +115,31 @@ await openDay(p, '2026-08-14');
 await p.locator('#calHrs').pressSequentially('7.25', {delay:70});
 await p.clock.runFor(1500);
 ok('field keeps exactly what was typed', (await p.inputValue('#calHrs'))==='7.25', await p.inputValue('#calHrs'));
+/* iOS leaves the field focused when a button is tapped; .click() from script does the same. */
+const tapKeepingFocus = sel => p.evaluate(sel => { document.getElementById('calHrs').focus(); document.querySelector(sel).click();
+  return document.getElementById('calHrs').value; }, sel);
+let shown = await tapKeepingFocus('#calPlus');
+ok('+ repaints a focused field', shown==='7.75', shown);
+shown = await tapKeepingFocus('#calChips button[data-h="12"]');
+ok('so does a chip', shown==='12', shown);
+shown = await tapKeepingFocus('#calClearDay');
+ok('and Clear this day', shown==='', shown);
+await p.fill('#calHrs', '7.25');
 await p.click('#calDone');
 ok('and it counts', (await p.textContent('#qCalSums')).includes('57.25 h'), await p.textContent('#qCalSums'));
 
 console.log('\n━━ Turning the month: arrows and swipe ━━');
+/* August 2026 needs six weeks and September five; nothing below the grid may move. */
+const spots = () => p.evaluate(()=>['qCalShow','qCalScroll','qCalSums','qCalHolBox'].map(i=>Math.round(document.getElementById(i).getBoundingClientRect().top + scrollY)));
+ok('Today is quiet on this month', await p.isDisabled('#qCalToday'));
+const still = await spots();
 await p.click('#qCalNext');
 ok('› goes to September', (await p.textContent('#qCalTitle'))==='September 2026');
-ok('Back to today appears', await p.isVisible('#qCalToday'));
+ok('Today wakes up', await p.isEnabled('#qCalToday'));
+ok('turning the month moves nothing', JSON.stringify(await spots())===JSON.stringify(still), JSON.stringify([still, await spots()]));
+await p.click('#qCalPrev'); await p.click('#qCalPrev');
+ok('in either direction', JSON.stringify(await spots())===JSON.stringify(still), JSON.stringify([still, await spots()]));
+await p.click('#qCalNext'); await p.click('#qCalNext');
 await setHours(p, '2026-09-01', 8);
 sums = await p.textContent('#qCalSums');
 ok('the card follows the day just filled', sums.includes('Sun Aug 30') && sums.includes('Fri Sep 25, 2026'), sums);
@@ -140,7 +158,7 @@ ok('a wobble is not a swipe', (await p.textContent('#qCalTitle'))==='August 2026
 await p.evaluate(()=>{ const s=document.getElementById('qCalScroll'); for(let i=0;i<60;i++){ s.scrollTop=100; s.dispatchEvent(new Event('scroll')); } });
 ok('touching it a lot never moves the year', (await p.textContent('#qCalTitle'))==='August 2026' && (await p.locator('.calmon').count())===1);
 await p.click('#qCalNext'); await p.click('#qCalToday');
-ok('Back to today works', (await p.textContent('#qCalTitle'))==='August 2026' && !(await p.isVisible('#qCalToday')));
+ok('Today goes back', (await p.textContent('#qCalTitle'))==='August 2026' && await p.isDisabled('#qCalToday'));
 
 console.log('\n━━ The year ━━');
 await p.click('#qCalTitle');
@@ -159,6 +177,7 @@ ok('it opens full screen', await p.isVisible('#calFull') && await p.evaluate(()=
 ok('one calendar, moved not copied', (await p.locator('#qCalBody').count())===1 && (await p.locator('.calmon').count())===1);
 await setHours(p, '2026-08-15', 8);
 ok('and works there', (await val(p,'2026-08-15')).startsWith('$'));
+ok('a message shows over it', await p.evaluate(()=>+getComputedStyle(document.getElementById('toast')).zIndex > +getComputedStyle(document.getElementById('calFull')).zIndex));
 ok('nothing overflows sideways', (await p.evaluate(()=>document.getElementById('calFull').scrollWidth))<=391);
 await p.screenshot({path:join(TMP, 'cal-full.png')});
 await p.click('#calClose'); await p.waitForTimeout(300);

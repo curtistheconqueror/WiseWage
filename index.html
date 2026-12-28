@@ -578,8 +578,9 @@
   .wcal-title{flex:1;min-width:0;min-height:46px;padding:0;border:0;background:transparent;color:var(--ink);white-space:nowrap;
     font-family:inherit;font-size:clamp(18px,6vw,26px);font-weight:800;cursor:pointer}
   .wcal-title.pick::after{content:' \25BE';color:var(--acc);font-size:.6em}
-  .wcal .wcal-today{display:block;margin:6px auto 0;min-height:40px}
-  .wcal .seg.wcal-seg{display:flex;margin:10px 0}
+  .wcal-bar{display:flex;gap:8px;margin:10px 0}
+  .wcal .seg.wcal-seg{display:flex;flex:1;margin:0}
+  .wcal .wcal-today{flex:none;min-width:76px;min-height:44px;margin:0}
   .wcal .seg.wcal-seg button{flex:1;min-height:44px}
   .calwrap{touch-action:pan-y}
   .caldow,.calgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
@@ -1341,7 +1342,7 @@
   .stash b{color:var(--warn);display:block;margin-bottom:4px;font-size:14px}
   .foot{color:var(--muted);font-size:12.3px;text-align:center;margin-top:26px;line-height:1.7}
   .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);background:rgba(10,16,32,.95);border:1px solid var(--acc);
-    color:var(--ink);padding:11px 20px;border-radius:12px;font-size:13.6px;font-weight:600;opacity:0;pointer-events:none;transition:.3s;z-index:20;
+    color:var(--ink);padding:11px 20px;border-radius:12px;font-size:13.6px;font-weight:600;opacity:0;pointer-events:none;transition:.3s;z-index:70;
     box-shadow:0 10px 40px rgba(0,0,0,.6);max-width:88vw;text-align:center}
   .toast.show{opacity:1;transform:translate(-50%,0)}
   @media(max-width:560px){
@@ -2710,9 +2711,11 @@
           <button type="button" class="wcal-title" id="qCalTitle"></button>
           <button type="button" class="wcal-arrow" id="qCalNext" aria-label="Next">&#8250;</button>
         </div>
-        <button type="button" class="mini wcal-today hide" id="qCalToday">Back to today</button>
-        <div id="qCalMonth">
+        <div class="wcal-bar">
           <div class="seg wcal-seg" id="qCalShow"><button data-s="money" class="on">Money</button><button data-s="hours">Hours</button></div>
+          <button type="button" class="mini wcal-today" id="qCalToday">Today</button>
+        </div>
+        <div id="qCalMonth">
           <div class="calwrap" id="qCalScroll"></div>
           <div class="wcal-key">Filled = worked &middot; Dashed = planned</div>
           <div id="qCalSums"></div>
@@ -3801,20 +3804,30 @@ function calendarPlan(days, cfg, payCfg, style, after, real){
     var all = buildLedger(sessions.concat(typedShifts, credits),
                           Object.assign({}, payCfg, { holidayCredit: false }), now).parts;
     take(all);
-    /* Hours typed into an EARLIER day can push a logged shift into overtime. Its hours are
-       already counted from the log, so only the overtime uplift is added. */
-    var otBy = function(parts){
+    /* Hours typed into an EARLIER day can push a logged shift into overtime. The log has
+       already counted that shift, so add the change the ledger itself reports, priced at the
+       real settings: premiums and per-shift rate changes are part of what overtime pays on. */
+    var priced = payCfg === cfg ? all : buildLedger(sessions.concat(typedShifts, credits),
+                          Object.assign({}, cfg, { holidayCredit: false }), now).parts;
+    var isLogged = {};
+    sessions.forEach(function(s){ isLogged[s.id] = true; });
+    var totals = function(parts){
       var o = {};
-      parts.forEach(function(x){ if (owner[x.sessionId]) o[x.sessionId] = (o[x.sessionId] || 0) + x.otHours; });
+      parts.forEach(function(x){
+        if (!isLogged[x.sessionId]) return;
+        var k = x.sessionId + '|' + x.periodKey;
+        var t = o[k] || (o[k] = { id: x.sessionId, at: x.start, regHours: 0, otHours: 0, gross: 0 });
+        t.regHours += x.regHours; t.otHours += x.otHours; t.gross += x.gross;
+      });
       return o;
     };
-    var before = otBy(worked), after2 = otBy(all);
-    sessions.forEach(function(s){
-      var more = (after2[s.id] || 0) - (before[s.id] || 0);
-      if (more <= 0.0001) return;
-      var pay = more * rateAt(s.start, cfg) * (cfg.otMultiplier - 1);
-      add(owner[s.id], s.start, { hours: 0, regHours: -more, otHours: more, gross: pay });
-    });
+    var was = totals(worked), is = totals(priced);
+    for (var key in is){
+      var n = is[key], o = was[key];
+      if (!o || n.otHours - o.otHours <= 0.0001) continue;
+      add(owner[n.id], n.at, { hours: 0, regHours: n.regHours - o.regHours, otHours: n.otHours - o.otHours,
+                               gross: n.gross - o.gross });
+    }
   }
   return { byDay: byDay, byPeriod: byPeriod, actual: actual };
 }
@@ -10579,6 +10592,8 @@ function buildMonth(y, m, data){
       + (pays[k] ? '<span class="calpay" data-p="' + k + '">PAY</span>' : '')
       + '</button>';
   }
+  /* Always six weeks, so turning the month never moves what is under it. */
+  for (var q = lead + last; q < 42; q++) cells += '<div class="calcell pad"></div>';
   wrap.innerHTML = '<div class="caldow">' + dow + '</div><div class="calgrid">' + cells + '</div>';
   return wrap;
 }
@@ -10590,7 +10605,7 @@ function drawCal(){
   var title = el('qCalTitle');
   title.textContent = v.year ? String(v.y) : MONTHS_FULL[v.m] + ' ' + v.y;
   title.classList.toggle('pick', !v.year);
-  show('qCalToday', v.y !== n.getFullYear() || v.m !== n.getMonth());
+  el('qCalToday').disabled = !v.year && v.y === n.getFullYear() && v.m === n.getMonth();
   if (v.year) paintCalYear(data);
   else {
     var sc = el('qCalScroll');
@@ -10619,7 +10634,7 @@ function paintCalSum(data){
     + '</span><b>' + money(t.gross) + '</b><span class="s">' + calHrsTxt(t.hours)
     + (t.otHours > 0.004 ? ' · ' + calHrsTxt(t.otHours) + ' overtime' : '')
     + (t.holHours > 0.004 ? ' · incl. ' + calHrsTxt(t.holHours) + ' holiday' : '')
-    + ' · Payday ' + fdateY(per.payDate) + '</span></div>';
+    + '</span><span class="s">Payday ' + fdateY(per.payDate) + '</span></div>';
 }
 
 function paintCalYear(data){
@@ -12695,16 +12710,20 @@ el('calHrs').addEventListener('input', function(e){
   var v = calAt(); if (!v.day) return;
   calSet(v.day, parseFloat(e.target.value) || 0);
 });
+/* iOS leaves the field focused when a button is tapped, and a focused field is not repainted,
+   so every button lets go of it before changing the day. */
+function calPick(n){
+  var k = calAt().day; if (!k) return;
+  el('calHrs').blur();
+  calSet(k, n);
+}
+function calNudge(by){ calPick(Math.max(0, (+calCfg().hours[calAt().day] || 0) + by)); }
 el('calMinus').onclick = function(){ calNudge(-0.5); };
 el('calPlus').onclick = function(){ calNudge(0.5); };
-function calNudge(by){
-  var k = calAt().day; if (!k) return;
-  calSet(k, Math.max(0, (+calCfg().hours[k] || 0) + by));
-}
 el('calChips').addEventListener('click', function(e){
-  var b = e.target.closest('button[data-h]'); if (b && calAt().day) calSet(calAt().day, +b.dataset.h);
+  var b = e.target.closest('button[data-h]'); if (b) calPick(+b.dataset.h);
 });
-el('calClearDay').onclick = function(){ if (calAt().day) calSet(calAt().day, 0); };
+el('calClearDay').onclick = function(){ calPick(0); };
 el('calDone').onclick = closeCalDay;
 el('calSheet').addEventListener('click', function(e){ if (e.target === el('calSheet')) closeCalDay(); });
 document.addEventListener('keydown', function(e){

@@ -3411,6 +3411,23 @@ group('Robustness');
   const held = now => E.calendarPlan([typed(27, 8)], hc, hc, 'accrue', 8, { sessions: [shift(23)], now }).byDay['2026-12-24'];
   ok('yesterday\'s holiday still counts while the next rostered day is ahead', held(at(25, 9))?.holHours === 8);
   ok('and is gone once that day has passed unworked', !E.calendarPlan([], hc, hc, 'accrue', 8, { sessions: [shift(23)], now: at(29, 9) }).byDay['2026-12-24']);
+  /* The uplift on a logged shift carries premiums and per-shift rate changes: the plan must
+     equal the same week with that earlier day actually logged. */
+  {
+    const week = extra => [21, 22, 23, 24, 25].map(d => ({ ...shift(d), ...extra }));
+    const as = { id: 'x', start: at(20, 14), end: at(20, 22), adj: { noLunch: true } };
+    const night = { ...c, premiums: [{ id: 'p', name: 'Night', rate: 4, from: '18:00', to: '06:00' }] };
+    for (const [name, cfg, extra, pay] of [['a night premium', night, {}], ['a shift differential', c, { adj: { diff: 4 } }],
+         ['a shift multiplier', c, { adj: { mult: 1.5 } }], ['a what-if rate', night, {}, { ...night, rate: 40, rateHistory: [] }]]){
+      const logged = week(extra);
+      const plan = E.calendarPlan([typed(20, 8)], cfg, pay || cfg, 'accrue', 8, { sessions: logged, now: at(27, 9) });
+      const truth = E.buildLedger(logged.concat(as), cfg).parts.filter(x => x.sessionId !== 'x')
+                     .reduce((t, x) => t + x.gross, 0);
+      const got = ['21', '22', '23', '24', '25'].reduce((t, d) => t + plan.byDay['2026-12-' + d].gross, 0);
+      ok('earlier typed day, ' + name + ': logged shifts match the ledger',
+         plan.byDay['2026-12-25'].otHours === 8 && Math.abs(got - truth) < 0.001, got.toFixed(2) + ' vs ' + truth.toFixed(2));
+    }
+  }
   /* Sunday typed, Monday to Friday logged: the 40 h line is crossed on the logged Friday. */
   const later = E.calendarPlan([typed(20, 8)], c, c, 'accrue', 8, { sessions: [21, 22, 23, 24, 25].map(d => shift(d)), now: at(27, 9) });
   const all = Object.values(later.byPeriod).find(x => x.hours > 0);
