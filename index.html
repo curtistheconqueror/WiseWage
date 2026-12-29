@@ -871,6 +871,15 @@
   .clock-controls .planrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;
     justify-content:stretch;margin:0;padding:5px 0;border:0;font-size:14px}
   .clock-controls .planrow .swrap{color:var(--ink);font-weight:600}
+  /* On a dark ground the system's filled box reads as a grey blob, ticked or not. An empty
+     outline and a green tick tell the two apart at a glance. Light keeps the system box. */
+  body:not(.lightlook) .clock-controls .swrap input[type=checkbox]{-webkit-appearance:none;appearance:none;
+    display:inline-grid;place-content:center;flex:none;margin:3px;padding:0;background:transparent;
+    border:2px solid var(--muted);border-radius:6px}
+  body:not(.lightlook) .clock-controls .swrap input[type=checkbox]:checked{border-color:#51e08a}
+  body:not(.lightlook) .clock-controls .swrap input[type=checkbox]:checked::after{content:'';
+    width:6px;height:12px;border:solid #51e08a;border-width:0 3px 3px 0;
+    transform:translateY(-1px) rotate(45deg)}
   .clock-controls .planrow input:not([type=checkbox]){background:var(--card-solid,var(--bg0));color:var(--ink);
     min-height:44px;max-width:100%;font-variant-numeric:tabular-nums}
   .clock-controls .clock-target{display:flex;align-items:center;justify-content:flex-end;gap:6px;min-width:0}
