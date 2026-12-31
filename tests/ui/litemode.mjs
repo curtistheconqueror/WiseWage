@@ -71,7 +71,7 @@ console.log('\n━━ Lite setup asks six short questions ━━');
 await p.click('#wPick button[data-mode="lite"]'); await p.waitForTimeout(500);
 ok('choosing Lite moves on to setup', await p.isVisible('#setup'));
 ok('and the welcome screen is done', !(await p.isVisible('#welcome')));
-ok('starting at question 1 of 6', (await p.textContent('#wzCount')) === 'Question 1 of 6',
+ok('starting at question 1 of 7', (await p.textContent('#wzCount')) === 'Question 1 of 7',
    await p.textContent('#wzCount'));
 await p.click('#wzBack'); await p.waitForTimeout(300);
 ok('Back from the first question returns to Lite or Full', await p.isVisible('#welcome'));
@@ -86,7 +86,7 @@ for (let n = 0; n < 8 && !(await p.isVisible('#sSave')); n++){
     for (const d of [1,2,3,4,5]) await p.click(`#sWorkDays button[data-w="${d}"]`);
   await p.click('#wzNext'); await p.waitForTimeout(150);
 }
-ok('pay, period, days, shift, overtime and take-home', asked.join() === 'rate,period,days,shift,ot,net',
+ok('pay, period, days, shift, split, overtime and take-home', asked.join() === 'rate,period,days,shift,split,ot,net',
    asked.join());
 ok('never holidays or paid days off', !asked.includes('hol') && !asked.includes('off'));
 

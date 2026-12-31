@@ -727,6 +727,7 @@
   #setup .prefixed span{display:flex;align-items:center;font-size:24px;padding:0 4px 0 16px;border-radius:14px 0 0 14px}
   #setup .prefixed input[type=number]{border-radius:0 14px 14px 0}
   #setup .wzopts{display:flex;flex-direction:column;gap:9px}
+  #setup #sSplitDays{display:grid;grid-template-columns:1fr 1fr}
   #setup .wzopts button,#setup .wzopt{display:flex;align-items:center;gap:14px;width:100%;min-height:58px;
     padding:11px 15px;border-radius:16px;border:2px solid var(--border);background:var(--card-solid,var(--bg0));
     color:var(--ink);font-family:inherit;font-size:20px;font-weight:700;text-align:left;cursor:pointer}
@@ -1645,6 +1646,27 @@
           <option value="30">30 minutes</option>
           <option value="60">1 hour</option>
         </select></div>
+    </div>
+
+    <div class="wzstep hide" data-wz="split">
+      <h3 class="wzq">Do you work split shifts?</h3>
+      <p class="wzsub">A long break mid-day, then you come back.</p>
+      <div class="wzopts" id="sSplit">
+        <button type="button" data-split="0" class="on">No</button>
+        <button type="button" data-split="1">Yes</button>
+      </div>
+      <div class="hide wzgap" id="sSplitMore">
+        <p class="wzsub">Which days are split?</p>
+        <div class="wzopts" id="sSplitDays"></div>
+        <div class="f wzgap"><label for="sSplitFrom">Split starts</label>
+          <input type="time" id="sSplitFrom"></div>
+        <div class="f wzgap"><label for="sSplitTo">Back at</label>
+          <input type="time" id="sSplitTo"></div>
+        <div class="f wzgap"><label for="sSplitBy">Pay during the split</label>
+          <select id="sSplitBy"><option value="none">Not paid</option><option value="rate">Dollars per hour</option><option value="pct">A percentage of my rate</option></select></div>
+        <div class="f wzgap hide" id="sSplitAmtWrap"><label for="sSplitAmt" id="sSplitAmtK"></label>
+          <input type="number" id="sSplitAmt" min="0" step="0.01" inputmode="decimal"></div>
+      </div>
     </div>
 
     <div class="wzstep hide" data-wz="ot">
@@ -7252,7 +7274,7 @@ var APP_NAME = 'WiseWage';
 /* Shown in the footer so "am I actually running the new build?" is answerable without
    guessing from whether a feature looks different. Must match CACHE in sw.js; a test
    asserts it, because a version marker that lies is worse than none. */
-var APP_BUILD = 'v111';
+var APP_BUILD = 'v112';
 var APP_ID   = 'wisewage';
 var APP_IDS  = { wisewage: 1, 'pay-clock': 1 };
 
@@ -9853,6 +9875,9 @@ function readSetup(){
     return { error: 'Set the time your shift usually starts and ends.' };
   if (!setupDays.some(Boolean)) return { error: 'Pick at least one day you work.' };
 
+  var split = readSetupSplit();
+  if (split.error) return split;
+
   var hours = parseFloat(el('sOffHours').value);
   if (!isFinite(hours) || hours < 0 || hours > 24) hours = 8;
   /* Whatever the person actually added, in their own words. Nothing is here that they did
@@ -9872,7 +9897,7 @@ function readSetup(){
              usedBefore: Math.max(0, Math.min(b.count, b.used || 0)), usedYear: yr };
   });
 
-  return {
+  return Object.assign(split, {
     rate: rate, periodAnchor: anchor,
     periodLengthDays: parseInt(el('sLen').value, 10),
     payDateOffsetDays: parseInt(el('sPay').value, 10),
@@ -9886,7 +9911,47 @@ function readSetup(){
     holidayHours: hours,
     banks: banks,
     daysOff: []
-  };
+  });
+}
+
+/* Split shifts, as answered on the walkthrough: one pair of times, on the days ticked.
+   Different times on different days are set afterwards in Settings. A day unticked on the
+   work-days screen after being ticked here drops out. */
+var setupSplitOn = false, setupSplitDays = [];
+function readSetupSplit(){
+  if (!setupSplitOn) return { splitOn: false, daySplit: {} };
+  var days = [0, 1, 2, 3, 4, 5, 6].filter(function(d){ return setupDays[d] && setupSplitDays[d]; });
+  if (!days.length) return { error: 'Pick the days that are split.' };
+  var from = el('sSplitFrom').value, to = el('sSplitTo').value;
+  var f = hhmmToMin(from), t = hhmmToMin(to);
+  if (f == null || t == null) return { error: 'Set when the split starts and when you are back.' };
+  var ss = hhmmToMin(el('sSchedStart').value), se = hhmmToMin(el('sSchedEnd').value);
+  var span = (se - ss + 1440) % 1440 || 1440;
+  var a = (f - ss + 1440) % 1440, b = (t - ss + 1440) % 1440;
+  if (!(a > 0 && b > a && b < span)) return { error: 'The split has to fall inside your shift hours.' };
+  var by = el('sSplitBy').value, amt = parseFloat(el('sSplitAmt').value);
+  var out = { splitOn: true, daySplit: {}, splitBy: by };
+  if (by !== 'none'){
+    var max = by === 'pct' ? 100 : 999;
+    if (!(amt > 0 && amt <= max))
+      return { error: by === 'pct' ? 'Enter the percentage, up to 100.' : 'Enter the split rate in dollars.' };
+    out[by === 'pct' ? 'splitPct' : 'splitRate'] = amt;
+  }
+  days.forEach(function(d){ out.daySplit[d] = { from: from, to: to }; });
+  return out;
+}
+function paintSetupSplit(){
+  [].forEach.call(document.querySelectorAll('#sSplit button'), function(b){
+    b.classList.toggle('on', (b.dataset.split === '1') === setupSplitOn);
+  });
+  show('sSplitMore', setupSplitOn);
+  el('sSplitDays').innerHTML = setupDays.map(function(on, d){
+    return on ? '<button type="button" data-d="' + d + '"' + (setupSplitDays[d] ? ' class="on"' : '')
+      + '>' + DOW[d] + '</button>' : '';
+  }).join('');
+  var by = el('sSplitBy').value;
+  show('sSplitAmtWrap', by !== 'none');
+  el('sSplitAmtK').textContent = by === 'pct' ? 'Percentage of your rate' : 'Split rate ($ per hour)';
 }
 
 /* An hh:mm string as a clock time, without needing a real date. Used by the setup preview,
@@ -9968,7 +10033,7 @@ function paintSetupBanks(){
 }
 
 /* ---- the walkthrough itself ---- */
-var WZ_STEPS = ['rate', 'period', 'days', 'shift', 'ot', 'hol', 'off', 'net', 'done'];
+var WZ_STEPS = ['rate', 'period', 'days', 'shift', 'split', 'ot', 'hol', 'off', 'net', 'done'];
 var wzAt = 0, setupNet = false;
 function paintSetupNet(){
   [].forEach.call(document.querySelectorAll('#sNet button'), function(x){
@@ -9991,6 +10056,7 @@ function wzPaint(){
   }).join('');
   el('wzCount').textContent = last ? 'All set' : 'Question ' + (wzAt + 1) + ' of ' + asked;
   show('wzNext', !last); show('sSave', last);
+  if (here === 'split') paintSetupSplit();
   if (last) previewSetup();
 }
 /* What stops you leaving a screen: the same things Start tracking would refuse, asked on
@@ -10006,6 +10072,7 @@ function wzProblem(step){
   if (step === 'days' && !setupDays.some(Boolean)) return 'Pick at least one day you work.';
   if (step === 'shift' && (hhmmToMin(el('sSchedStart').value) == null || hhmmToMin(el('sSchedEnd').value) == null))
     return 'Set the time your shift usually starts and ends.';
+  if (step === 'split') return readSetupSplit().error || '';
   if (step === 'off'){
     var bare = setupBanks.filter(function(b){ return !(b.count > 0); })[0];
     if (bare) return 'How many a year for “' + bare.name + '”? Set a number, or uncheck it.';
@@ -10050,6 +10117,10 @@ function previewSetup(){
     + (r.lunchMins ? ', ' + r.lunchMins + ' min unpaid lunch' : ', all time paid')
     + (offs.length ? '<br><span style="color:var(--warn)">' + offs.join(' and ')
         + ' are not scheduled days</span>' : '<br>Scheduled every day')
+    + (r.splitOn ? '<br>Split <b>' + Object.keys(r.daySplit).map(function(d){ return DOW[d]; }).join(', ')
+        + '</b> ' + ftimeCfg(el('sSplitFrom').value, cfg) + ' – ' + ftimeCfg(el('sSplitTo').value, cfg)
+        + (r.splitBy === 'rate' ? ', paid ' + money(r.splitRate) + '/hr'
+           : r.splitBy === 'pct' ? ', paid ' + r.splitPct + '%' : ', not paid') : '')
     + '<br>' + ((r.holidays || []).length ? (r.holidays.length + ' paid holidays') : 'No paid holidays')
     + (give.length ? ' &nbsp;·&nbsp; ' + give.join(', ') : '');
 }
@@ -10072,6 +10143,7 @@ function saveSetup(){
   state.configured = true;
   var wantNet = setupNet;
   wzAt = 0; setupNet = false; paintSetupNet();
+  setupSplitOn = false; setupSplitDays = [];
   save(); syncControls(); applyStage(); applyProfession(); render();
   toast('All set — ' + money(state.cfg.rate) + '/hr. ' + (wantNet ? 'Now your deductions.' : 'Clock in whenever you like.'));
   if (wantNet) openNetSetup();
@@ -13846,7 +13918,21 @@ document.getElementById('sWorkDays').addEventListener('click', function(e){
   setupDays[i] = !setupDays[i];
   paintSetupDays(); previewSetup();
 });
-['sSchedStart','sSchedEnd','sLunch','sOffHours'].forEach(function(id){
+document.getElementById('sSplit').addEventListener('click', function(e){
+  var b = e.target.closest('button'); if (!b) return;
+  setupSplitOn = b.dataset.split === '1';
+  show('sErr', false); paintSetupSplit(); previewSetup();
+});
+document.getElementById('sSplitDays').addEventListener('click', function(e){
+  var b = e.target.closest('button'); if (!b) return;
+  setupSplitDays[+b.dataset.d] = !setupSplitDays[+b.dataset.d];
+  paintSetupSplit(); previewSetup();
+});
+/* The amount is dropped when the unit changes: a figure typed as dollars is not a percent. */
+document.getElementById('sSplitBy').addEventListener('change', function(){
+  el('sSplitAmt').value = ''; paintSetupSplit(); previewSetup();
+});
+['sSchedStart','sSchedEnd','sLunch','sOffHours','sSplitFrom','sSplitTo','sSplitAmt'].forEach(function(id){
   var e2 = document.getElementById(id);
   e2.addEventListener('input', previewSetup);
   e2.addEventListener('change', previewSetup);
