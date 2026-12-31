@@ -1001,6 +1001,14 @@
   .holrow.off .hnm{color:var(--muted);text-decoration:line-through}
   .holrow .hwhen{color:var(--muted);font-size:12.4px;text-align:right;font-variant-numeric:tabular-nums}
   .holrow .hotf{color:var(--warn);font-size:10.6px;letter-spacing:1px;font-weight:800}
+  @media (max-width:520px){
+    .holrow{grid-template-columns:auto minmax(0,1fr) auto auto;grid-template-areas:"on nm otf acts" "on when when acts";row-gap:2px}
+    .holrow .honwrap{grid-area:on}
+    .holrow .hnm{grid-area:nm}
+    .holrow .hotf{grid-area:otf}
+    .holrow .hwhen{grid-area:when;text-align:left}
+    .holrow .rowacts{grid-area:acts;white-space:nowrap}
+  }
   .holnone{color:var(--muted);font-size:13px;padding:10px 0}
   /* the allowance editor in Settings */
   .bankcfg{border-top:1px solid var(--border);padding:13px 0}
@@ -1479,7 +1487,9 @@
     font-size:13px;letter-spacing:0;text-transform:none;font-weight:700}
   :is(#salary,#units,#log,#scan,#sheet,#ytd,#ote,#calc) .secondary-summary{
     color:var(--muted);font-size:11px;font-weight:500;line-height:1.4;text-align:right;margin-left:auto;min-width:0;overflow-wrap:anywhere}
-  #logMore{width:100%;flex-basis:100%;margin-top:0!important}
+  .logrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:4px 0 0}
+  #logActions .logrow>button{width:100%;min-width:0;min-height:52px;margin:0;padding:6px 4px;font-size:15px;letter-spacing:0;white-space:nowrap;font-weight:800;border-radius:12px}
+  #logMore{width:100%;flex-basis:100%;margin-top:6px!important;margin-bottom:8px}
   #logMore .secondary-actions{justify-content:flex-start;gap:8px;margin:0 0 8px}
   #calc .q-primary{margin-top:12px}
   #extra .extra-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:8px}
@@ -2202,9 +2212,33 @@
     <div class="logpick hide" id="logPickWrap">
       <select id="logPick" aria-label="Pay period shown in the shift log"></select>
     </div>
-    <div id="logBody"></div>
-    <!-- Printed the way a stub prints it, so the two can be held side by side. -->
-    <div class="note hide" id="nightNote" style="margin-top:10px"></div>
+    <!-- The three things done to a shift sit above the list, in this order; the rest is under
+         More. Forms and prompts open here too, so none of them opens out of sight. -->
+    <div id="logActions">
+      <div class="logrow">
+        <button class="mini" id="pickEdit">Edit shift</button>
+        <button class="btn add" id="addShift">+ Add shift</button>
+        <button class="mini danger" id="pickDelete">Delete shift</button>
+      </div>
+      <details class="secondary-details" id="logMore">
+        <summary>More</summary>
+        <div class="actions secondary-actions">
+          <button class="mini" id="addHolShift">Add holiday shift</button>
+          <button class="mini hide" id="absAdd">− Record an absence</button>
+          <button class="mini" id="exportCsv">Export CSV</button>
+          <button class="mini danger" id="clearPeriod">Clear this period</button>
+        </div>
+      </details>
+    </div>
+    <div class="confirm hide" id="pickBar" style="border-color:var(--acc)">
+      <span id="pickTxt"></span>
+      <button class="mini" id="pickCancel">Cancel</button>
+    </div>
+    <div class="confirm hide" id="clearConfirm">
+      <span id="clearTxt">Delete every shift in this pay period? This can't be undone.</span>
+      <button class="mini danger" id="clearYes">Yes, delete them</button>
+      <button class="mini" id="clearNo">Keep them</button>
+    </div>
 
     <div class="editor hide" id="editor">
       <div class="etitle" id="eTitle">Add a shift</div>
@@ -2265,28 +2299,10 @@
       </div>
     </div>
 
-    <div class="actions" style="justify-content:flex-start;margin-top:15px" id="logActions">
-      <button class="btn add" id="addShift">+ Add a shift</button>
-      <button class="mini hide" id="absAdd">− Record an absence</button>
-      <details class="secondary-details" id="logMore">
-        <summary>More</summary>
-        <div class="actions secondary-actions">
-          <button class="mini" id="pickEdit">Edit a shift</button>
-          <button class="mini danger" id="pickDelete">Delete a shift</button>
-          <button class="mini" id="exportCsv">Export CSV</button>
-          <button class="mini danger" id="clearPeriod">Clear this period</button>
-        </div>
-      </details>
-    </div>
-    <div class="confirm hide" id="pickBar" style="border-color:var(--acc)">
-      <span id="pickTxt"></span>
-      <button class="mini" id="pickCancel">Cancel</button>
-    </div>
-    <div class="confirm hide" id="clearConfirm">
-      <span id="clearTxt">Delete every shift in this pay period? This can't be undone.</span>
-      <button class="mini danger" id="clearYes">Yes, delete them</button>
-      <button class="mini" id="clearNo">Keep them</button>
-    </div>
+    <div id="logBody"></div>
+    <!-- Printed the way a stub prints it, so the two can be held side by side. -->
+    <div class="note hide" id="nightNote" style="margin-top:10px"></div>
+
     </div>
   </section>
 
@@ -7274,7 +7290,7 @@ var APP_NAME = 'WiseWage';
 /* Shown in the footer so "am I actually running the new build?" is answerable without
    guessing from whether a feature looks different. Must match CACHE in sw.js; a test
    asserts it, because a version marker that lies is worse than none. */
-var APP_BUILD = 'v112';
+var APP_BUILD = 'v113';
 var APP_ID   = 'wisewage';
 var APP_IDS  = { wisewage: 1, 'pay-clock': 1 };
 
@@ -11794,6 +11810,7 @@ function openAbsence(id, dayMs, kind){
   el('aNote').value = a ? (a.note || '') : '';
   closeOtherEditors('absEdit');
   show('absEdit', true); show('aErr', false); show('logActions', false);
+  el('absEdit').scrollIntoView({ block: 'nearest' });
   previewAbsence();
 }
 function closeAbsence(){ absEditing = null; show('absEdit', false); show('logActions', true); }
@@ -12001,7 +12018,8 @@ function openEditor(id, dayMs){
   closeOtherEditors('editor');
   show('editor', true); show('logActions', false); show('clearConfirm', false);
   previewShift();
-  el(editMode === 'hours' ? 'eHours' : 'eIn').focus();
+  el(editMode === 'hours' ? 'eHours' : 'eIn').focus({ preventScroll: true });
+  el('editor').scrollIntoView({ block: 'nearest' });
 }
 function closeEditor(){
   editing = null;
@@ -13725,6 +13743,12 @@ document.getElementById('bMode').addEventListener('click', function(e){
 });
 
 document.getElementById('addShift').onclick = function(){ openEditor(null, logAddDay()); };
+/* The same form with Holiday already picked. */
+document.getElementById('addHolShift').onclick = function(){
+  openEditor(null, logAddDay());
+  el('eTitle').textContent = 'Add a holiday shift';
+  el('eKind').value = 'holiday'; syncKindFields(); previewShift();
+};
 document.getElementById('eCancel').onclick = closeEditor;
 document.getElementById('eSave').onclick = saveEditor;
 document.getElementById('eMode').addEventListener('click', function(e){
@@ -14118,6 +14142,7 @@ function paintDayRows(){
         + (c.splitOn ? '<label class="swrap daysplit"><input type="checkbox" data-k="split"'
             + (has(d) ? ' checked' : '') + '> Split shift</label>'
             + (has(d) ? pair('from', 'to', DOW_FULL_LIST[d] + ' split') : '') : '')
+        + (c.splitOn && has(d) ? '<div class="note splitneed hide">Enter when the split starts and when you are back.</div>' : '')
         + '<div class="eerr hide">The split has to fall inside this day’s hours.</div></div>';
     }).join('');
   }
@@ -14129,7 +14154,9 @@ function paintDayRows(){
       if (document.activeElement !== i) i.value = vals[i.dataset.k] || '';
     });
     var bad = false, ss = hhmmToMin(t.start), se = hhmmToMin(t.end);
-    if (c.splitOn && sp && ss != null && se != null){
+    var need = row.querySelector('.splitneed');
+    if (need) need.classList.toggle('hide', !!(sp && hhmmToMin(sp.from) != null && hhmmToMin(sp.to) != null));
+    if (c.splitOn && sp && hhmmToMin(sp.from) != null && hhmmToMin(sp.to) != null && ss != null && se != null){
       var span = (se - ss + 1440) % 1440 || 1440;
       var f = (hhmmToMin(sp.from) - ss + 1440) % 1440, to = (hhmmToMin(sp.to) - ss + 1440) % 1440;
       bad = !(f > 0 && to > f && to < span);
@@ -14169,13 +14196,9 @@ document.getElementById('dayRows').addEventListener('change', function(e){
   } else {
     var splits = Object.assign({}, state.cfg.daySplit);
     if (k === 'split'){
-      if (e.target.checked){
-        // Four hours in, for four hours: a starting point to correct, not a claim.
-        var a = hhmmToMin(timesOn(state.cfg, date).start);
-        a = a == null ? 8 * 60 : a;
-        var hm = function(m){ return pad2(Math.floor(m / 60) % 24) + ':' + pad2(m % 60); };
-        splits[d] = { from: hm(a + 240), to: hm(a + 480) };
-      } else delete splits[d];
+      // Blank until entered: a guessed time takes hours off a day nobody split there.
+      if (e.target.checked) splits[d] = { from: '', to: '' };
+      else delete splits[d];
     } else {
       if (hhmmToMin(v) == null) return syncControls();
       splits[d] = Object.assign({}, splits[d]);

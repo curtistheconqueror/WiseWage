@@ -4,7 +4,7 @@
 architecture.** This file is the current state and the road ahead. `PLAN.md` is the
 professions/multi-job design and has not changed.
 
-Current build: **v112**. 18 guards, 1065 engine assertions, 86 UI suites. All three run in CI on every push.
+Current build: **v113**. 18 guards, 1065 engine assertions, 86 UI suites. All three run in CI on every push.
 
 ---
 
@@ -321,6 +321,16 @@ walkthrough now has a `split` screen after the shift hours (Lite too): No by def
 which of the ticked workdays, one pair of times, and the pay during the split (not paid by
 default). Different times on different days are still set in Settings, Your schedule. Someone
 already set up is not asked again.
+
+## Shift log buttons on top, and two Settings bugs (v113)
+
+Edit shift, + Add shift, Delete shift sit in one row above the list; More holds Add holiday shift
+(the editor with Holiday picked), the absence button when make-up is on, Export CSV and Clear this
+period. The editors and prompts moved up with them. Ticking a day's split shift in Settings now
+starts blank (a guessed 1-5 PM showed an error on an 8-hour day and still took the hours off).
+Holiday rows stack on phones so the delete button stays on screen.
+
+A shorter Settings menu (eight plain-named rows, take-home pay added) is mocked up, not built.
 
 ## The coming paycheck and missed days (v106)
 

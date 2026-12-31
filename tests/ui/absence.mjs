@@ -178,6 +178,7 @@ ok('no sideways scroll', m.pageW<=m.winW+1, `${m.pageW} vs ${m.winW}`);
 ok('the FMLA button is a real tap target', m.fmla>=40, `${m.fmla}px`);
 await p.click('#fmlaOut'); await p.waitForTimeout(500);
 await p.evaluate(()=>document.getElementById('log').scrollIntoView());
+await p.evaluate(()=>{document.getElementById('logMore').open=true;});
 await p.click('#absAdd'); await p.waitForTimeout(400);
 const f = await p.evaluate(()=>['aDate','aKind','aHours','aNote'].map(id=>({
   h:Math.round(document.getElementById(id).getBoundingClientRect().height),

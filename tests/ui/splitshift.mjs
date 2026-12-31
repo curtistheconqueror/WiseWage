@@ -75,7 +75,10 @@ console.log('\n━━ 1. Setting a week up ━━');
   ok('the percentage is asked for when chosen', await p.isVisible('#cSplitPct'));
   await set(p, row(p, 2, 'start'), '08:00'); await set(p, row(p, 2, 'end'), '20:00');
   await row(p, 2, 'split').check(); await p.waitForTimeout(250);
-  ok('a split starts four hours in', (await row(p, 2, 'from').inputValue()) === '12:00' && (await row(p, 2, 'to').inputValue()) === '16:00');
+  ok('a ticked day starts blank, with no times guessed', (await row(p, 2, 'from').inputValue()) === '' && (await row(p, 2, 'to').inputValue()) === ''
+     && await p.isVisible('#dayRows .dayrow[data-dow="2"] .splitneed') && !(await p.isVisible('#dayRows .dayrow[data-dow="2"] .eerr')));
+  ok('and takes no hours off until both are set', await p.evaluate(() => schedHoursOn(state.cfg, +new Date(2026, 10, 17))) > 11);
+  await set(p, row(p, 2, 'to'), '16:00');
   await set(p, row(p, 2, 'from'), '21:00');
   ok('a split outside the day’s hours is flagged', await p.isVisible('#dayRows .dayrow[data-dow="2"] .eerr'));
   await set(p, row(p, 2, 'from'), '12:00');
