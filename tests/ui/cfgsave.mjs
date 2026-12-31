@@ -66,7 +66,8 @@ console.log('\n━━ 1. Every group has one ━━');
   const { ctx, p } = await open_();
   const got = await p.evaluate(() => {
     const out = [];
-    document.querySelectorAll('#cfg .cfgsec').forEach(sec => {
+    // Take-home only opens the deductions card and More only holds other groups
+    document.querySelectorAll('#cfg .cfgsec:not(#gNet):not(#gMore)').forEach(sec => {
       const body = sec.querySelector(':scope > .cfgbody');
       const row = body && body.querySelector(':scope > .cfgsave');
       out.push({ id: sec.id, has: !!row,

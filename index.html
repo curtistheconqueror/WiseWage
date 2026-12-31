@@ -122,6 +122,18 @@
     transition:transform .2s}
   .cfgsec[open]>summary::after{transform:rotate(90deg)}
   .cfgbody{padding:2px 14px 14px}
+  #cfg .cfgsec{border-radius:16px;margin-top:10px;background:color-mix(in srgb,var(--ink) 6%,transparent)}
+  #cfg .cfgsec>summary{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;
+    min-height:66px;padding:13px 16px}
+  #cfg .cfgt{grid-column:1;font-size:19px;letter-spacing:0;text-transform:none;line-height:1.25;color:var(--ink)}
+  #cfg .cfgsec[style*="--c-sect"]>summary>.cfgt{color:var(--c-sect)}
+  #cfg .cfgsum{grid-column:1;order:0;margin:0;text-align:left;font-size:15px;font-weight:500;line-height:1.35}
+  #cfg .cfgsum.todo{color:var(--warn)}
+  #cfg .cfgsec>summary::after{content:"›";grid-column:2;grid-row:1 / span 2;font-size:30px;line-height:1;color:var(--ok)}
+  #cfg .cfgbody .cfgsec>summary{min-height:56px}
+  #cfg .cfgbody .cfgt{font-size:17px}
+  #cfg .f label{font-size:14px;letter-spacing:0;text-transform:none;color:var(--ink);font-weight:700}
+  #cfg .note,#cfg .f .note{font-size:13.5px}
   #cfg .cfgfold{border-top:1px solid var(--border);margin-top:12px}
   #cfg .cfgfold>summary{display:flex;align-items:center;gap:8px;min-height:44px;
     color:var(--ink);letter-spacing:0;text-transform:none;font-size:14px;font-weight:700;cursor:pointer}
@@ -2033,7 +2045,7 @@
         <div class="clock-info-body" id="clockInfoBody">
           <p><b>Shift vs. day:</b> The clock shows the current shift. Earnings includes all shifts and paid credits assigned to the same workday. Overnight work stays together under your configured shift-day rule, even after midnight.</p>
           <p><b>Automatic clock-in:</b> If the app is closed, the punch is backdated when you reopen it within the allowed window. Review an automatic punch if you did not work.</p>
-          <p><b>Auto-stop:</b> Stops at your target of worked hours for the day, not a fixed end time. For scheduled clock-out, different daily hours or split shifts, use Settings → Your schedule.</p>
+          <p><b>Auto-stop:</b> Stops at your target of worked hours for the day, not a fixed end time. For scheduled clock-out, different daily hours or split shifts, use Settings → Work days &amp; hours.</p>
         </div>
       </details>
       <div class="planrow">
@@ -2841,75 +2853,6 @@
         <span id="cfgUndoTxt"></span>
         <button class="mini" id="cfgUndoBtn">↩ Undo that change</button>
       </div>
-      <!-- First group in Settings, and shown in both modes: it is the one setting someone in
-           Lite is most likely to come looking for, and burying the way out of a simplified
-           view is how a simplified view becomes a trap. -->
-      <details class="cfgsec" id="gMode">
-        <summary><span class="cfgt">App mode</span><span class="cfgsum" id="sumMode"></span></summary>
-        <div class="cfgbody">
-          <div class="f"><label for="cfgMode">Show</label>
-            <select id="cfgMode">
-              <option value="lite">Lite — the clock, earnings, pay period and shifts</option>
-              <option value="full">Full — everything</option>
-            </select>
-            <div class="note" id="modeNote" style="margin-top:8px"></div>
-          </div>
-          <div class="note" style="margin-top:12px">Lite records the same data as Full.</div>
-        </div>
-      </details>
-      <details class="cfgsec fullonly" id="gJobs">
-        <summary><span class="cfgt">Jobs</span><span class="cfgsum" id="sumJobs"></span></summary>
-        <div class="cfgbody">
-      <div class="f" style="margin-top:0"><label>Where you work</label></div>
-      <div id="jobList"></div>
-      <div class="actions" style="justify-content:flex-start;margin-top:10px">
-        <button class="mini" id="jobAdd">+ Add another job</button>
-      </div>
-      <div class="note" id="jobNote" style="margin-top:10px"></div>
-        </div>
-      </details>
-      <details class="cfgsec hide fullonly" id="gContract">
-        <summary><span class="cfgt">Your contract</span><span class="cfgsum" id="sumContract"></span></summary>
-        <div class="cfgbody">
-      <div class="f" style="margin-top:0"><label>The salary and the calendar</label>
-        <div class="note">Use contract dates, not class dates.</div></div>
-      <div class="cfgrid">
-        <div class="f"><label for="cSalary">Annual salary</label>
-          <div class="prefixed"><span>$</span>
-            <input type="number" id="cSalary" min="0" step="100" inputmode="decimal"></div></div>
-        <div class="f"><label for="cCheques">Paid over how many checks?</label>
-          <input type="number" id="cCheques" min="1" max="60" step="1" inputmode="numeric"></div>
-        <div class="f"><label for="cConStart">Contract starts</label>
-          <input type="date" id="cConStart"></div>
-        <div class="f"><label for="cConEnd">Contract ends</label>
-          <input type="date" id="cConEnd"></div>
-      </div>
-      <div class="note" id="cConNote" style="margin-top:10px"></div>
-      <div class="note" style="margin-top:8px">Add stipends on My contract.</div>
-        </div>
-      </details>
-
-      <details class="cfgsec hide fullonly" id="gUnits">
-        <summary><span class="cfgt">Production contract</span><span class="cfgsum" id="sumUnits"></span></summary>
-        <div class="cfgbody">
-      <div class="f" style="margin-top:0"><label>Base and productivity</label>
-        <div class="note">Annual base salary plus pay for units above the threshold.</div>
-      </div>
-      <div class="cfgrid">
-        <div class="f"><label for="cUnitName">What are they called?</label>
-          <input type="text" id="cUnitName" maxlength="12" placeholder="wRVU"></div>
-        <div class="f"><label for="cUnitBase">Base salary</label>
-          <div class="prefixed"><span>$</span>
-            <input type="number" id="cUnitBase" min="0" step="1000" inputmode="decimal"></div></div>
-        <div class="f"><label for="cUnitThr">Threshold the base covers</label>
-          <input type="number" id="cUnitThr" min="0" step="1" inputmode="decimal"></div>
-        <div class="f"><label for="cUnitRate">Paid per unit past it</label>
-          <div class="prefixed"><span>$</span>
-            <input type="number" id="cUnitRate" min="0" step="0.01" inputmode="decimal"></div></div>
-      </div>
-      <div class="note" id="cUnitNote" style="margin-top:8px"></div>
-        </div>
-      </details>
       <details class="cfgsec" id="gPay">
         <summary><span class="cfgt">Pay &amp; overtime</span><span class="cfgsum" id="sumPay"></span></summary>
         <div class="cfgbody">
@@ -2957,12 +2900,12 @@
         </div>
       </details>
       <details class="cfgsec" id="gPeriod">
-        <summary><span class="cfgt">Pay period &amp; payday</span><span class="cfgsum" id="sumPeriod"></span></summary>
+        <summary><span class="cfgt">Payday</span><span class="cfgsum" id="sumPeriod"></span></summary>
         <div class="cfgbody">
       <div class="cfgrid">
-        <div class="f"><label>Period start anchor</label><input type="date" id="cAnchor"></div>
-        <div class="f"><label>Period length (days)</label><input type="number" id="cLen" min="1" step="1"></div>
-        <div class="f"><label>Payday = period end + (days)</label><input type="number" id="cPayOff" min="0" step="1"></div>
+        <div class="f"><label>A pay period started on</label><input type="date" id="cAnchor"></div>
+        <div class="f"><label>Days in each pay period</label><input type="number" id="cLen" min="1" step="1"></div>
+        <div class="f"><label>Days from period end to payday</label><input type="number" id="cPayOff" min="0" step="1"></div>
         <div class="f"><label>Year-to-date section</label>
           <select id="cYtd"><option value="1">Show</option><option value="0">Hide</option></select></div>
       </div>
@@ -2972,7 +2915,7 @@
         </div>
       </details>
       <details class="cfgsec" id="gSched">
-        <summary><span class="cfgt">Your schedule</span><span class="cfgsum" id="sumSched"></span></summary>
+        <summary><span class="cfgt">Work days &amp; hours</span><span class="cfgsum" id="sumSched"></span></summary>
         <div class="cfgbody">
       <div class="f" style="margin-top:18px"><label>Workdays</label>
       </div>
@@ -3065,40 +3008,8 @@
       </details>
         </div>
       </details>
-      <details class="cfgsec fullonly" id="gPrem">
-        <summary><span class="cfgt">Premiums</span><span class="cfgsum" id="sumPrem"></span></summary>
-        <div class="cfgbody">
-      <div class="cfgrid">
-        <div class="f"><label for="cNightOn">Shift differential</label>
-          <select id="cNightOn"><option value="0">No</option><option value="1">Yes</option></select></div>
-        <div class="f" id="fNightRate"><label for="cNightRate">Extra per hour</label>
-          <div class="prefixed"><span>$</span>
-            <input type="number" id="cNightRate" min="0" max="100" step="0.01" inputmode="decimal"></div></div>
-        <div class="f" id="fNightFrom"><label for="cNightFrom">From</label><input type="time" id="cNightFrom"></div>
-        <div class="f" id="fNightTo"><label for="cNightTo">Until</label><input type="time" id="cNightTo"></div>
-      </div>
-      <div class="note" id="cNightNote" style="margin-top:8px"></div>
-
-      <div class="f" style="margin-top:18px"><label>Premiums that stack</label>
-        <div class="note">Leave times blank for a whole-shift premium.</div>
-      </div>
-      <div id="cPremList"></div>
-      <div class="actions" style="justify-content:flex-start;margin-top:10px">
-        <button class="mini" id="cPremAdd">+ Add a premium</button>
-      </div>
-      <div class="note" id="cPremNote" style="margin-top:8px"></div>
-
-      <div class="f" style="margin-top:18px"><label for="cCallback">Call-in minimum</label>
-        <div class="note">Mark a logged shift as a call-in.</div>
-      </div>
-      <div class="cfgrid">
-        <div class="f"><label for="cCallback">Guaranteed hours</label>
-          <input type="number" id="cCallback" min="0" max="12" step="0.5"></div>
-      </div>
-        </div>
-      </details>
       <details class="cfgsec" id="gOff">
-        <summary><span class="cfgt">Time off</span><span class="cfgsum" id="sumOff"></span></summary>
+        <summary><span class="cfgt">Holidays &amp; days off</span><span class="cfgsum" id="sumOff"></span></summary>
         <div class="cfgbody">
       <details class="cfgfold" id="offHolidays">
         <summary>Paid holidays <span class="cfgfoldsum" id="holidayCount"></span></summary>
@@ -3209,8 +3120,17 @@
       </details>
         </div>
       </details>
+      <details class="cfgsec" id="gNet">
+        <summary><span class="cfgt">Take-home pay</span><span class="cfgsum" id="sumNet"></span></summary>
+        <div class="cfgbody">
+          <div class="note">What is left after taxes and deductions. Copy the numbers from a pay stub.</div>
+          <div class="actions" style="justify-content:flex-start;margin-top:12px">
+            <button class="btn go" id="cfgNetOpen" type="button">Set up take-home pay</button>
+          </div>
+        </div>
+      </details>
       <details class="cfgsec" id="gLook">
-        <summary><span class="cfgt">Appearance</span><span class="cfgsum" id="sumLook"></span></summary>
+        <summary><span class="cfgt">Look &amp; sound</span><span class="cfgsum" id="sumLook"></span></summary>
         <div class="cfgbody">
       <div class="f"><label>Theme</label></div>
       <div class="presets" id="presets"></div>
@@ -3286,33 +3206,8 @@
       </details>
         </div>
       </details>
-      <!-- The key for reading a photographed time card. This app has no server, so there
-           is nowhere to keep a shared one: it is your key, it stays on this device, and it
-           is never sent anywhere except to the API that reads your photo. Everything after
-           the reading — pairing, checking, applying — works with no key at all. -->
-      <details class="cfgsec fullonly" id="gScan">
-        <summary><span class="cfgt">Scanning</span><span class="cfgsum" id="sumScan"></span></summary>
-        <div class="cfgbody">
-          <div class="f"><label for="cfgScanKey">Anthropic API key</label>
-            <div class="note">Only used for photo scanning; the key stays on this device.</div>
-            <input type="password" id="cfgScanKey" autocomplete="off" spellcheck="false"
-              placeholder="sk-ant-..." style="margin-top:8px">
-          </div>
-          <!-- Everything else in this app saves the moment you change it, and for a rate or
-               a checkbox that is right — the value on screen is the whole truth. A key is
-               different: it can be saved perfectly and still be wrong, and you would not
-               find out until you were standing at the clock with a card in your hand. So
-               this asks the API, and reports what actually came back. -->
-          <div class="actions" style="justify-content:flex-start;margin-top:10px">
-            <button class="btn go" id="cfgScanTest">Test this key</button>
-            <button class="mini" id="cfgScanClear">Forget this key</button>
-          </div>
-          <div class="note" id="cfgScanState" style="margin-top:9px"></div>
-          <div class="note" style="margin-top:12px">A few cents per scan. Only the read stamps are saved, not the photo.</div>
-        </div>
-      </details>
       <details class="cfgsec" id="gData">
-        <summary><span class="cfgt">Your data</span><span class="cfgsum" id="sumData"></span></summary>
+        <summary><span class="cfgt">Backup &amp; updates</span><span class="cfgsum" id="sumData"></span></summary>
         <div class="cfgbody">
       <div class="f" style="margin-top:16px">
         <label>Back up &amp; move your data</label>
@@ -3346,6 +3241,136 @@
         <button class="mini" id="swRefresh">↻ Check for a new version</button>
         <span class="note" id="swState" style="align-self:center"></span>
       </div>
+        </div>
+      </details>
+      <details class="cfgsec" id="gMore">
+        <summary><span class="cfgt">More</span><span class="cfgsum" id="sumMore"></span></summary>
+        <div class="cfgbody">
+      <!-- First group in Settings, and shown in both modes: it is the one setting someone in
+           Lite is most likely to come looking for, and burying the way out of a simplified
+           view is how a simplified view becomes a trap. -->
+      <details class="cfgsec" id="gMode">
+        <summary><span class="cfgt">Lite or Full</span><span class="cfgsum" id="sumMode"></span></summary>
+        <div class="cfgbody">
+          <div class="f"><label for="cfgMode">Show</label>
+            <select id="cfgMode">
+              <option value="lite">Lite — the clock, earnings, pay period and shifts</option>
+              <option value="full">Full — everything</option>
+            </select>
+            <div class="note" id="modeNote" style="margin-top:8px"></div>
+          </div>
+          <div class="note" style="margin-top:12px">Lite records the same data as Full.</div>
+        </div>
+      </details>
+      <details class="cfgsec fullonly" id="gJobs">
+        <summary><span class="cfgt">Jobs</span><span class="cfgsum" id="sumJobs"></span></summary>
+        <div class="cfgbody">
+      <div class="f" style="margin-top:0"><label>Where you work</label></div>
+      <div id="jobList"></div>
+      <div class="actions" style="justify-content:flex-start;margin-top:10px">
+        <button class="mini" id="jobAdd">+ Add another job</button>
+      </div>
+      <div class="note" id="jobNote" style="margin-top:10px"></div>
+        </div>
+      </details>
+      <details class="cfgsec hide fullonly" id="gContract">
+        <summary><span class="cfgt">Your contract</span><span class="cfgsum" id="sumContract"></span></summary>
+        <div class="cfgbody">
+      <div class="f" style="margin-top:0"><label>The salary and the calendar</label>
+        <div class="note">Use contract dates, not class dates.</div></div>
+      <div class="cfgrid">
+        <div class="f"><label for="cSalary">Annual salary</label>
+          <div class="prefixed"><span>$</span>
+            <input type="number" id="cSalary" min="0" step="100" inputmode="decimal"></div></div>
+        <div class="f"><label for="cCheques">Paid over how many checks?</label>
+          <input type="number" id="cCheques" min="1" max="60" step="1" inputmode="numeric"></div>
+        <div class="f"><label for="cConStart">Contract starts</label>
+          <input type="date" id="cConStart"></div>
+        <div class="f"><label for="cConEnd">Contract ends</label>
+          <input type="date" id="cConEnd"></div>
+      </div>
+      <div class="note" id="cConNote" style="margin-top:10px"></div>
+      <div class="note" style="margin-top:8px">Add stipends on My contract.</div>
+        </div>
+      </details>
+      <details class="cfgsec hide fullonly" id="gUnits">
+        <summary><span class="cfgt">Production contract</span><span class="cfgsum" id="sumUnits"></span></summary>
+        <div class="cfgbody">
+      <div class="f" style="margin-top:0"><label>Base and productivity</label>
+        <div class="note">Annual base salary plus pay for units above the threshold.</div>
+      </div>
+      <div class="cfgrid">
+        <div class="f"><label for="cUnitName">What are they called?</label>
+          <input type="text" id="cUnitName" maxlength="12" placeholder="wRVU"></div>
+        <div class="f"><label for="cUnitBase">Base salary</label>
+          <div class="prefixed"><span>$</span>
+            <input type="number" id="cUnitBase" min="0" step="1000" inputmode="decimal"></div></div>
+        <div class="f"><label for="cUnitThr">Threshold the base covers</label>
+          <input type="number" id="cUnitThr" min="0" step="1" inputmode="decimal"></div>
+        <div class="f"><label for="cUnitRate">Paid per unit past it</label>
+          <div class="prefixed"><span>$</span>
+            <input type="number" id="cUnitRate" min="0" step="0.01" inputmode="decimal"></div></div>
+      </div>
+      <div class="note" id="cUnitNote" style="margin-top:8px"></div>
+        </div>
+      </details>
+      <details class="cfgsec fullonly" id="gPrem">
+        <summary><span class="cfgt">Premiums</span><span class="cfgsum" id="sumPrem"></span></summary>
+        <div class="cfgbody">
+      <div class="cfgrid">
+        <div class="f"><label for="cNightOn">Shift differential</label>
+          <select id="cNightOn"><option value="0">No</option><option value="1">Yes</option></select></div>
+        <div class="f" id="fNightRate"><label for="cNightRate">Extra per hour</label>
+          <div class="prefixed"><span>$</span>
+            <input type="number" id="cNightRate" min="0" max="100" step="0.01" inputmode="decimal"></div></div>
+        <div class="f" id="fNightFrom"><label for="cNightFrom">From</label><input type="time" id="cNightFrom"></div>
+        <div class="f" id="fNightTo"><label for="cNightTo">Until</label><input type="time" id="cNightTo"></div>
+      </div>
+      <div class="note" id="cNightNote" style="margin-top:8px"></div>
+
+      <div class="f" style="margin-top:18px"><label>Premiums that stack</label>
+        <div class="note">Leave times blank for a whole-shift premium.</div>
+      </div>
+      <div id="cPremList"></div>
+      <div class="actions" style="justify-content:flex-start;margin-top:10px">
+        <button class="mini" id="cPremAdd">+ Add a premium</button>
+      </div>
+      <div class="note" id="cPremNote" style="margin-top:8px"></div>
+
+      <div class="f" style="margin-top:18px"><label for="cCallback">Call-in minimum</label>
+        <div class="note">Mark a logged shift as a call-in.</div>
+      </div>
+      <div class="cfgrid">
+        <div class="f"><label for="cCallback">Guaranteed hours</label>
+          <input type="number" id="cCallback" min="0" max="12" step="0.5"></div>
+      </div>
+        </div>
+      </details>
+      <!-- The key for reading a photographed time card. This app has no server, so there
+           is nowhere to keep a shared one: it is your key, it stays on this device, and it
+           is never sent anywhere except to the API that reads your photo. Everything after
+           the reading — pairing, checking, applying — works with no key at all. -->
+      <details class="cfgsec fullonly" id="gScan">
+        <summary><span class="cfgt">Scanning</span><span class="cfgsum" id="sumScan"></span></summary>
+        <div class="cfgbody">
+          <div class="f"><label for="cfgScanKey">Anthropic API key</label>
+            <div class="note">Only used for photo scanning; the key stays on this device.</div>
+            <input type="password" id="cfgScanKey" autocomplete="off" spellcheck="false"
+              placeholder="sk-ant-..." style="margin-top:8px">
+          </div>
+          <!-- Everything else in this app saves the moment you change it, and for a rate or
+               a checkbox that is right — the value on screen is the whole truth. A key is
+               different: it can be saved perfectly and still be wrong, and you would not
+               find out until you were standing at the clock with a card in your hand. So
+               this asks the API, and reports what actually came back. -->
+          <div class="actions" style="justify-content:flex-start;margin-top:10px">
+            <button class="btn go" id="cfgScanTest">Test this key</button>
+            <button class="mini" id="cfgScanClear">Forget this key</button>
+          </div>
+          <div class="note" id="cfgScanState" style="margin-top:9px"></div>
+          <div class="note" style="margin-top:12px">A few cents per scan. Only the read stamps are saved, not the photo.</div>
+        </div>
+      </details>
         </div>
       </details>
     </details>
@@ -9542,7 +9567,7 @@ function renderTimeCard(ledger, now){
     /* Used to say "in the Decimal Time Conversion section". The fields were taken out of
        that card and replaced with a read-only box, so this sent people to look for a
        control that is not there any more. */
-    ? 'Set your scheduled shift in Settings \u2192 Your schedule and the early/late '
+    ? 'Set your scheduled shift in Settings \u2192 Work days & hours and the early/late '
       + 'columns fill in.'
     : cfg.perDay ? 'Each shift is measured against that day’s own hours.'
     : 'Scheduled ' + ftime(day0 + ss * 60000) + ' – ' + ftime(day0 + se * 60000 + (se <= ss ? DAY_MS : 0))
@@ -11534,9 +11559,10 @@ var SECTION_KEYS = [
   ['gJobs',   'Jobs'],
   ['gContract', 'Your contract'],
   ['gUnits',  'Production contract'],
-  ['gPay',    'Pay & overtime'], ['gPeriod', 'Pay period & payday'],
-  ['gSched',  'Your schedule'],  ['gPrem',   'Premiums'],
-  ['gOff',    'Time off'],       ['gLook',   'Appearance'],  ['gData', 'Your data']
+  ['gPay',    'Pay & overtime'], ['gPeriod', 'Payday'],
+  ['gSched',  'Work days & hours'], ['gPrem', 'Premiums'],
+  ['gOff',    'Holidays & days off'], ['gNet', 'Take-home pay'], ['gLook', 'Look & sound'],
+  ['gData',   'Backup & updates'], ['gMore', 'More']
 ];
 
 /* A new install starts on black. Somebody already set up who never chose keeps Midnight,
@@ -12832,7 +12858,7 @@ el('mSave').onclick = function(){
   // A past day is judged on the log, and this list only shows what is still to come.
   if (d < dateValue(Date.now())) return fail('Pick today or a later day.');
   if (!isWorkDay(cfg, ymd(d).getDay())) return fail('You are not scheduled that day.');
-  if (kind === 'paid') return fail('Add a leave balance first: Settings, Time off.');
+  if (kind === 'paid') return fail('Add a leave balance first: Settings, Holidays & days off.');
   if (!isFinite(h) || h <= 0 || h > 24) return fail('Hours has to be between 0 and 24.');
   var n = Math.round(parseFloat(el('mDays').value));
   if (!(n >= 1 && n <= 14)) return fail('Days has to be between 1 and 14.');
@@ -13283,6 +13309,7 @@ document.getElementById('jobBar').addEventListener('click', function(e){
    Nothing is written except the preference itself. A mode switch that also reconfigured
    something would make going back a different app again, and the promise on the welcome
    screen is that switching costs nothing. */
+document.getElementById('cfgNetOpen').onclick = function(){ openNetSetup(); };
 document.getElementById('cfgMode').addEventListener('change', function(e){
   state.mode = e.target.value === 'lite' ? 'lite' : 'full';
   save(); applyMode(); applyCols(); render();
@@ -13877,7 +13904,8 @@ function helpNoteHtml(key){
    added later gets one without anybody remembering to. Placed at the foot of the group's
    own body, above the help disclosure where there is one. */
 (function fitCfgSave(){
-  var secs = document.querySelectorAll('#cfg .cfgsec');
+  // Take-home and More hold nothing of their own to save.
+  var secs = document.querySelectorAll('#cfg .cfgsec:not(#gNet):not(#gMore)');
   for (var i = 0; i < secs.length; i++){
     var body = secs[i].querySelector(':scope > .cfgbody');
     if (!body || body.querySelector(':scope > .cfgsave')) continue;
@@ -14450,8 +14478,9 @@ function syncControls(){
    fewest words that are still specific — "$34.40/hr · 1.5× after 40 h" answers the
    question without opening anything. Anything vague enough to need opening anyway
    ("configured", "3 settings") would be worse than an empty summary. */
-var CFG_GROUPS = ['gMode', 'gJobs', 'gContract', 'gUnits', 'gPay', 'gPeriod', 'gSched', 'gPrem',
-                  'gOff', 'gLook', 'gScan', 'gData'];
+/* The order on screen. The last six live inside More. */
+var CFG_GROUPS = ['gPay', 'gPeriod', 'gSched', 'gOff', 'gNet', 'gLook', 'gData', 'gMore',
+                  'gMode', 'gJobs', 'gContract', 'gUnits', 'gPrem', 'gScan'];
 
 function cfgSummaries(){
   var c = state.cfg, s = {};
@@ -14465,20 +14494,28 @@ function cfgSummaries(){
            : 'after ' + thr + ' h a day or ' + (c.periodThreshold || 80) + ' h a period';
   s.sumMode = appMode() === 'lite' ? 'Lite' : 'Full';
   s.sumScan = state.scanKey ? 'Key saved — test it to be sure' : 'Type stamps, or add a key for photos';
-  s.sumPay = money(c.rate || 0) + '/hr · ' + (c.otMultiplier || 1.5) + '× ' + rule;
+  s.sumPay = money(c.rate || 0) + ' an hour · overtime ' + rule;
 
-  s.sumPeriod = (c.periodLengthDays || 14) + ' days · paid ' + (c.payDateOffsetDays || 0)
-              + ' days after it ends';
+  var len = c.periodLengthDays || 14, off = c.payDateOffsetDays || 0;
+  s.sumPeriod = (len === 7 ? 'Every week' : len === 14 ? 'Every 2 weeks' : 'Every ' + len + ' days')
+              + ' · paid ' + (off === 0 ? 'the day it ends' : off === 7 ? 'a week after it ends'
+                             : off + (off === 1 ? ' day' : ' days') + ' after it ends');
 
   var on = [];
   for (var d = 0; d < 7; d++) if (isWorkDay(c, d)) on.push(DOW[d]);
   var roster = on.length === 7 ? 'every day' : on.length ? on.join(' ') : 'no days set';
+  // a run of days reads as a range, including one that wraps past Saturday
+  for (var from = 0; on.length > 2 && on.length < 7 && from < 7; from++){
+    if (isWorkDay(c, (from + 6) % 7)) continue;
+    var run = 0;
+    while (run < 7 && isWorkDay(c, (from + run) % 7)) run++;
+    if (run === on.length) roster = DOW[from] + '–' + DOW[(from + run - 1) % 7];
+  }
   var span = c.perDay ? 'hours vary by day'
            : (c.schedStart && c.schedEnd) ? ftimeCfg(c.schedStart, c) + '–' + ftimeCfg(c.schedEnd, c) : 'no shift set';
   if (c.splitOn) span += ' · split shifts';
-  s.sumSched = span + ' · ' + roster
-             + ((c.lunchMins || 0) ? ' · ' + c.lunchMins + ' min lunch' : ' · no lunch')
-             + (c.autoOut === false ? '' : ' · auto clock-out');
+  s.sumSched = roster + ' · ' + span
+             + ((c.lunchMins || 0) ? ' · ' + c.lunchMins + ' min lunch' : '');
 
   var nw = nightWindow(c);
   var prem = [];
@@ -14486,21 +14523,24 @@ function cfgSummaries(){
   var stacked = premiumList(c).length - (nw ? 1 : 0);
   if (stacked) prem.push(stacked + ' other ' + (stacked === 1 ? 'premium' : 'premiums'));
   if (+c.callbackMin > 0) prem.push(c.callbackMin + ' h call-in minimum');
-  s.sumPrem = prem.join(' · ') || 'none';
+  s.sumPrem = prem.join(' · ') || 'None';
 
   var hols = (c.holidays || []).filter(function(h){ return h && h.on !== false; }).length;
   var bankDays = (c.banks || []).reduce(function(a, b){ return a + (+b.days || 0); }, 0);
   var vacs = (c.vacations || []).length;
-  s.sumOff = hols + (hols === 1 ? ' holiday' : ' holidays')
-           + ' · ' + bankDays + (bankDays === 1 ? ' day off' : ' days off')
+  s.sumOff = (hols ? hols + (hols === 1 ? ' paid holiday' : ' paid holidays') : 'No paid holidays')
+           + ' · ' + (bankDays ? bankDays + (bankDays === 1 ? ' day off' : ' days off') : 'no days off added')
            + (vacs ? ' · ' + vacs + (vacs === 1 ? ' vacation' : ' vacations') : '');
 
   var th = theme().preset || 'midnight';
-  s.sumLook = th + ' · ' + (c.clock24 ? '24-hour' : '12-hour')
+  s.sumLook = th.charAt(0).toUpperCase() + th.slice(1) + ' · ' + (c.clock24 ? '24-hour' : '12-hour')
             + ' · sound ' + (state.sound ? 'on' : 'off');
 
   var n = (state.sessions || []).length;
-  s.sumData = n + (n === 1 ? ' shift' : ' shifts') + ' stored on this device';
+  s.sumData = n + (n === 1 ? ' shift' : ' shifts') + ' saved · version ' + APP_BUILD.replace('v', '');
+
+  s.sumNet = netCfg().configured ? 'Set up' : 'Not set';
+  s.sumMore = appMode() === 'lite' ? 'Lite or Full' : 'Lite or Full · jobs · premiums · scanning';
 
   var kc = contractCfg(c);
   s.sumContract = kc.salary
@@ -15126,11 +15166,14 @@ function renderCfgSummaries(){
     var e = document.getElementById(k);
     if (e) e.textContent = s[k];
   }
+  var set = !!netCfg().configured;
+  el('sumNet').classList.toggle('todo', !set);
+  el('cfgNetOpen').textContent = set ? 'Change take-home pay' : 'Set up take-home pay';
 }
 
 /* Which groups are open is remembered like every other fold in the app, so the one you
    keep coming back to is open next time. Nothing is open on a first run: the point of the
-   grouping is that Settings opens to seven headings rather than fifty controls. */
+   grouping is that Settings opens to a short menu rather than fifty controls. */
 function applyCfgGroups(){
   var o = uiOpen().cfg || {};
   CFG_GROUPS.forEach(function(id){
@@ -15804,7 +15847,7 @@ function scanFromBlob(blob){
   el('scanDiagWrap').open = false;
   show('scanDiagWrap', false);
   if (!scanKey()){
-    scanSay('Reading a photo needs an API key — Settings → Scanning. Until then, ' +
+    scanSay('Reading a photo needs an API key — Settings → More → Scanning. Until then, ' +
             '"Type stamps" runs the same pipeline.', true);
     show('scanManualWrap', true);
     return;
@@ -15818,7 +15861,7 @@ function scanFromBlob(blob){
       scanJob = { res: scanBuild(punches) };
       scanRenderReview();
     }, function(msg){
-      scanSay(msg === 'NOKEY' ? 'No API key set — Settings → Scanning.' : msg, true);
+      scanSay(msg === 'NOKEY' ? 'No API key set — Settings → More → Scanning.' : msg, true);
     });
   }, function(msg){ scanSay(msg, true); });
 }
@@ -15828,7 +15871,7 @@ function scanFromBlob(blob){
   var pick = scanEl('scanPick'); if (!pick) return;
   pick.onclick = function(){
     if (!scanKey()){
-      scanSay('Photo reading needs an API key, which goes in Settings → Scanning. ' +
+      scanSay('Photo reading needs an API key, which goes in Settings → More → Scanning. ' +
               'Until then, use “Type the stamps instead” — everything after the reading ' +
               'works exactly the same.', true);
       show('scanManualWrap', true);

@@ -330,7 +330,10 @@ period. The editors and prompts moved up with them. Ticking a day's split shift 
 starts blank (a guessed 1-5 PM showed an error on an 8-hour day and still took the hours off).
 Holiday rows stack on phones so the delete button stays on screen.
 
-A shorter Settings menu (eight plain-named rows, take-home pay added) is mocked up, not built.
+Settings is eight rows, each showing its current answer: Pay & overtime, Payday, Work days &
+hours, Holidays & days off, Take-home pay (opens the deductions card), Look & sound, Backup &
+updates, and More (Lite or Full, jobs, contract groups, premiums, scanning). The groups are the
+same `details.cfgsec` elements with the same ids; `gNet` and `gMore` are new and have no Save.
 
 ## The coming paycheck and missed days (v106)
 
