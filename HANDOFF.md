@@ -4,7 +4,7 @@
 architecture.** This file is the current state and the road ahead. `PLAN.md` is the
 professions/multi-job design and has not changed.
 
-Current build: **v111**. 18 guards, 1065 engine assertions, 86 UI suites. All three run in CI on every push.
+Current build: **v112**. 18 guards, 1065 engine assertions, 86 UI suites. All three run in CI on every push.
 
 ---
 
@@ -313,6 +313,14 @@ holds the one not showing. Unvisited sides are Paper and Pure black. A new insta
 Pure black; an existing user who never chose stays on Midnight. `body.lightlook` puts solid
 panels where the CSS draws dark glass, and a dark strip behind the iPhone status bar (not yet
 seen on a real phone). There is deliberately no light/dark question in the walkthrough.
+
+## Split shifts are asked on first run (v112)
+
+A split-shift worker opened the link and was never asked; split shifts were only in Settings. The
+walkthrough now has a `split` screen after the shift hours (Lite too): No by default; Yes asks
+which of the ticked workdays, one pair of times, and the pay during the split (not paid by
+default). Different times on different days are still set in Settings, Your schedule. Someone
+already set up is not asked again.
 
 ## The coming paycheck and missed days (v106)
 

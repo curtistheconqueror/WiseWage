@@ -54,7 +54,7 @@ ok('the setup screen is showing', await p.isVisible('#setup'));
 ok('and the clock is not', !(await p.isVisible('#hero')));
 ok('it asks one thing at a time',
    (await p.locator('#setup .wzstep:not(.hide)').count()) === 1);
-ok('counting the questions', (await p.textContent('#wzCount')) === 'Question 1 of 8',
+ok('counting the questions', (await p.textContent('#wzCount')) === 'Question 1 of 9',
    await p.textContent('#wzCount'));
 ok('with no workday ticked for you', (await p.locator('#sWorkDays button.on').count()) === 0);
 ok('a day off with no number is not assumed',
@@ -437,5 +437,40 @@ console.log('\n━━ Erasing and starting again shows what is really chosen ━
 }
 
 console.log(`\n${fails===0?'✅':'❌'}  ${fails===0?'all passed':fails+' failed'}`);
+console.log('\n━━ Split shifts are asked up front ━━');
+const sctx = await b.newContext({viewport:{width:390,height:844},timezoneId:'America/New_York',locale:'en-US'});
+p = await fresh(sctx, NOW);
+await p.fill('#sRate','20');
+await go(p,'#sSchedStart');
+await p.fill('#sSchedStart','06:00'); await p.fill('#sSchedEnd','18:00');
+await p.click('#wzNext'); await p.waitForTimeout(200);
+ok('the split question follows the shift hours', await p.isVisible('#sSplit'));
+ok('No is the answer until changed', (await p.getAttribute('#sSplit button.on','data-split')) === '0');
+ok('and nothing else is asked', !(await p.isVisible('#sSplitDays')));
+await p.click('#sSplit button[data-split="1"]'); await p.waitForTimeout(200);
+ok('only the days worked are offered', (await p.locator('#sSplitDays button').count()) === 5);
+await p.click('#wzNext'); await p.waitForTimeout(200);
+ok('Yes with no day is refused', (await p.textContent('#sErr')).includes('days that are split'));
+await p.click('#sSplitDays button[data-d="1"]'); await p.click('#sSplitDays button[data-d="3"]');
+await p.fill('#sSplitFrom','05:00'); await p.fill('#sSplitTo','14:00');
+await p.click('#wzNext'); await p.waitForTimeout(200);
+ok('a split outside the shift is refused', (await p.textContent('#sErr')).includes('inside your shift'),
+   await p.textContent('#sErr'));
+await p.fill('#sSplitFrom','10:00');
+await p.selectOption('#sSplitBy','rate');
+await p.click('#wzNext'); await p.waitForTimeout(200);
+ok('a rate with no figure is refused', (await p.textContent('#sErr')).includes('split rate'));
+await p.fill('#sSplitAmt','7.5');
+await go(p,'#sSave');
+prev = await p.textContent('#sPreview');
+ok('the preview states the split', prev.includes('Mon, Wed') && prev.includes('10:00 AM') && prev.includes('7.50'), prev);
+await p.click('#sSave'); await p.waitForTimeout(600);
+let c = (await st(p)).jobs[0].cfg;
+ok('split shifts are on', c.splitOn === true);
+ok('on Monday and Wednesday only', Object.keys(c.daySplit).join() === '1,3', JSON.stringify(c.daySplit));
+ok('at those times', c.daySplit['1'].from === '10:00' && c.daySplit['1'].to === '14:00');
+ok('paid at the rate given', c.splitBy === 'rate' && c.splitRate === 7.5, c.splitBy + ' ' + c.splitRate);
+await sctx.close();
+
 await b.close(); srv.close();
 process.exit(fails===0?0:1);
