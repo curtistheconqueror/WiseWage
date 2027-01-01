@@ -122,6 +122,14 @@
     transition:transform .2s}
   .cfgsec[open]>summary::after{transform:rotate(90deg)}
   .cfgbody{padding:2px 14px 14px}
+  /* Going through the questions again: only the questions are on screen. */
+  .wzkeep{display:none}
+  body.rerun .wzkeep{display:block;margin:12px auto 0;min-height:44px}
+  .wzasis{display:flex;align-items:center;justify-content:center;gap:10px;min-height:44px;margin:2px 0 0;
+    font-size:16px;font-weight:700;color:var(--ink);cursor:pointer}
+  .wzasis.hide{display:none}
+  #setup .wzasis input{width:22px;height:22px;margin:0;padding:0;flex:none;accent-color:var(--ok)}
+  body.rerun .card:not(#setup),body.rerun #jobBar,body.rerun #jobWarn,body.rerun #setupRestore{display:none!important}
   #cfg .cfgsec{border-radius:16px;margin-top:10px;background:color-mix(in srgb,var(--ink) 6%,transparent)}
   #cfg .cfgsec>summary{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;
     min-height:66px;padding:13px 16px}
@@ -1617,6 +1625,7 @@
   <section class="card hide" id="setup">
     <div class="wzbar" id="wzBar" aria-hidden="true"></div>
     <div class="wzcount" id="wzCount" aria-live="polite"></div>
+    <label class="wzasis hide" id="wzAsIsRow"><input type="checkbox" id="wzAsIs"> Keep as is</label>
 
     <div class="wzstep" data-wz="rate">
       <h3 class="wzq">What do you make an hour?</h3>
@@ -1770,6 +1779,7 @@
       <button type="button" class="btn go" id="wzNext">Next</button>
       <button type="button" class="btn go hide" id="sSave">Start tracking</button>
     </div>
+    <button type="button" class="mini wzkeep" id="wzKeep">Cancel — keep what I have</button>
   </section>
 
   <!-- ================= HERO ================= -->
@@ -3249,6 +3259,10 @@
       <details class="cfgsec" id="gMore">
         <summary><span class="cfgt">More</span><span class="cfgsum" id="sumMore"></span></summary>
         <div class="cfgbody">
+          <div class="actions" style="justify-content:flex-start">
+            <button class="btn go" id="cfgRerun" type="button">Answer the setup questions again</button>
+          </div>
+          <div class="note" style="margin-top:8px">Your shifts are kept.</div>
       <!-- First group in Settings, and shown in both modes: it is the one setting someone in
            Lite is most likely to come looking for, and burying the way out of a simplified
            view is how a simplified view becomes a trap. -->
@@ -7318,7 +7332,7 @@ var APP_NAME = 'WiseWage';
 /* Shown in the footer so "am I actually running the new build?" is answerable without
    guessing from whether a feature looks different. Must match CACHE in sw.js; a test
    asserts it, because a version marker that lies is worse than none. */
-var APP_BUILD = 'v113';
+var APP_BUILD = 'v114';
 var APP_ID   = 'wisewage';
 var APP_IDS  = { wisewage: 1, 'pay-clock': 1 };
 
@@ -10102,6 +10116,7 @@ function wzPaint(){
   show('wzNext', !last); show('sSave', last);
   if (here === 'split') paintSetupSplit();
   if (last) previewSetup();
+  wzMark();
 }
 /* What stops you leaving a screen: the same things Start tracking would refuse, asked on
    the screen where they can be fixed. */
@@ -10137,6 +10152,7 @@ function wzNext(){
 /* Back from the first question goes back to Lite or Full. */
 function wzBack(){
   if (wzAt > 0){ wzGo(wzAt - 1); return; }
+  if (rerun){ endRerun(); return; }
   state.mode = null;
   show('sErr', false);
   save(); applyStage(); render();
@@ -10172,6 +10188,7 @@ function previewSetup(){
 function saveSetup(){
   var r = readSetup();
   if (r.error){ document.getElementById('sErr').textContent = r.error; show('sErr', true); return; }
+  if (rerun){ saveRerun(r); return; }
   Object.assign(state.cfg, r);
   /* Stored on the job rather than in its config: it describes the work, not the terms. */
   var j = activeJob();
@@ -10192,6 +10209,158 @@ function saveSetup(){
   toast('All set — ' + money(state.cfg.rate) + '/hr. ' + (wantNet ? 'Now your deductions.' : 'Clock in whenever you like.'));
   if (wantNet) openNetSetup();
   if (ARRIVE) setTimeout(atWorkCheck, 300);
+}
+
+/* ---- going through the questions again ----
+   For someone already set up: the same walkthrough, filled in with what they have. Only the
+   answers they change are written, and shifts and days already taken are never touched. */
+var rerun = null;   // what the questions read as when it began
+function fillField(id, value){
+  var f = el(id);
+  // a saved number the short list does not offer gets its own choice rather than being lost
+  if (f.tagName === 'SELECT' && !f.querySelector('option[value="' + value + '"]'))
+    f.add(new Option(value + (id === 'sLunch' ? ' minutes' : ' days'), value));
+  f.value = value;
+}
+function prefillSetup(){
+  var c = state.cfg, j = activeJob(), year = new Date().getFullYear();
+  var split = c.daySplit || {}, inCat = {};
+  fillField('sRate', c.rate);
+  fillField('sAnchor', c.periodAnchor || '');
+  fillField('sLen', c.periodLengthDays || 14);
+  fillField('sPay', c.payDateOffsetDays || 0);
+  fillField('sLunch', c.lunchMins || 0);
+  fillField('sSchedStart', c.schedStart || '');
+  fillField('sSchedEnd', c.schedEnd || '');
+  setupDays = [0, 1, 2, 3, 4, 5, 6].map(function(d){ return isWorkDay(c, d); });
+  setupSplitDays = [0, 1, 2, 3, 4, 5, 6].map(function(d){
+    return !!(c.splitOn && setupDays[d] && split[d] && split[d].from && split[d].to);
+  });
+  var one = setupSplitDays.indexOf(true);
+  setupSplitOn = one >= 0;
+  el('sSplitFrom').value = one < 0 ? '' : split[one].from;
+  el('sSplitTo').value = one < 0 ? '' : split[one].to;
+  el('sSplitBy').value = c.splitBy || 'none';
+  el('sSplitAmt').value = c.splitBy === 'pct' ? c.splitPct : c.splitBy === 'rate' ? c.splitRate : '';
+  setupMode = c.otMode || 'weekly';
+  setupMakeUp = !!c.makeUpOn;
+  [].forEach.call(document.querySelectorAll('#sMode button'), function(b){
+    b.classList.toggle('on', b.dataset.m === setupMode);
+  });
+  [].forEach.call(document.querySelectorAll('#sMakeUp button'), function(b){
+    b.classList.toggle('on', (b.dataset.mu === '1') === setupMakeUp);
+  });
+  setupProf = (j && j.profession) || '';
+  if (el('sProf')) el('sProf').value = setupProf;
+  HOLIDAY_CATALOG().forEach(function(h){ inCat[h.id] = 1; });
+  setupHolidays = (c.holidays || []).filter(function(h){ return h.on !== false && inCat[h.id]; })
+                                    .map(function(h){ return h.id; });
+  el('sOffHours').value = c.holidayHours == null ? 8 : c.holidayHours;
+  setupBanks = (c.banks || []).map(function(b){
+    var kind = Object.keys(BANK_KINDS).filter(function(k){ return BANK_KINDS[k].name === b.name; })[0];
+    return { id: b.id, kind: kind || 'other', name: b.name, count: b.count,
+             used: b.usedYear === year ? b.usedBefore || 0 : 0, ot: !!b.ot, makeUp: !!b.makeUp };
+  });
+  setupNet = false;
+  paintSetupNet(); paintSetupMakeUp(); paintSetupDays(); paintSetupHolidays();
+  paintSetupBanks(); paintSetupSplit();
+}
+/* What each question holds, so "Keep as is" can tell whether it changed and put it back. */
+var WZ_FIELDS = { rate: ['sRate'], period: ['sAnchor', 'sLen', 'sPay'], shift: ['sSchedStart', 'sSchedEnd', 'sLunch'],
+                  split: ['sSplitFrom', 'sSplitTo', 'sSplitBy', 'sSplitAmt'], off: ['sOffHours'] };
+var wzWas = {};
+function wzHeld(step){
+  var v = { f: (WZ_FIELDS[step] || []).map(function(id){ return el(id).value; }) };
+  if (step === 'rate') v.prof = setupProf;
+  if (step === 'days') v.days = setupDays;
+  if (step === 'split'){
+    v.on = setupSplitOn;
+    v.days = [0, 1, 2, 3, 4, 5, 6].map(function(d){ return !!setupSplitDays[d]; });
+  }
+  if (step === 'ot'){ v.mode = setupMode; v.makeUp = setupMakeUp; }
+  if (step === 'hol') v.hol = setupHolidays.slice().sort();
+  if (step === 'off') v.banks = setupBanks;
+  return JSON.stringify(v);
+}
+function wzPutBack(step){
+  var v = JSON.parse(wzWas[step]);
+  (WZ_FIELDS[step] || []).forEach(function(id, i){ el(id).value = v.f[i]; });
+  if (step === 'rate'){ setupProf = v.prof; if (el('sProf')) el('sProf').value = v.prof; }
+  if (step === 'days'){ setupDays = v.days; paintSetupDays(); }
+  if (step === 'split'){ setupSplitOn = v.on; setupSplitDays = v.days; paintSetupSplit(); }
+  if (step === 'ot'){
+    setupMode = v.mode; setupMakeUp = v.makeUp;
+    [].forEach.call(document.querySelectorAll('#sMode button'), function(b){
+      b.classList.toggle('on', b.dataset.m === setupMode);
+    });
+    [].forEach.call(document.querySelectorAll('#sMakeUp button'), function(b){
+      b.classList.toggle('on', (b.dataset.mu === '1') === setupMakeUp);
+    });
+    paintSetupMakeUp();
+  }
+  if (step === 'hol'){ setupHolidays = v.hol; paintSetupHolidays(); }
+  if (step === 'off'){ setupBanks = v.banks; paintSetupBanks(); }
+}
+function wzMark(){
+  var step = wzList()[wzAt];
+  var asked = !!rerun && step !== 'net' && step !== 'done';
+  show('wzAsIsRow', asked);
+  if (asked) el('wzAsIs').checked = wzHeld(step) === wzWas[step];
+}
+function startRerun(){
+  if (!state.configured) return;
+  prefillSetup();
+  wzWas = {};
+  WZ_STEPS.forEach(function(s){ wzWas[s] = wzHeld(s); });
+  rerun = readSetup();
+  document.body.classList.add('rerun');
+  el('sSave').textContent = 'Save changes';
+  show('setup', true);
+  wzGo(0);
+}
+function endRerun(){
+  rerun = null;
+  wzAt = 0; setupNet = false; setupSplitOn = false; setupSplitDays = [];
+  document.body.classList.remove('rerun');
+  el('sSave').textContent = 'Start tracking';
+  show('sErr', false);
+  applyStage();
+  window.scrollTo(0, 0);
+}
+function saveRerun(r){
+  var c = state.cfg, was = rerun, wantNet = setupNet, patch = {}, n = 0;
+  var same = function(k){ return !was.error && JSON.stringify(r[k]) === JSON.stringify(was[k]); };
+  Object.keys(r).forEach(function(k){
+    // days already taken are a record, not an answer; Lite is never asked about time off
+    if (k === 'daysOff' || same(k)) return;
+    if (appMode() === 'lite' && (k === 'holidays' || k === 'banks' || k === 'holidayHours')) return;
+    patch[k] = r[k]; n++;
+  });
+  if (patch.holidays){
+    // keep holidays they named themselves, and the settings on the ones still ticked
+    var ticked = {}, inCat = {}, have = {};
+    patch.holidays.forEach(function(h){ ticked[h.id] = 1; });
+    HOLIDAY_CATALOG().forEach(function(h){ inCat[h.id] = 1; });
+    patch.holidays = (c.holidays || []).filter(function(h){
+      have[h.id] = 1;
+      return !inCat[h.id] || ticked[h.id] || h.on === false;
+    }).map(function(h){ return ticked[h.id] ? Object.assign({}, h, { on: true }) : h; })
+      .concat(patch.holidays.filter(function(h){ return !have[h.id]; }));
+  }
+  if (patch.banks) patch.banks = patch.banks.map(function(b){
+    var old = (c.banks || []).filter(function(o){ return o.id === b.id; })[0];
+    if (!old) return b;
+    return Object.assign({}, old, { name: b.name, count: b.count, ot: b.ot, makeUp: b.makeUp,
+      usedBefore: b.usedBefore, usedYear: b.usedYear, hours: patch.holidayHours == null ? old.hours : b.hours });
+  });
+  Object.assign(c, patch);
+  var j = activeJob();
+  if (j && appMode() !== 'lite' && setupProf !== (j.profession || '')){ j.profession = setupProf; n++; }
+  endRerun();
+  lastMoney = ''; lastHeavySig = ''; _ledCache = {};
+  save(); syncControls(); applyProfession(); render();
+  toast((n ? 'Saved. ' : 'Nothing changed. ') + 'Your shifts are all still here.');
+  if (wantNet) openNetSetup();
 }
 
 /* ============================ how much app you see ============================
@@ -13312,6 +13481,19 @@ document.getElementById('jobBar').addEventListener('click', function(e){
    something would make going back a different app again, and the promise on the welcome
    screen is that switching costs nothing. */
 document.getElementById('cfgNetOpen').onclick = function(){ openNetSetup(); };
+document.getElementById('cfgRerun').onclick = startRerun;
+document.getElementById('wzKeep').onclick = endRerun;
+document.getElementById('wzAsIs').onchange = function(e){
+  if (!rerun || !e.target.checked) return;      // unticked just means "I want to change this"
+  wzPutBack(wzList()[wzAt]);
+  show('sErr', false);
+};
+// changing an answer unticks the box; these run after the controls' own handlers
+['click', 'input', 'change'].forEach(function(type){
+  document.getElementById('setup').addEventListener(type, function(e){
+    if (rerun && !e.target.closest('#wzAsIsRow, .wznav')) wzMark();
+  });
+});
 document.getElementById('cfgMode').addEventListener('change', function(e){
   state.mode = e.target.value === 'lite' ? 'lite' : 'full';
   save(); applyMode(); applyCols(); render();
@@ -14542,7 +14724,7 @@ function cfgSummaries(){
   s.sumData = n + (n === 1 ? ' shift' : ' shifts') + ' saved · version ' + APP_BUILD.replace('v', '');
 
   s.sumNet = netCfg().configured ? 'Set up' : 'Not set';
-  s.sumMore = appMode() === 'lite' ? 'Lite or Full' : 'Lite or Full · jobs · premiums · scanning';
+  s.sumMore = 'Setup questions · ' + (appMode() === 'lite' ? 'Lite or Full' : 'Lite or Full · jobs · premiums');
 
   var kc = contractCfg(c);
   s.sumContract = kc.salary
@@ -16699,6 +16881,12 @@ function runShortcutAction(after){
    menu is ignored entirely, so a Shortcut opening the full app is the only way in. */
 (function(){
   if (!/[?&]widget=1/.test(location.search)) runShortcutAction(null);
+
+/* ?setup on the link asks the questions again. Someone new is asked them anyway. */
+if (/[?&]setup(=[^&]*)?(&|$)/.test(location.search)){
+  try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {}
+  startRerun();
+}
 })();
 </script>
 </body>
