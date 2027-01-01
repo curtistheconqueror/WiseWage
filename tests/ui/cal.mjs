@@ -66,7 +66,12 @@ ok('August 2026 starts with 6 days of July (Aug 1 is a Saturday)', gridInfo.lead
 ok('six whole weeks, 31 of them August', (await p.locator('.calcell[data-d]').count())===42 && (await p.locator('.calcell:not(.out)').count())===31);
 ok('today is marked', (await p.locator('.calcell.today').getAttribute('data-d'))==='2026-08-11');
 ok('pay period start Aug 2 is flagged', (await p.locator(day('2026-08-02')).getAttribute('class')).includes('pstart'));
-ok('payday Aug 14 is badged', (await p.locator('.calpay[data-p="2026-08-14"]').textContent())==='PAY');
+const look = d => p.evaluate(d => { const c = document.querySelector(`.calcell[data-d="${d}"]`);
+  return { cls: c.className, bg: getComputedStyle(c).backgroundColor, text: c.textContent, label: c.getAttribute('aria-label') }; }, d);
+const pay = await look('2026-08-14'), other = await look('2026-08-13');
+ok('payday Aug 14 is the solid green day, with no word on it', /\bpayday\b/.test(pay.cls) && pay.bg === 'rgb(61, 220, 132)'
+   && !/PAY/.test(pay.text) && /payday/.test(pay.label), JSON.stringify(pay));
+ok('and an ordinary day is not green', other.bg !== pay.bg && !/\bpayday\b/.test(other.cls), other.bg);
 
 console.log('\n━━ Tap a day, get pay ━━');
 await openDay(p, '2026-08-10');

@@ -322,6 +322,12 @@ which of the ticked workdays, one pair of times, and the pay during the split (n
 default). Different times on different days are still set in Settings, Your schedule. Someone
 already set up is not asked again.
 
+## Calendar: only payday is green (v113)
+
+Worked days are grey with green hours; payday alone is filled solid green (`.calcell.payday`,
+still announced as "payday" to screen readers) and the PAY word is gone. Days outside the shown
+pay period stay dimmed.
+
 ## Shift log buttons on top, and two Settings bugs (v113)
 
 Edit shift, + Add shift, Delete shift sit in one row above the list; More holds Add holiday shift

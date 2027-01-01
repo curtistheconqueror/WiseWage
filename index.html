@@ -603,7 +603,7 @@
   .calcell .dnum{font-size:14px;font-weight:700;line-height:1.1;opacity:.75}
   .calcell .calval{margin-top:6px;font-size:12.5px;font-weight:800;line-height:1.2;color:var(--cal-fill);white-space:nowrap;
     font-variant-numeric:tabular-nums}
-  .calcell.worked{border-color:transparent;background:color-mix(in srgb,var(--cal-fill) 20%,var(--cal-bg))}
+  .calcell.worked{border-color:transparent;background:color-mix(in srgb,var(--cal-grid) 14%,var(--cal-bg))}
   .calcell.worked .dnum,.calcell.planned .dnum{opacity:1}
   .calcell.planned{border:1.5px dashed var(--cal-fill)}
   /* the theme's accent, lifted toward the tile's ink so it reads on black in the light look too */
@@ -613,14 +613,12 @@
   .calcell .holdot{position:absolute;top:4px;right:5px;width:5px;height:5px;border-radius:50%;
     background:var(--cal-hol);pointer-events:none}
   .calcell.today{border:2px solid var(--acc)}
-  .calpay{position:absolute;bottom:3px;left:50%;transform:translateX(-50%);padding:0 5px;border-radius:5px;
-    font-size:9.5px;font-weight:800;line-height:1.5;background:var(--cal-fill);color:var(--cal-bg);pointer-events:none}
   /* One pay period is picked out; everything else steps back. */
   .calcell:not(.pp){opacity:.42}
   .calcell.out:not(.pp){opacity:.2}
   .calcell.today:not(.pp){opacity:1}
   .calcell.pp{border:2px solid var(--acc);background:color-mix(in srgb,var(--acc) 14%,var(--cal-bg))}
-  .calcell.pp.worked{background:color-mix(in srgb,var(--cal-fill) 30%,var(--cal-bg))}
+  .calcell.pp.worked{background:color-mix(in srgb,var(--cal-grid) 14%,var(--cal-bg))}
   .calcell.pp.worked .dnum,.calcell.pp .dnum{opacity:1}
   .calcell.pp.planned{border:2px dashed var(--acc)}
   .calcell.pp.vac{border-color:var(--acc);background:color-mix(in srgb,var(--acc2) 30%,var(--cal-bg))}
@@ -1186,6 +1184,11 @@
      alone make somebody learn a colour key to read their own month. */
   .calcell .vacdot{position:absolute;top:3px;left:5px;font-size:9px;font-weight:800;line-height:1;color:var(--acc2);pointer-events:none}
   .calcell .vacdot.big{position:static;margin-top:6px;font-size:12.5px;line-height:1.2}
+  /* Payday is the only solid green day, so it stands out without a word on it. Last, so it
+     wins over the worked, vacation, holiday and day-off looks. */
+  .calgrid .calcell.payday{background:var(--cal-fill)}
+  .calgrid .calcell.payday .dnum,.calgrid .calcell.payday .calval,.calgrid .calcell.payday .vacdot{color:var(--cal-bg);opacity:1}
+  .calgrid .calcell.payday .holdot,.calgrid .calcell.payday .offdot{background:var(--cal-bg)}
   .vaccfg{border:1px solid var(--border);border-radius:11px;padding:11px 13px;margin-bottom:9px;
     display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
   .vaccfg .vwhen{font-weight:800}
@@ -10867,7 +10870,7 @@ function buildMonth(y, m, data, sel){
     cells += '<button type="button" class="calcell' + (worked ? ' worked' : typed ? ' planned' : '')
       + (picked ? ' pp' : '') + (at.getMonth() !== m ? ' out' : '')
       + (k === today ? ' today' : '') + (+periodInfo(+at, cfg).start === +at ? ' pstart' : '')
-      + (hol ? ' hol' : '') + (off ? ' off' : '') + (vac ? ' vac' : '')
+      + (hol ? ' hol' : '') + (off ? ' off' : '') + (vac ? ' vac' : '') + (pays[k] ? ' payday' : '')
       + (b && b.holHours > 0 && b.holHours >= b.hours ? ' holonly' : '') + '" data-d="' + k + '"'
       + (hol ? ' data-hol="' + esc(hol) + '"' : '') + (vac ? ' data-vac="' + esc(vac) + '"' : '')
       + (off ? ' data-off="' + esc(off) + '"' : '')
@@ -10878,7 +10881,6 @@ function buildMonth(y, m, data, sel){
       + '<span class="dnum">' + at.getDate() + '</span>'
       + (vac ? '<span class="vacdot' + (val ? '">v' : ' big">Vac') + '</span>' : '')
       + (val ? '<span class="calval" data-v="' + k + '">' + val + '</span>' : '')
-      + (pays[k] ? '<span class="calpay" data-p="' + k + '">PAY</span>' : '')
       + '</button>';
   }
   wrap.innerHTML = '<div class="caldow">' + dow + '</div><div class="calgrid">' + cells + '</div>';
