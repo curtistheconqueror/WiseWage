@@ -128,6 +128,8 @@
   .wzasis{display:flex;align-items:center;justify-content:center;gap:10px;min-height:44px;margin:2px 0 0;
     font-size:16px;font-weight:700;color:var(--ink);cursor:pointer}
   .wzasis.hide{display:none}
+  .wzownsplit{margin:10px 0 0;font-size:15px;color:var(--muted)}
+  .wzownsplit.hide{display:none}
   #setup .wzasis input{width:22px;height:22px;margin:0;padding:0;flex:none;accent-color:var(--ok)}
   body.rerun .card:not(#setup),body.rerun #jobBar,body.rerun #jobWarn,body.rerun #setupRestore{display:none!important}
   #cfg .cfgsec{border-radius:16px;margin-top:10px;background:color-mix(in srgb,var(--ink) 6%,transparent)}
@@ -1696,6 +1698,7 @@
           <input type="time" id="sSplitFrom"></div>
         <div class="f wzgap"><label for="sSplitTo">Back at</label>
           <input type="time" id="sSplitTo"></div>
+        <p class="wzownsplit hide" id="sSplitOwn">Days with their own times keep them. Change those in Settings.</p>
         <div class="f wzgap"><label for="sSplitBy">Pay during the split</label>
           <select id="sSplitBy"><option value="none">Not paid</option><option value="rate">Dollars per hour</option><option value="pct">A percentage of my rate</option></select></div>
         <div class="f wzgap hide" id="sSplitAmtWrap"><label for="sSplitAmt" id="sSplitAmtK"></label>
@@ -10114,7 +10117,7 @@ function wzPaint(){
   }).join('');
   el('wzCount').textContent = last ? 'All set' : 'Question ' + (wzAt + 1) + ' of ' + asked;
   show('wzNext', !last); show('sSave', last);
-  if (here === 'split') paintSetupSplit();
+  if (here === 'split'){ paintSetupSplit(); show('sSplitOwn', !!rerun && ownSplitTimes()); }
   if (last) previewSetup();
   wzMark();
 }
@@ -10304,8 +10307,17 @@ function wzPutBack(step){
 function wzMark(){
   var step = wzList()[wzAt];
   var asked = !!rerun && step !== 'net' && step !== 'done';
-  show('wzAsIsRow', asked);
+  show('wzAsIsRow', !!rerun);
+  el('wzAsIsRow').style.visibility = asked ? '' : 'hidden';
   if (asked) el('wzAsIs').checked = wzHeld(step) === wzWas[step];
+}
+function ownSplitTimes(){
+  var split = state.cfg.daySplit || {}, seen = {};
+  if (!state.cfg.splitOn) return false;
+  Object.keys(split).forEach(function(d){
+    if (split[d] && split[d].from && split[d].to) seen[split[d].from + '-' + split[d].to] = 1;
+  });
+  return Object.keys(seen).length > 1;
 }
 function startRerun(){
   if (!state.configured) return;
@@ -10346,6 +10358,18 @@ function saveRerun(r){
       return !inCat[h.id] || ticked[h.id] || h.on === false;
     }).map(function(h){ return ticked[h.id] ? Object.assign({}, h, { on: true }) : h; })
       .concat(patch.holidays.filter(function(h){ return !have[h.id]; }));
+  }
+  if (patch.daySplit && patch.splitOn !== false && c.splitOn){
+    /* The question shows one pair of times for every split day. A day with times of its own
+       (set in Settings) keeps them; only days that had the pair shown, or are new, take it. */
+    var shown = JSON.parse(wzWas.split).f, merged = {};
+    var retimed = el('sSplitFrom').value !== shown[0] || el('sSplitTo').value !== shown[1];
+    Object.keys(patch.daySplit).forEach(function(d){
+      var old = (c.daySplit || {})[d];
+      var follows = retimed && old && old.from === shown[0] && old.to === shown[1];
+      merged[d] = old && old.from && old.to && !follows ? old : patch.daySplit[d];
+    });
+    patch.daySplit = merged;
   }
   if (patch.banks) patch.banks = patch.banks.map(function(b){
     var old = (c.banks || []).filter(function(o){ return o.id === b.id; })[0];
@@ -14724,7 +14748,7 @@ function cfgSummaries(){
   s.sumData = n + (n === 1 ? ' shift' : ' shifts') + ' saved · version ' + APP_BUILD.replace('v', '');
 
   s.sumNet = netCfg().configured ? 'Set up' : 'Not set';
-  s.sumMore = 'Setup questions · ' + (appMode() === 'lite' ? 'Lite or Full' : 'Lite or Full · jobs · premiums');
+  s.sumMore = 'Setup questions · Lite or Full';
 
   var kc = contractCfg(c);
   s.sumContract = kc.salary

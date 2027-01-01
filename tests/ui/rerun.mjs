@@ -87,6 +87,31 @@ console.log('\n━━ From Settings, changing one answer ━━');
   await ctx.close();
 }
 
+console.log('\n━━ Days with their own split times ━━');
+{
+  const { ctx, p } = await boot('?setup', seed);
+  await next(p); await next(p); await next(p); await next(p);
+  ok('it says other days keep their own times', await p.isVisible('#sSplitOwn'));
+  await p.fill('#sSplitTo', '12:15');
+  await p.click('#sSplitDays button[data-d="3"]');
+  await toDone(p); await p.click('#sSave'); await p.waitForTimeout(400);
+  const d = (await saved(p)).cfg.daySplit;
+  ok('the day that was shown takes the new time', d[1].to === '12:15', JSON.stringify(d));
+  ok('a day with its own times keeps them', d[2].from === '12:00' && d[2].to === '14:00', JSON.stringify(d));
+  ok('an added day takes the new time', !!d[3] && d[3].to === '12:15', JSON.stringify(d));
+  await ctx.close();
+}
+
+console.log('\n━━ Nothing jumps ━━');
+{
+  const { ctx, p } = await boot('?setup', seed);
+  const top = () => p.evaluate(() => document.querySelector('.wzstep:not(.hide) h2, .wzstep:not(.hide) .wzq, .wzstep:not(.hide)').getBoundingClientRect().top + window.scrollY);
+  const tops = [await top()];
+  for (let i = 0; i < 12 && await p.isVisible('#wzNext'); i++){ await next(p); tops.push(await top()); }
+  ok('every question starts at the same height', Math.max(...tops) - Math.min(...tops) < 1, tops.map(Math.round).join(','));
+  await ctx.close();
+}
+
 console.log('\n━━ Backing out ━━');
 {
   const { ctx, p } = await boot('?setup', seed);
