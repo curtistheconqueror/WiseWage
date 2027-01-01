@@ -4,7 +4,7 @@
 architecture.** This file is the current state and the road ahead. `PLAN.md` is the
 professions/multi-job design and has not changed.
 
-Current build: **v113**. 18 guards, 1065 engine assertions, 86 UI suites. All three run in CI on every push.
+Current build: **v114**. 18 guards, 1065 engine assertions, 86 UI suites. All three run in CI on every push.
 
 ---
 
@@ -321,6 +321,15 @@ walkthrough now has a `split` screen after the shift hours (Lite too): No by def
 which of the ticked workdays, one pair of times, and the pay during the split (not paid by
 default). Different times on different days are still set in Settings, Your schedule. Someone
 already set up is not asked again.
+
+## Asking the setup questions again (v114)
+
+`?setup` on the link, or Settings → More → Answer the setup questions again, reopens the
+walkthrough filled in with the current answers (`startRerun`). Each question has a **Keep as is** box (`wzMark`/`wzPutBack`):
+ticked until the answer changes, and ticking it again restores the old one. Only changed answers are written
+(compared with `readSetup()` taken at the start); shifts and `daysOff` are never touched, custom
+holidays and per-day split times survive, and Lite leaves time off alone. On iPhone a link opens
+Safari, which keeps separate storage from a Home Screen app, so those users need the button.
 
 ## Calendar: only payday is green (v113)
 
