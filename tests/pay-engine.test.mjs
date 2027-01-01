@@ -1507,7 +1507,7 @@ group('Robustness');
 
   // Switching the rule off pays it regardless of what was worked.
   ok('with the either-side rule off it pays on its own',
-     E.holidayCredits([], { ...hcfg, holidayNeedsAdjacent: false, holidays: hcfg.holidays })
+     E.holidayCredits([wed], { ...hcfg, holidayNeedsAdjacent: false, holidays: hcfg.holidays })
       .filter(x => x.id === '__hol:2026-11-26').length === 1);
 
   // A holiday on a day off: July 4 2026 is a Saturday. Either side = Thu Jul 2, Sun Jul 5.
@@ -2896,9 +2896,11 @@ group('Robustness');
   const hc = { ...c, holidays: E.HOLIDAY_DEFAULTS(), holidayNeedsAdjacent: false,
                periodAnchor: '2026-11-22' };
   const nov26 = +new Date(2026, 10, 26);
-  const led3 = E.buildLedger([], hc, +new Date(2026, 10, 30));
-  near('a holiday counts on the holiday', E.sumShiftDay(led3.parts, [], hc, nov26).hours, 8);
-  near('and not on the day after', E.sumShiftDay(led3.parts, [], hc, nov26 + 86400000).hours, 0);
+  // The one shift is there to name the year; with none the engine uses today's.
+  const early = [{ id: 'early', start: at(23, 9), end: at(23, 17) }];
+  const led3 = E.buildLedger(early, hc, +new Date(2026, 10, 30));
+  near('a holiday counts on the holiday', E.sumShiftDay(led3.parts, early, hc, nov26).hours, 8);
+  near('and not on the day after', E.sumShiftDay(led3.parts, early, hc, nov26 + 86400000).hours, 0);
 }
 
 /* ---------------- a shift differential on part of a shift ---------------- */
