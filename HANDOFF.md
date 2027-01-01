@@ -4,7 +4,7 @@
 architecture.** This file is the current state and the road ahead. `PLAN.md` is the
 professions/multi-job design and has not changed.
 
-Current build: **v112**. 18 guards, 1065 engine assertions, 86 UI suites. All three run in CI on every push.
+Current build: **v113**. 18 guards, 1065 engine assertions, 86 UI suites. All three run in CI on every push.
 
 ---
 
@@ -321,6 +321,25 @@ walkthrough now has a `split` screen after the shift hours (Lite too): No by def
 which of the ticked workdays, one pair of times, and the pay during the split (not paid by
 default). Different times on different days are still set in Settings, Your schedule. Someone
 already set up is not asked again.
+
+## Calendar: only payday is green (v113)
+
+Worked days are grey with green hours; payday alone is filled solid green (`.calcell.payday`,
+still announced as "payday" to screen readers) and the PAY word is gone. Days outside the shown
+pay period stay dimmed.
+
+## Shift log buttons on top, and two Settings bugs (v113)
+
+Edit shift, + Add shift, Delete shift sit in one row above the list; More holds Add holiday shift
+(the editor with Holiday picked), the absence button when make-up is on, Export CSV and Clear this
+period. The editors and prompts moved up with them. Ticking a day's split shift in Settings now
+starts blank (a guessed 1-5 PM showed an error on an 8-hour day and still took the hours off).
+Holiday rows stack on phones so the delete button stays on screen.
+
+Settings is eight rows, each showing its current answer: Pay & overtime, Payday, Work days &
+hours, Holidays & days off, Take-home pay (opens the deductions card), Look & sound, Backup &
+updates, and More (Lite or Full, jobs, contract groups, premiums, scanning). The groups are the
+same `details.cfgsec` elements with the same ids; `gNet` and `gMore` are new and have no Save.
 
 ## The coming paycheck and missed days (v106)
 

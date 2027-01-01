@@ -118,9 +118,9 @@ ok('every group has a summary',
    Object.keys(sums).filter(k=>!sums[k]).join(',')||'none empty');
 ok('pay names the rate and the rule', /34\.40/.test(S('gPay')) && /40 h a week/.test(S('gPay')), S('gPay'));
 ok('period names its length and payday',
-   /14 days/.test(S('gPeriod')) && /13 days after/.test(S('gPeriod')), S('gPeriod'));
+   /Every 2 weeks/.test(S('gPeriod')) && /13 days after/.test(S('gPeriod')), S('gPeriod'));
 ok('schedule names hours, days and lunch',
-   /2:00 PM–10:30 PM/.test(S('gSched')) && /Sun Mon Tue Wed Thu/.test(S('gSched'))
+   /2:00 PM–10:30 PM/.test(S('gSched')) && /Sun–Thu/.test(S('gSched'))
    && /30 min lunch/.test(S('gSched')), S('gSched'));
 ok('premiums names the differential', /\$0\.15\/h/.test(S('gPrem')) && /6:00 PM/.test(S('gPrem')), S('gPrem'));
 ok('time off counts what you have', /holidays/.test(S('gOff')) && /1 vacation/.test(S('gOff')), S('gOff'));

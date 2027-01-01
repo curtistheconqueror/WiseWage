@@ -61,16 +61,18 @@ const num = async s => parseFloat((await T(s)).replace(/[$,]/g, ''));
 const money = () => num('#money');
 // The fake clock drifts a second or two past what the script asked for, so verify the
 // money against the elapsed time the widget itself is showing.
-const elapsedSec = async () => {
-  const [h, m, sec] = (await T('#timer')).split(':').map(Number);
-  return h * 3600 + m * 60 + sec;
-};
+/* The timer and the money are read in one go: one render paints both, but the clock can tick
+   between two separate reads, which puts them a second (about a cent) apart on a busy machine. */
+const painted = () => page.evaluate(() => [document.querySelector('#timer').textContent,
+  parseFloat(document.querySelector('#money').textContent.replace(/[$,]/g, ''))]);
 const expectPay = async (label, unit, rate = 38) => {
-  const sec = await elapsedSec();
+  const [timer, paid] = await painted();
+  const [h, m, s] = timer.split(':').map(Number);
+  const sec = h * 3600 + m * 60 + s;
   const step = unit === 'hr' ? 3600 : unit === 'min' ? 60 : 1;
   const tol = unit === 'sec' ? 0.002 : 0.005;   // MIN/HR render 2 dp, so allow half a cent
   const want = Math.floor(sec / step) * step / 3600 * rate;
-  ok(label, Math.abs(await money() - want) < tol, `$${await money()} vs $${want.toFixed(4)} for ${sec}s`);
+  ok(label, Math.abs(paid - want) < tol, `$${paid} vs $${want.toFixed(4)} for ${sec}s`);
 };
 const ff = async ms => { await page.clock.fastForward(ms); await page.waitForTimeout(180); };
 // July 2026, US/Eastern. Jul 26 is the Sunday the period opens.

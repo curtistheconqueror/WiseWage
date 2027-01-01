@@ -55,7 +55,14 @@ ok('rows carry no buttons at all — nothing to overlap', geo.rowButtons===0, St
 ok('rows are stacked, not laid out as a table',
    (await p.evaluate(()=>getComputedStyle(document.querySelector('#logBody tbody tr')).display))==='flex');
 ok('a shift with no overtime shows no stray dash', !(await p.isVisible('#logBody td.noot')));
-ok('primary add remains visible and More starts collapsed', await p.isVisible('#addShift') && !(await p.isVisible('#pickEdit')));
+ok('edit, add and delete are on show and More starts collapsed',
+   await p.isVisible('#pickEdit') && await p.isVisible('#addShift') && await p.isVisible('#pickDelete')
+   && !(await p.isVisible('#exportCsv')));
+const xs = [];
+for (const sel of ['#pickEdit','#addShift','#pickDelete']) xs.push(await p.locator(sel).boundingBox());
+ok('in that order, across one row, above the list',
+   xs[0].x < xs[1].x && xs[1].x < xs[2].x && Math.abs(xs[0].y - xs[2].y) < 2
+   && xs[0].y < (await p.locator('#logBody').boundingBox()).y, JSON.stringify(xs.map(x=>[x.x,x.y])));
 await openDisclosure(p, 'logMore');
 for (const sel of ['#pickEdit','#pickDelete','#addShift']){
   const bx = await p.locator(sel).boundingBox();
